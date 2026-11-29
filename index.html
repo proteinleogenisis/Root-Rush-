@@ -496,10 +496,10 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
     <div><b>Combo</b>: goes up every 3 in a row (max ×5)</div>
     <div><b>Last 10 seconds</b>: double points</div>
     <div><b>Wrong answer</b>: −3 seconds, combo resets, and the clock stops so you can read why</div>
-    <div><b>Coins</b>: every right answer earns coins and a wrong answer in Rush costs the same number of coins a right one pays you (lightning, training and the final quiz never take coins), with bonuses for mastering a skill and passing a final quiz. Spend them in the <b>🎰 Casino</b> (tap Casino on Home): gamble if you dare, and dress up your profile</div>
+    <div><b>Coins</b>: every right answer earns coins and a wrong answer in Rush costs the same number of coins a right one pays you (lightning and training never take coins), with bonuses for mastering a skill and finishing a day. Spend them in the <b>🎰 Casino</b> (tap Casino on Home): gamble if you dare, and dress up your profile</div>
     <div><b>I don't know</b>: tap it (top right of the question) instead of guessing. It counts as a miss (−10 mastery instead of −15), and you go straight to the step-by-step</div>
     <div><b>Rematch</b>: a type you miss comes back a few questions later. Get it right for +150</div>
-    <div><b>Mastery</b>: each skill fills to 100. A right answer is +10, a miss is −15, and I don't know is −10. Once a skill hits 100 it stays Mastered and stops showing up in runs. When every skill in a day is mastered, take the <b>final quiz</b> (one question per skill plus harder mixed questions that combine skills, no timer, every answer right to pass) to unlock the next day. Skills you miss on the quiz drop back to 60.</div>
+    <div><b>Mastery</b>: each skill fills to 100. A right answer is +10, a miss is −15, and I don't know is −10. Once a skill hits 100 it stays Mastered and stops showing up in runs. When every skill in a day is mastered, the day is complete and the next day unlocks.</div>
     <div><b>Quick review</b>: after you pass a day, its skills come back every so often (2 days, then 4, 8, 16…). A right answer pushes the next review further out. A miss brings it back tomorrow</div>
     <div><b>Practice this</b>: a run with only one skill. It counts for skills and your streak, not your best score</div>
     <div><b>Day streak</b>: play once a day. Every 7 days earns a freeze that covers a missed day</div>
@@ -1982,6 +1982,9 @@ function masteredCount(d){return LESSONS[d].filter(k=>lvl(k)===3).length}
 function dayMastered(d){return masteredCount(d)===LESSONS[d].length}
 let passed=LS.get("passed",{});
 function dayPassed(d){return !!passed[d]}
+// Nov 28 (the student's request): final quizzes were removed. Mastering every skill of a day completes it and unlocks
+// the next day; the old quiz-pass bonus (COIN_QUIZ_PASS) is paid once per day on completion instead (same "q:<day>" marker).
+function completeDays(){let got=0;DAY_ORDER.forEach(d=>{if(!passed[d]&&dayUnlocked(d)&&dayMastered(d)){passed[d]=true;if(!econ.rl["q:"+d]){econ.rl["q:"+d]=1;got+=addCoins(COIN_QUIZ_PASS)}}});if(got)saveEcon();return got}
 // One-time reset of Day 2 (5.2) mastery, Nov 13 2026 (the student asked for it). Runs once per device.
 if(!LS.get("reset52_v1",false)){LESSONS["5.2"].forEach(k=>{delete sk[k]});delete passed["5.2"];LS.set("skills",sk);LS.set("passed",passed);LS.set("reset52_v1",true)}
 const DAYMS=864e5;
@@ -2039,14 +2042,14 @@ function renderSpark(){
     b.innerHTML=`<span>${h.score>=1000?(h.score/1000).toFixed(1)+"k":h.score}</span>`;box.appendChild(b)});
   $("sparkNote").innerHTML=`<span style="color:var(--hot)">Rush</span> · <span style="color:var(--root)">Practice</span>`;
 }
-function renderRoad(){$("road").innerHTML=ROAD.map(r=>`<div class="rd ${r[0]===selDay?"on":DAYS[r[0]]&&dayUnlocked(r[0])?"done click":"off"}" data-d="${r[0]}"><span class="rd-n">${r[0]}</span><span class="rd-t">${r[1]}</span><span class="rd-s">${r[0]===selDay?"Viewing":DAYS[r[0]]?(dayPassed(r[0])?"Complete":dayMastered(r[0])?"Quiz ready":dayUnlocked(r[0])?r[2]:"Locked"):r[2]}</span></div>`).join("")+`<div class="mute" style="font-size:12px;padding:8px 0 4px">5.5 and 5.6 are skipped in St. Vrain's pacing. Tap a day to switch to it.</div>`;
+function renderRoad(){$("road").innerHTML=ROAD.map(r=>`<div class="rd ${r[0]===selDay?"on":DAYS[r[0]]&&dayUnlocked(r[0])?"done click":"off"}" data-d="${r[0]}"><span class="rd-n">${r[0]}</span><span class="rd-t">${r[1]}</span><span class="rd-s">${r[0]===selDay?"Viewing":DAYS[r[0]]?(dayPassed(r[0])?"Complete":dayMastered(r[0])?"Complete":dayUnlocked(r[0])?r[2]:"Locked"):r[2]}</span></div>`).join("")+`<div class="mute" style="font-size:12px;padding:8px 0 4px">5.5 and 5.6 are skipped in St. Vrain's pacing. Tap a day to switch to it.</div>`;
   $("road").querySelectorAll(".rd.click").forEach(el=>el.onclick=()=>setDay(el.dataset.d))}
 const DAYS={"5.1":{n:1,t:"5.1 nth roots and rational exponents",mix:"Rush uses only 5.1 questions",rules:`<div class="formula mono">a<sup><span class="pw">m</span>/<span class="rt">n</span></sup> = (<span class="rt">ⁿ√</span>a)<sup class="pw">m</sup></div><div class="legend"><span class="pw">top = power</span><span class="rt">bottom = root</span></div>`},
 "5.2":{n:2,t:"5.2 Properties of rational exponents and radicals",mix:"Rush uses only 5.2 questions",rules:`<div class="rules52 mono"><div>a<sup>m</sup> · a<sup>n</sup> = a<sup>m+n</sup></div><div>a<sup>m</sup> / a<sup>n</sup> = a<sup>m−n</sup></div><div>(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup></div><div>ⁿ√a · ⁿ√b = ⁿ√(ab)<div>ⁿ√a · ⁿ√b = ⁿ√(ab)</div></div>`},
 "5.3":{n:3,t:"5.3 Graphing radical functions",mix:"Rush uses only 5.3 questions",rules:`<div class="rules52 mono"><div>g(x) = <span class="ca">a</span>√(x − <span class="ch">h</span>) + <span class="ck">k</span></div><div><span class="ch">h</span>: x − 3 moves RIGHT 3</div><div><span class="ck">k</span>: + 2 moves UP 2</div><div><span class="ca">a</span> outside: vertical · −: flips</div></div>`},
 "5.4":{n:4,t:"5.4 Solving radical equations",mix:"Rush uses only 5.4 questions",rules:`<div class="rules52 mono"><div>1. Get the root alone</div><div>2. ∛ → cube both sides, ∜ → 4th power</div><div>x<sup>2/3</sup>: raise to 3/2 (even top → ±)</div><div>3. Check every answer</div></div>`}};
 const LATEST="5.4";
-function setDay(d){if(!DAYS[d])return;if(!dayUnlocked(d)){const pv=DAY_ORDER[DAY_ORDER.indexOf(d)-1];$("dnote").textContent=`Day ${DAYS[d].n} unlocks after you pass the Day ${DAYS[pv].n} final quiz. First master all ${LESSONS[pv].length} Day ${DAYS[pv].n} skills (${masteredCount(pv)} of ${LESSONS[pv].length} so far).`;beep(200,.12,"square",.05);return}selDay=d;LS.set("selDay",d);openSkill=null;beep(700,.05);home()}
+function setDay(d){if(!DAYS[d])return;if(!dayUnlocked(d)){const pv=DAY_ORDER[DAY_ORDER.indexOf(d)-1];$("dnote").textContent=`Day ${DAYS[d].n} unlocks after you master all ${LESSONS[pv].length} Day ${DAYS[pv].n} skills (${masteredCount(pv)} of ${LESSONS[pv].length} so far).`;beep(200,.12,"square",.05);return}selDay=d;LS.set("selDay",d);openSkill=null;beep(700,.05);home()}
 // The quick-review card was removed at the student's request (Nov 16); spaced review data is kept but no longer offered.
 function renderReview(){const box=$("revCard");box.innerHTML="";box.className=""}
 // ---- Real life: one practical use per skill. A card unlocks when its skill is mastered. ----
@@ -2805,7 +2808,6 @@ function renderReal(){const box=$("real");if(!box)return;const d=selDay,ks=LESSO
   const seen=LS.get("rlSeen",[]),open=k=>lvl(k)===3||dayPassed(d),n=ks.filter(open).length;
   $("rlSum").textContent=`${n} of ${ks.length} unlocked`;
   const top=document.createElement("div");top.className="rl-teaser";top.textContent=RL_TEASER[d]||"";box.appendChild(top);
-  if(n===ks.length&&!dayPassed(d)){const all=document.createElement("div");all.className="rl-all";all.innerHTML="<b>Everything's unlocked.</b> You've mastered every skill for this day. The final quiz is next.";all.appendChild(mkBtn("small","Take the final quiz",()=>start({quiz:true})));box.appendChild(all)}
   const fresh=[];
   ks.forEach(k=>{const R0=REAL[k],c=document.createElement("div");
     if(!open(k)){c.className="rl-card locked";c.innerHTML=`<span class="rl-lock">🔒</span><div><div class="rl-t">${R0.t}</div><div class="mute rl-hint">Master <b>${TAGS[k]}</b> to unlock</div></div>`;box.appendChild(c);return}
@@ -2828,15 +2830,14 @@ function setTab(t){hTab=t;LS.set("hTab",t);if(t==="real"){const tb=document.quer
   if(on&&!was&&!$("home").classList.contains("hidden")){p.classList.remove("pin");void p.offsetWidth;p.classList.add("pin");p.onanimationend=e=>{if(e.target===p)p.classList.remove("pin")}}else if(!on)p.classList.remove("pin")})}
 document.querySelectorAll("#htabs button").forEach(b=>b.onclick=()=>{setTab(b.dataset.t);const h=$("htabs");if(h.getBoundingClientRect().top<0||window.scrollY>h.offsetTop)window.scrollTo({top:h.offsetTop,behavior:"smooth"})});
 function home(){
-  document.body.classList.remove("typing");
+  document.body.classList.remove("typing");completeDays();
   if(acct)acPull();
   if(!dayUnlocked(selDay)){selDay=[...DAY_ORDER].reverse().find(dayUnlocked)||"5.1";LS.set("selDay",selDay)}
   const D=DAYS[selDay],b=bestOf(selDay);$("dnote").textContent="";
   $("dsw").innerHTML="";DAY_ORDER.forEach(d=>{const u=dayUnlocked(d),m=dayMastered(d);$("dsw").appendChild(mkBtn(d===selDay?"on":u?"":"lock",`Day ${DAYS[d].n} · ${d}`+(dayPassed(d)?" ✓":u?"":" · locked"),()=>setDay(d)))});
   const mc=masteredCount(selDay),mt=LESSONS[selDay].length;$("mTxt").textContent=`Mastery: ${mc} of ${mt} skills`;$("mBar").style.width=(mc/mt*100)+"%";
-  $("mSlot").innerHTML="";const nxd=DAY_ORDER[DAY_ORDER.indexOf(selDay)+1],qN=quizList(selDay).length,qNeed=Math.ceil(qN*QUIZ_PASS_FRAC);
+  completeDays();$("mSlot").innerHTML="";const nxd=DAY_ORDER[DAY_ORDER.indexOf(selDay)+1],qN=quizList(selDay).length,qNeed=Math.ceil(qN*QUIZ_PASS_FRAC);
   if(dayPassed(selDay)){$("mSlot").innerHTML=`<span class="mbadge">Day ${D.n} complete ✓${nxd?` · Day ${DAYS[nxd].n} unlocked`:""}</span>`;$("start").innerHTML=icon("play")+"Review Rush · every skill";$("start").classList.remove("hidden")}
-  else if(mc===mt){$("mSlot").appendChild(mkBtn("big quizbtn",`Take the final quiz · ${qN} questions`,()=>start({quiz:true})));const n=document.createElement("div");n.className="mini mute";n.textContent=`No timer. Get ${qNeed===qN?"all "+qN:qNeed+" of "+qN} right to unlock ${nxd?"Day "+DAYS[nxd].n:"the next level"}. Skills you miss drop back to 60 mastery.`;$("mSlot").appendChild(n);$("start").classList.add("hidden")}
   else{$("start").innerHTML=icon("play")+"Play Rush";$("start").classList.remove("hidden")}
   $("casinoBtn").innerHTML=`<span class="czs-bulbs"></span><span class="czs-in"><span class="czs-d">◆ ◆ ◆</span><span class="czs-t">Casino</span><span class="czs-c">${icon("coin")}${econ.coins.toLocaleString()}</span></span><span class="czs-shine"></span>`;tile("checkBtn","check","Check","homework");$("hCoins").textContent=econ.coins.toLocaleString();renderProfBtn();
   $("heroEye").textContent=`Unit 5 · Day ${D.n}`+(selDay===[...DAY_ORDER].reverse().find(dayUnlocked)?" · Current day":" · Review");$("heroTitle").textContent=D.t;$("heroRules").innerHTML=D.rules;$("rushMix").textContent=dayPassed(selDay)?"Review mode: every skill, just for practice":masteredCount(selDay)===LESSONS[selDay].length?"":D.mix+" · mastered skills are skipped";
@@ -3648,10 +3649,10 @@ function finish(){
   const dm=updateDay();
   // Daily bonus: first real Rush of the day (not training, review or the quiz)
   let dailyGot=0;if(!st.focus&&!st.reviewOnly&&!st.training&&st.total>=DAILY_MIN_ANSWERS&&dailyReady()){dailyGot=dailyAmount(day.streak);econ.daily=dayKey(new Date());econ.coins+=dailyGot;saveEcon()}
-  const newM=!st.wasM&&dayMastered(st.day),nx=DAY_ORDER[DAY_ORDER.indexOf(st.day)+1];
+  const dayGot=completeDays(),newM=!st.wasM&&dayMastered(st.day),nx=DAY_ORDER[DAY_ORDER.indexOf(st.day)+1];
   $("eBest").closest(".card").classList.remove("hidden");$("again").textContent="Run it back";$("again").onclick=()=>start(st.lastFocus||null);
-  $("eHead").textContent=newM?`Every Day ${DAYS[st.day].n} skill mastered! Final quiz unlocked`:st.label?st.label:nb?"New personal best":"Run over";
-  if(newM){$("again").textContent="Take the final quiz";$("again").onclick=()=>start({quiz:true})}
+  $("eHead").textContent=newM?`Day ${DAYS[st.day].n} complete!`+(nx?` Day ${DAYS[nx].n} unlocked`:"")+(dayGot?` · +${dayGot} coins`:""):st.label?st.label:nb?"New personal best":"Run over";
+  if(newM&&nx){$("again").textContent=`Go to Day ${DAYS[nx].n}`;$("again").onclick=()=>setDay(nx)}
   if(st.reviewOnly){$("eHead").textContent=st.allDone?`Review done: ${st.revRight} of ${st.revCount} right`:"Quick review";$("again").textContent="Home";$("again").onclick=home}
   $("eScore").textContent=st.score.toLocaleString();$("eRank").textContent=rank(st.score);
   $("eBest").textContent=bestOf(st.day).toLocaleString();
@@ -3666,7 +3667,7 @@ function finish(){
   persist();
   beep(523,.12);beep(659,.12,"sine",.14,.12);beep(nb||newM?1047:784,.25,"sine",.14,.24);if(newM){beep(1319,.2,"triangle",.12,.4);beep(1568,.3,"triangle",.12,.55)}
   if(st.revCount){const nr=nextReview();$("eTip").textContent=`Reviewed ${st.revCount} old skill${st.revCount>1?"s":""} (${st.revRight} right).`+(nr?` Next review: ${TAGS[nr.k]} ${inDays(nr.due)}.`:"")+" "+$("eTip").textContent}
-  {const m=masteredCount(st.day),t=LESSONS[st.day].length;$("eTip").textContent=$("eTip").textContent+(m<t?` Mastery: ${m} of ${t} skills for Day ${DAYS[st.day].n}.`:dayPassed(st.day)?"":" Every skill is mastered. Take the final quiz to unlock the next day.")}
+  {const m=masteredCount(st.day),t=LESSONS[st.day].length;$("eTip").textContent=$("eTip").textContent+(m<t?` Mastery: ${m} of ${t} skills for Day ${DAYS[st.day].n}.`:"")}
   if(st.reviewOnly){const nr=nextReview();$("eTip").textContent=(st.revRight===st.revCount?"All remembered. ":"Missed ones come back tomorrow. ")+(nr?`Next quick review: ${TAGS[nr.k]} ${inDays(nr.due)}.`:"")}
   const wk=(!st.focus||st.focus==="mastery")&&!newM?weakSkill(st.day):null;
   if(wk){wk.d=st.day;showTrain(wk)}else show("end");
