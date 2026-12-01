@@ -3200,6 +3200,13 @@ let prst=+LS.get("prst",0)||0;
 function nameHash(u){let h=5381;for(const ch of String(u||"").toLowerCase())h=((h*33)^ch.charCodeAt(0))>>>0;return"h"+h.toString(36)}
 function wipeProgress(t){markPaid();sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.3v2":[1]};prst=t;LS.set("prst",prst);selDay="5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
 function prstCheck(){if(!acct)return;const t=PRST_ACCT[nameHash(acct.user)]||0;if(t>prst)wipeProgress(t)}
+// Nov 30 (the student asked): mark Day 3 complete on his account once per device. All Day 3 skills mastered and lessons
+// learned, Day 3 passed (unlocks Day 4). No coins: the one-time mastery and day bonuses are marked as already paid.
+const GRANT_ACCT={"h19avre4":["5.3"]};
+function grantCheck(){if(!acct)return;const ds=GRANT_ACCT[nameHash(acct.user)]||[];let ch=0;
+  ds.forEach(d=>{const f="grant_"+d;if(LS.get(f,false))return;LESSONS[d].forEach(k=>{const o=sk[k]||{};sk[k]={...o,r:(o.r||0)+1,t:(o.t||0)+1,xp:MX,m:true,rec:[...(o.rec||[]),1].slice(-10)};econ.rl["m:"+k]=1});
+    learnedBy[d]=LEARNS[d].map((_,j)=>j);passed[d]=true;econ.rl["q:"+d]=1;LS.set(f,true);ch=1});
+  if(ch){ensureDue();saveEcon();saveLocal()}}
 function mergeSave(c){
   if(!c||typeof c!=="object")return;
   const cp=+c.prst||0;if(cp>prst)wipeProgress(cp);const old=cp<prst;
@@ -3230,7 +3237,7 @@ function setSync(x){syncState=x;const el=$("sync");if(!el)return;
 // ---- Accounts (username + password) on the Root Rush account server ----
 const ACCT_URL="https://root-rush-accounts.netlify.app/api/account";
 let acct=LS.get("acct",null),acMode="in",acBusy=false;
-markPaid();prstCheck();
+markPaid();prstCheck();grantCheck();
 async function acApi(body){const r=await fetch(ACCT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
 function acAdapter(){return{set:async save=>{const r=await acApi({action:"put",token:acct.token,save});if(r.status===401){acSignedOut();const e=new Error("revoked");e.code="revoked";throw e}if(!r.ok)throw new Error(r.error||"fail")}}}
 // Read the account's save and merge it in before every upload, so one device never overwrites another's progress
@@ -3252,7 +3259,7 @@ async function acSubmit(e){e&&e.preventDefault();if(acBusy)return;
   acBusy=true;$("acGo").disabled=true;$("acErr").textContent="";
   try{const r=await acApi(acMode==="new"?{action:"signup",user,pass,save:packSave()}:{action:"login",user,pass});
     if(!r.ok){$("acErr").textContent=r.error||"Couldn't reach the server. Try again";return}
-    acct={user:r.user,token:r.token};LS.set("acct",acct);$("acPass").value="";prstCheck();
+    acct={user:r.user,token:r.token};LS.set("acct",acct);$("acPass").value="";prstCheck();grantCheck();
     if(acMode==="in"&&r.save)mergeSave(r.save);cloud=acAdapter();await pushCloud();acOpen(false);home();popup(acMode==="new"?"Account made":"Signed in","var(--good)")}
   catch(err){$("acErr").textContent="Couldn't reach the server. Check your internet and try again"}
   finally{acBusy=false;$("acGo").disabled=false}}

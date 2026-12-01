@@ -124,3 +124,6 @@ The student asked for a simpler Home with simple icons, keeping everything. One 
 - No final quiz anywhere in the UI. Mastering every skill of a day completes it (`completeDays()`, called from `home()` and the run end screen): `passed[d]` is set, the next day unlocks, and the old quiz-pass bonus `COIN_QUIZ_PASS` is paid once per day (same `econ.rl["q:<day>"]` marker, so days already passed never pay again). End screen: "Day N complete! Day N+1 unlocked" with a "Go to Day N+1" button.
 - The quiz code (`start({quiz:true})`, `finishQuiz`, `HW_DAY`, typed answers via `TYPE_ONLY_IN_QUIZ`) is still in the file but unreachable, so typing answers no longer appears anywhere.
 - Browser tests now live in `tests/` (the scratchpad copies were wiped once): `node tests/noquiz.mjs` (needs `npm i playwright` somewhere on the path).
+
+## Nov 30: Day 3 completed for the student
+`GRANT_ACCT` + `grantCheck()` (next to the progress reset) mark Day 3 passed, its skills mastered and lessons learned, once per device (`grant_5.3` flag), for his account only. No coins (bonus markers set). Test: `tests/grant53.mjs`.
