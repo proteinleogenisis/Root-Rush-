@@ -663,8 +663,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const sup=(m,n)=>`<sup>${P(m)}/${R(n)}</sup>`;
 
 const ROOT={2:"square",3:"cube",4:"4th",5:"5th"},NTH={2:"2nd",3:"3rd",4:"4th",5:"5th"};
-const TAGS={entry:"Typing it in",bottom:"Bottom = root",neg:"Negative bases",sols:"How many answers",iso:"Isolate first",shift:"Undo in reverse",order:"Order the steps",spot:"Spot the mistake",line:"Estimate the root",rules:"Exponent rules",radmul:"Multiply and divide radicals",simp:"Simplest form",vars:"Roots of variables",like:"Like radicals",spot2:"Spot the mistake (5.2)",gparent:"Parent root graphs",gshift:"Shifts of radical graphs",gstretch:"Stretches and reflections",gmatch:"Match the graph",gdomain:"Domain and range",gerror:"Spot the graphing mistake",riso:"Get the root alone",rsolve:"Solve radical equations",rexp:"Rational exponent equations",rtwo:"One answer or two",rext:"Extraneous solutions"};
-const LESSONS={"5.1":["entry","bottom","neg","sols","iso","shift","order","line"],"5.2":["rules","radmul","simp","vars","like"],"5.3":["gparent","gshift","gstretch","gmatch","gdomain","gerror"],"5.4":["riso","rsolve","rexp","rtwo","rext"]};
+const TAGS={entry:"Typing it in",bottom:"Bottom = root",neg:"Negative bases",sols:"How many answers",iso:"Isolate first",shift:"Undo in reverse",order:"Order the steps",spot:"Spot the mistake",line:"Estimate the root",rules:"Exponent rules",radmul:"Multiply and divide radicals",simp:"Simplest form",vars:"Roots of variables",like:"Like radicals",spot2:"Spot the mistake (5.2)",gparent:"Parent root graphs",gshift:"Shifts of radical graphs",gstretch:"Stretches and reflections",gmatch:"Match the graph",gdomain:"Domain and range",gerror:"Spot the graphing mistake",riso:"Get the root alone",rsolve:"Solve radical equations",rexp:"Rational exponent equations",rtwo:"One answer or two",rext:"Extraneous solutions",ilin:"Inverse of a linear function",ipow:"Inverse of a power",iout:"Find the input",icomp:"Are they inverses?",igraph:"Graphs of inverses",ierror:"Spot the inverse mistake"};
+const LESSONS={"5.1":["entry","bottom","neg","sols","iso","shift","order","line"],"5.2":["rules","radmul","simp","vars","like"],"5.3":["gparent","gshift","gstretch","gmatch","gdomain","gerror"],"5.4":["riso","rsolve","rexp","rtwo","rext"],"5.7":["ilin","ipow","iout","icomp","igraph","ierror"]};
 
 const SUPD={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","−":"⁻"};
 function sp(n){return String(n).split("").map(c=>SUPD[c]||c).join("")}
@@ -1429,6 +1429,271 @@ function g54ext(v){
     return{...ch,words:1,q:v==="real"?`Squaring ${e.eq} gives x = ${g54n(r1)} or x = ${g54n(r2)}. Which really work?`:`Solve ${e.eq}.`,ex:e.eq,walk:g54extWalk(e),why:`Squaring can add a fake answer. Plug each one into the ORIGINAL equation.`}})}
 GEN54.rext=()=>g54ext();
 Object.assign(GEN,GEN54);
+// ---- Day 5 (5.7) inverse of a function: generators. Answers are plain typeable text (no HTML tags in c / w). ----
+// Variants: ilin find/solve/step/self/div/words; ipow cube/cubeshift/sqa/sqk/sqshift/sqshift2; iout lin/invval/swap/cube/sq;
+// icomp lin/lin2/pow/rule; igraph pt/ptg/end/dom/gr/grc/line; ierror lindesc/linfix/negdesc/negfix/sqdesc/sqfix
+const GEN57={};
+const I57_VARS={ilin:["find","solve","step","self","div","words"],ipow:["cube","cubeshift","sqa","sqk","sqshift","sqshift2"],iout:["lin","invval","swap","cube","sq"],icomp:["lin","lin2","pow","rule"],igraph:["pt","ptg","end","dom","gr","grc","line"],ierror:["lindesc","linfix","negdesc","negfix","sqdesc","sqfix"]};
+const i57n=n=>n<0?"−"+(-n):String(n);
+const i57tf=()=>Math.random()<.5;
+const i57sg=()=>i57tf()?1:-1;
+const i57s=n=>n<0?`− ${-n}`:`+ ${n}`;
+const i57cx=a=>a===1?"x":a===-1?"−x":i57n(a)+"x";
+const i57add=(s,b)=>b?`${s} ${i57s(b)}`:s;
+const i57lin=(a,b)=>i57add(i57cx(a),b);
+const i57ylin=(a,b)=>i57add(i57cx(a).replace("x","y"),b);
+const i57ab=Math.abs;
+// the inverse of ax + b, written the way a teacher would: (x − b)/a, with the minus sign out front when a < 0
+const i57inv=(a,b)=>{if(a===1)return i57add("x",-b);if(a===-1)return i57add("−x",b);
+  const num=b?`x ${i57s(-b)}`:"x";return a>0?(b?`(${num})/${a}`:`x/${a}`):(b?`−(${num})/${-a}`:`−x/${-a}`)};
+const i57try=f=>{for(let i=0;i<80;i++){try{return f()}catch(e){if(!/^i57/.test(e.message))throw e}}throw new Error("i57try: gave up")};
+const I57_XS=Array.from({length:49},(_,i)=>-8.3+i*.35);
+const i57same=(f,g)=>I57_XS.every(x=>{const a=f(x),b=g(x);return (!isFinite(a)&&!isFinite(b))||(isFinite(a)&&isFinite(b)&&Math.abs(a-b)<1e-7)});
+// c = [text, fn]; cands = [[text, fn|null, why, keep]]; must = candidates that are always offered first.
+// A candidate that is the same function as the right answer (or the same text) is dropped, so a "wrong" choice is never secretly right.
+function i57cho(c,cands,must){const seen=[c[0]],w=[],trap={};
+  for(const x of (must||[]).concat(shuffle(cands.slice()))){if(w.length>=3)break;const[t,f,why,keep]=x;
+    if(!t||seen.includes(t)||/NaN|undefined|Infinity|\[object/.test(t))continue;
+    if(f&&c[1]&&!keep&&i57same(c[1],f))continue;seen.push(t);w.push(t);if(why)trap[t]=why}
+  if(w.length<3)throw new Error("i57cho: not enough wrong choices for "+c[0]);return{c:c[0],w,trap}}
+// tiny exact fractions
+const i57g=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const Fr=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=i57g(n,d);return{n:n/g,d:d/g}};
+const fAdd=(p,q)=>Fr(p.n*q.d+q.n*p.d,p.d*q.d),fMul=(p,q)=>Fr(p.n*q.n,p.d*q.d),fInv=p=>Fr(p.d,p.n),fNeg=p=>Fr(-p.n,p.d),fNum=p=>p.n/p.d;
+const fTxt=p=>p.d===1?i57n(p.n):i57n(p.n)+"/"+p.d;
+const fEq=(p,q)=>p.n===q.n&&p.d===q.d;
+// linear function {A, B} = A·x + B; written as x/5 + 3, (x − 1)/5, 5x + 1, −x/2 ...
+function i57Lt(L){const{A,B}=L,n=A.n,d=A.d,cn=n===1?"":n===-1?"−":i57n(n);
+  const tail=B.n===0?"":B.d===1?" "+i57s(B.n):` ${B.n<0?"−":"+"} ${i57ab(B.n)}/${B.d}`;
+  if(n===0)return fTxt(B);
+  if(d===1)return `${i57cx(n)}${tail}`;
+  if(B.n===0)return `${cn}x/${d}`;
+  if(B.d===1)return `${cn}x/${d}${tail}`;
+  if(B.d===d)return `(${cn}x ${i57s(B.n)})/${d}`;
+  return `${cn}x/${d}${tail}`}
+const i57Lf=L=>x=>fNum(L.A)*x+fNum(L.B);
+const i57comp=(f,g)=>({A:fMul(f.A,g.A),B:fAdd(fMul(f.A,g.B),f.B)});
+const i57isId=L=>L.A.n===1&&L.A.d===1&&L.B.n===0;
+const i57linInv=f=>({A:fInv(f.A),B:fNeg(fMul(f.B,fInv(f.A)))});
+const I57_ID="Yes: f(g(x)) = x and g(f(x)) = x";
+
+// ---------- ilin: find the inverse of a linear function ----------
+function i57ilin(v){v=v||pick(I57_VARS.ilin);return i57try(()=>{
+  if(v==="words"){const c="Swap x and y, then solve for y";
+    return{words:1,c,w:["Solve for x, then change every sign","Write 1 over the function","Swap the signs of every number"],trap:{"Solve for x, then change every sign":"Changing signs is not the same as undoing the function.","Write 1 over the function":"1 over f(x) is the reciprocal, not the inverse.","Swap the signs of every number":"Signs are not swapped. The letters x and y are."},
+      q:"What are the steps to find an inverse?",ex:"f(x) = 3x − 2",why:"An inverse undoes the function: swap x and y, then solve for y.",walk:[["y = 3x − 2","Write f(x) as y"],["x = 3y − 2","Swap x and y"],["x + 2 = 3y","Solve for y"],["y = (x + 2)/3","y is the inverse"]]}}
+  if(v==="self"){const b=i57sg()*ri(1,9),lin=i57add("−x",b),P="f⁻¹(x) = ",f=x=>-x+b;
+    const ch=i57cho([P+lin,f],[[P+i57add("−x",-b),x=>-x-b,`The ${i57ab(b)} keeps its sign: x = −y ${i57s(b)} gives y = −x ${i57s(b)}.`],[P+i57add("x",-b),x=>x-b,`The minus on x stays. Solve x = −y ${i57s(b)} for y.`],[P+i57add("x",b),x=>x+b,"That is not it: swap x and y, then solve for y."],[`${P}1/(${lin})`,x=>1/f(x),"That is 1 over f(x), the reciprocal."]]);
+    return{...ch,q:`Find the inverse of f(x) = ${lin}.`,ex:`f(x) = ${lin}`,why:`f(x) = ${lin} undoes itself: the inverse is the same function.`,
+      walk:[[`y = ${lin}`,"Write f(x) as y"],[`x = ${i57add("−y",b)}`,"Swap x and y"],[`y = ${lin}`,"Solve for y: add y, subtract x"],[`f⁻¹(x) = ${lin}`,"Same as f: it is its own inverse"]]}}
+  if(v==="div"){const d=ri(2,9),p=i57sg()*ri(1,9),P="f⁻¹(x) = ",ft=`(x ${i57s(-p)})/${d}`,inv=i57add(`${d}x`,p),f=x=>(x-p)/d;
+    const ch=i57cho([P+inv,x=>d*x+p],[[P+i57add(`${d}x`,-p),x=>d*x-p,`To undo − ${p} you ${p>0?"add":"subtract"} ${i57ab(p)}.`],[P+i57add(`x/${d}`,p),x=>x/d+p,`Undo ÷${d} by multiplying by ${d}.`],[`${P}${d}/(x ${i57s(-p)})`,x=>d/(x-p),"That is 1 over f(x), the reciprocal."],[P+ft,f,"That is f itself. Swap x and y first."],[`${P}${d}x`,x=>d*x,`The ${i57ab(p)} was forgotten.`]]);
+    return{...ch,q:`Find the inverse of f(x) = ${ft}.`,ex:`f(x) = ${ft}`,why:`Undo ÷${d} by × ${d}, then undo − ${p} by + ${p}.`,
+      walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = (y ${i57s(-p)})/${d}`,"Swap x and y"],[`${d}x = y ${i57s(-p)}`,`Multiply both sides by ${d}`],[`y = ${inv}`,`${p>0?"Add":"Subtract"} ${i57ab(p)} on both sides`],[`f⁻¹(x) = ${inv}`,"Rename y as f⁻¹(x)"]]}}
+  const a=i57sg()*ri(2,9),b=i57sg()*ri(1,9),lin=i57lin(a,b),inv=i57inv(a,b),A=i57ab(a),B=i57ab(b),f=x=>a*x+b,fi=x=>(x-b)/a,cya=i57cx(a).replace("x","y");
+  const walk=[[`y = ${lin}`,"Write f(x) as y"],[`x = ${i57ylin(a,b)}`,"Swap x and y"],[`${i57add("x",-b)} = ${cya}`,`${b>0?"Subtract":"Add"} ${B} on both sides`],[`y = ${inv}`,`Divide both sides by ${i57n(a)}`],[`f⁻¹(x) = ${inv}`,"Rename y as f⁻¹(x)"]];
+  const slips=[[i57inv(a,-b),x=>(x+b)/a,`To move ${i57s(b)} across the equals sign, do the opposite: ${b>0?"subtract":"add"} ${B}.`],
+    [i57add(a>0?`x/${a}`:`−x/${A}`,-b),x=>x/a-b,`You divided only x by ${i57n(a)}. Move ${i57s(b)} first, then divide the whole side.`],
+    [`1/(${lin})`,x=>1/f(x),"That is 1 over f(x), the reciprocal. Swap x and y instead."],
+    [i57add(i57cx(a),-b),x=>a*x-b,`To undo multiplying by ${i57n(a)}, you divide.`],
+    [i57inv(-a,b),x=>(x-b)/(-a),`Divide by ${i57n(a)}, not ${i57n(-a)}. The sign stays.`],
+    [lin,f,"That is f itself. Swap x and y, then solve for y."]];
+  const why=`Swap x and y, ${b>0?"subtract":"add"} ${B}, then divide by ${i57n(a)}.`;
+  if(v==="find"){const P="f⁻¹(x) = ",ch=i57cho([P+inv,fi],slips.map(([t,fn,w])=>[P+t,fn,w]));return{...ch,q:`Find the inverse of f(x) = ${lin}.`,ex:`f(x) = ${lin}`,why,walk}}
+  if(v==="solve"){const P="y = ",ch=i57cho([P+inv,fi],slips.map(([t,fn,w])=>[P+t,fn,w]));return{...ch,q:`You swapped x and y and got x = ${i57ylin(a,b)}. Solve for y.`,ex:`x = ${i57ylin(a,b)}`,why,walk:walk.slice(2)}}
+  // step: the swapped equation (words)
+  const eq=`x = ${i57ylin(a,b)}`;
+  const cands=[[`y = ${lin}`,null,"That is f written as y. Nothing was swapped."],[`x = ${i57ylin(a,-b)}`,null,`The ${B} keeps its sign when you swap the letters.`],[`y = ${i57add(i57cx(b),a)}`,null,"Swap the letters x and y, not the numbers."],[`x = ${i57ylin(-a,b)}`,null,`The ${A} keeps its sign when you swap the letters.`],[`y = ${i57add(i57cx(a).replace("x","y"),b)}`,null,"The y must be on the right side only after you swap."]];
+  const ch=i57cho([eq,null],cands);
+  return{...ch,words:1,q:`f(x) = ${lin}. Write f(x) as y, then swap x and y. What do you get?`,ex:`f(x) = ${lin}`,why:"Swapping means every x becomes y and every y becomes x. The numbers stay.",walk:walk.slice(0,2).concat([[`Next: solve for y`,"The next job is to isolate y"]])}})}
+GEN57.ilin=()=>i57ilin();
+
+// ---------- ipow: inverse of power functions ----------
+function i57ipow(v){v=v||pick(I57_VARS.ipow);return i57try(()=>{const P="f⁻¹(x) = ";
+  if(v==="cube"){const a=i57sg()*ri(2,5),A=i57ab(a),sg=a<0?"−":"",ft=`${i57n(a)}x³`,inv=a>0?`∛(x/${A})`:`−∛(x/${A})`;
+    const ch=i57cho([P+inv,x=>Math.cbrt(x/a)],[[`${P}${sg}∛x/${A}`,x=>Math.cbrt(x)/a,`The ${A} is inside the root: ∛(x/${A}), not ∛x/${A}.`],[`${P}${sg}∛(${A}x)`,x=>Math.cbrt(a*x),`You multiplied by ${A}. Undo × with ÷.`],[`${P}(${sg}x/${A})³`,x=>(x/a)**3,"You cubed. The inverse of a cube is a cube root."],[`${P}${a>0?"−":""}∛(x/${A})`,x=>-Math.cbrt(x/a),a>0?"Nothing in f is negative, so the cube root stays positive.":"f flips signs, and so does the inverse. Keep the minus."]]);
+    return{...ch,q:`Find the inverse of f(x) = ${ft}.`,ex:`f(x) = ${ft}`,why:`Swap x and y, divide by ${i57n(a)}, then take the cube root.`,
+      walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = ${i57n(a)}y³`,"Swap x and y"],[`x/${a<0?`(${i57n(a)})`:a} = y³`,`Divide both sides by ${i57n(a)}`],[`y = ${inv}`,"Take the cube root of both sides"],[`f⁻¹(x) = ${inv}`,"Rename y as f⁻¹(x)"]]}}
+  if(v==="cubeshift"){const c=i57sg()*ri(1,9),out=i57tf(),C=i57ab(c);
+    if(out){const ft=`x³ ${i57s(c)}`,inv=`∛(x ${i57s(-c)})`;
+      const ch=i57cho([P+inv,x=>Math.cbrt(x-c)],[[`${P}∛(x ${i57s(c)})`,x=>Math.cbrt(x+c),`To undo ${i57s(c)} you ${c>0?"subtract":"add"} ${C}.`],[`${P}∛x ${i57s(-c)}`,x=>Math.cbrt(x)-c,`The ${C} was added before the cube, so it goes inside the root.`],[`${P}(x ${i57s(-c)})³`,x=>(x-c)**3,"You cubed. Undo a cube with a cube root."],[`${P}∛x ${i57s(c)}`,x=>Math.cbrt(x)+c,`The ${C} goes inside the root and flips sign.`]]);
+      return{...ch,q:`Find the inverse of f(x) = ${ft}.`,ex:`f(x) = ${ft}`,why:`Subtract ${i57n(c)} first, then take the cube root.`,
+        walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = y³ ${i57s(c)}`,"Swap x and y"],[`${i57add("x",-c)} = y³`,`${c>0?"Subtract":"Add"} ${C} on both sides`],[`y = ${inv}`,"Take the cube root of both sides"],[`f⁻¹(x) = ${inv}`,"Rename y as f⁻¹(x)"]]}}
+    const ft=`(x ${i57s(-c)})³`,inv=`∛x ${i57s(c)}`;
+    const ch=i57cho([P+inv,x=>Math.cbrt(x)+c],[[`${P}∛x ${i57s(-c)}`,x=>Math.cbrt(x)-c,`The inside has ${i57s(-c)}, so the inverse ${c>0?"adds":"subtracts"} ${C}.`],[`${P}∛(x ${i57s(c)})`,x=>Math.cbrt(x+c),"The shift ends up outside the root, not inside."],[`${P}∛(x ${i57s(-c)})`,x=>Math.cbrt(x-c),"You copied the inside of f. After the root, add the number outside."],[`${P}(x ${i57s(c)})³`,x=>(x+c)**3,"You cubed. Undo a cube with a cube root."]]);
+    return{...ch,q:`Find the inverse of f(x) = ${ft}.`,ex:`f(x) = ${ft}`,why:`Take the cube root first, then ${c>0?"add":"subtract"} ${C}.`,
+      walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = (y ${i57s(-c)})³`,"Swap x and y"],[`∛x = y ${i57s(-c)}`,"Take the cube root of both sides"],[`y = ∛x ${i57s(c)}`,`${c>0?"Add":"Subtract"} ${C} on both sides`],[`f⁻¹(x) = ${inv}`,"Rename y as f⁻¹(x)"]]}}
+  if(v==="sqa"||v==="sqk"){const pos=i57tf(),sgn=pos?1:-1,dom=pos?"≥":"≤",sg=pos?"":"−",nm=pos?"positive":"negative",opp=pos?"negative":"positive";
+    let ft,inv,fn,cands,why,wk1,wk3;
+    if(v==="sqa"){const r=ri(2,5),a=r*r;ft=`${a}x²`;inv=`${sg}(1/${r})√x`;fn=x=>sgn*Math.sqrt(x)/r;
+      cands=[[`${P}±(1/${r})√x`,null,`The domain x ${dom} 0 allows only the ${nm} root. No ±.`],[`${P}${pos?"−":""}(1/${r})√x`,x=>-fn(x),`Check the domain: x ${dom} 0 needs the ${nm} root, not the ${opp} one.`],[`${P}${sg}(1/${a})√x`,x=>sgn*Math.sqrt(x)/a,`${a} is under the root too: √${a} = ${r}, so 1/${r}.`],[`${P}${sg}${r}√x`,x=>sgn*r*Math.sqrt(x),`You multiplied by ${r}. The ${a} is divided, so it becomes 1/${r}.`],[`${P}${sg}√(x/${r})`,x=>sgn*Math.sqrt(x/r),`√${a} = ${r}. You can't use √${r} for the ${a}.`]];
+      why=`Divide by ${a}, take √, and keep the ${nm} sign.`;wk1=[`x/${a} = y²`,`Divide both sides by ${a}`];wk3=[`y = ±√x/${r}`,`√x/√${a} = √x/${r}`]}
+    else{const k=pick([2,3,5,7,9,10]);ft=`(1/${k})x²`;inv=`${sg}√(${k}x)`;fn=x=>sgn*Math.sqrt(k*x);
+      cands=[[`${P}±√(${k}x)`,null,`The domain x ${dom} 0 allows only the ${nm} root. No ±.`],[`${P}${pos?"−":""}√(${k}x)`,x=>-fn(x),`Check the domain: x ${dom} 0 needs the ${nm} root, not the ${opp} one.`],[`${P}${sg}√(x/${k})`,x=>sgn*Math.sqrt(x/k),`Undo ÷${k} by multiplying by ${k}, not dividing.`],[`${P}${sg}${k}√x`,x=>sgn*k*Math.sqrt(x),`The ${k} goes inside the root: √(${k}x).`],[`${P}${sg}(1/${k})√x`,x=>sgn*Math.sqrt(x)/k,`Multiply by ${k}, don't divide.`]];
+      why=`Multiply by ${k}, take √, and keep the ${nm} sign.`;wk1=[`${k}x = y²`,`Multiply both sides by ${k}`];wk3=[`y = ±√(${k}x)`,"Square root of both sides"]}
+    const ch=i57cho([P+inv,fn],cands);
+    return{...ch,q:`Find the inverse of f(x) = ${ft}, x ${dom} 0.`,ex:`f(x) = ${ft}, x ${dom} 0`,why,
+      walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = ${ft.replace(/x/,"y")}`,"Swap x and y"],wk1,wk3,[`Domain x ${dom} 0: y is ${nm}`,`The ${nm} root only`],[`f⁻¹(x) = ${inv}`,"Keep one sign only"]]}}
+  if(v==="sqshift"||v==="sqshift2"){const pos=i57tf(),sgn=pos?1:-1,dom=pos?"≥":"≤",sg=pos?"":"−",nm=pos?"positive":"negative",opp=pos?"negative":"positive",h=i57sg()*ri(1,6),H=i57ab(h);
+    if(v==="sqshift"){const ft=`(x ${i57s(-h)})²`,inv=`${sg}√x ${i57s(h)}`,fn=x=>sgn*Math.sqrt(x)+h;
+      const ch=i57cho([P+inv,fn],[[`${P}±√x ${i57s(h)}`,null,`The domain x ${dom} ${i57n(h)} allows only the ${nm} root. No ±.`],[`${P}${pos?"−":""}√x ${i57s(h)}`,x=>-sgn*Math.sqrt(x)+h,`Check the domain: x ${dom} ${i57n(h)} needs the ${nm} root.`],[`${P}${sg}√x ${i57s(-h)}`,x=>sgn*Math.sqrt(x)-h,`Moving ${i57s(-h)} flips its sign: ${i57s(h)}.`],[`${P}${sg}√(x ${i57s(h)})`,x=>sgn*Math.sqrt(x+h),"The shift moves outside the root, not inside."],[`${P}${sg}√(x ${i57s(-h)})`,x=>sgn*Math.sqrt(x-h),"You copied f's inside. The number goes outside after the root."]]);
+      return{...ch,q:`Find the inverse of f(x) = ${ft}, x ${dom} ${i57n(h)}.`,ex:`f(x) = ${ft}, x ${dom} ${i57n(h)}`,why:`Take the root, keep the ${nm} sign (domain x ${dom} ${i57n(h)}), then ${h>0?"add":"subtract"} ${H}.`,
+        walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = (y ${i57s(-h)})²`,"Swap x and y"],[`±√x = y ${i57s(-h)}`,"Square root of both sides"],[`Domain x ${dom} ${i57n(h)}: y ${dom} ${i57n(h)}`,`So y ${i57s(-h)} is ${nm}: use ${nm} √x`],[`y = ${inv}`,`${h>0?"Add":"Subtract"} ${H} on both sides`],[`f⁻¹(x) = ${inv}`,"Rename y as f⁻¹(x)"]]}}
+    const k=i57sg()*ri(1,5),K=i57ab(k),ft=`(x ${i57s(-h)})² ${i57s(k)}`,inv=`${sg}√(x ${i57s(-k)}) ${i57s(h)}`,fn=x=>sgn*Math.sqrt(x-k)+h;
+    const ch=i57cho([P+inv,fn],[[`${P}±√(x ${i57s(-k)}) ${i57s(h)}`,null,`The domain x ${dom} ${i57n(h)} allows only the ${nm} root. No ±.`],[`${P}${pos?"−":""}√(x ${i57s(-k)}) ${i57s(h)}`,x=>-sgn*Math.sqrt(x-k)+h,`Check the domain: x ${dom} ${i57n(h)} needs the ${nm} root.`],[`${P}${sg}√(x ${i57s(k)}) ${i57s(h)}`,x=>sgn*Math.sqrt(x+k)+h,`To undo ${i57s(k)}, ${k>0?"subtract":"add"} ${K}.`],[`${P}${sg}√(x ${i57s(-k)}) ${i57s(-h)}`,x=>sgn*Math.sqrt(x-k)-h,`The shift ${H} flips sign when it leaves the square.`],[`${P}${sg}√(x ${i57s(-h)}) ${i57s(k)}`,x=>sgn*Math.sqrt(x-h)+k,"You swapped h and k. The k goes inside the root."]]);
+    return{...ch,q:`Find the inverse of f(x) = ${ft}, x ${dom} ${i57n(h)}.`,ex:`f(x) = ${ft}, x ${dom} ${i57n(h)}`,why:`Subtract ${i57n(k)}, take the root with the ${nm} sign, then ${h>0?"add":"subtract"} ${H}.`,
+      walk:[[`x = (y ${i57s(-h)})² ${i57s(k)}`,"Swap x and y"],[`${i57add("x",-k)} = (y ${i57s(-h)})²`,`${k>0?"Subtract":"Add"} ${K} on both sides`],[`±√(x ${i57s(-k)}) = y ${i57s(-h)}`,"Square root of both sides"],[`Domain x ${dom} ${i57n(h)}: use ${nm} √`,"The domain picks one sign"],[`y = ${inv}`,`${h>0?"Add":"Subtract"} ${H} on both sides`]]}}
+  throw new Error("i57 ipow variant "+v)})}
+GEN57.ipow=()=>i57ipow();
+
+// ---------- iout: find the input that gives a certain output ----------
+function i57iout(v){v=v||pick(I57_VARS.iout);return i57try(()=>{
+  if(v==="lin"||v==="invval"){const a=i57sg()*ri(2,9),b=i57sg()*ri(1,9),lin=i57lin(a,b);let c;
+    if(v==="lin"&&i57tf())c=-3;else c=a*i57sg()*ri(1,6)+b;
+    const X=Fr(c-b,a);if(X.n===0)throw new Error("i57 zero");
+    const Z=[Fr(a*c+b),Fr(c+b,a),fAdd(Fr(c,a),Fr(-b)),Fr(c-b),Fr((c-b)*a),fNeg(X)],T=[`You plugged ${i57n(c)} into f. The output is given: solve f(x) = ${i57n(c)}.`,`To move ${i57s(b)} across the equals sign, do the opposite: ${b>0?"subtract":"add"} ${i57ab(b)}.`,`You divided only ${i57n(c)} by ${i57n(a)}. Move ${i57s(b)} first, then divide.`,`You forgot to divide by ${i57n(a)}.`,`You multiplied by ${i57n(a)}. Undo × with ÷.`,"The sign is off: check by plugging x back into f."];
+    const P=v==="lin"?"x = ":`f⁻¹(${i57n(c)}) = `;
+    const ch=i57cho([P+fTxt(X),null],Z.map((z,i)=>[P+fTxt(z),null,T[i]]));
+    return{...ch,q:v==="lin"?`f(x) = ${lin}. Find the input x when the output is ${i57n(c)}.`:`f(x) = ${lin}. What is f⁻¹(${i57n(c)})?`,ex:`f(x) = ${lin}`,why:`Solve ${lin} = ${i57n(c)}: ${i57n(c-b)} ÷ ${i57n(a)} = ${fTxt(X)}.`,
+      walk:[[`${lin} = ${i57n(c)}`,"Set f(x) equal to the output"],[`${i57cx(a)} = ${i57n(c-b)}`,`${b>0?"Subtract":"Add"} ${i57ab(b)} on both sides`],[`x = ${fTxt(X)}`,`Divide both sides by ${i57n(a)}`],[`f(${fTxt(X)}) = ${i57n(c)}`,"Check: plug it back into f"]]}}
+  if(v==="swap"){let p,q;do{p=i57sg()*ri(1,9);q=i57sg()*ri(1,9)}while(p===q||p===-q);
+    const Z=[[q,"You did not swap. The output of f is the input of f⁻¹."],[-p,"The sign changed. Swapping does not change signs."],[q-p,"Swap the numbers. You don't subtract them."],[p+q,"Swap the numbers. You don't add them."],[-q,"Swapping does not change signs."]],P=`f⁻¹(${i57n(q)}) = `;
+    const ch=i57cho([P+i57n(p),null],Z.map(([z,w])=>[P+i57n(z),null,w]));
+    return{...ch,q:`f(${i57n(p)}) = ${i57n(q)}. What is f⁻¹(${i57n(q)})?`,ex:`f(${i57n(p)}) = ${i57n(q)}`,why:`f sends ${i57n(p)} to ${i57n(q)}, so f⁻¹ sends ${i57n(q)} back to ${i57n(p)}.`,
+      walk:[[`f(${i57n(p)}) = ${i57n(q)}`,"Input p gives output q"],[`(${i57n(p)}, ${i57n(q)}) is on f`,"Write it as a point"],[`(${i57n(q)}, ${i57n(p)}) is on f⁻¹`,"Swap the coordinates"],[`f⁻¹(${i57n(q)}) = ${i57n(p)}`,"The inverse undoes f"]]}}
+  if(v==="cube"){const a=i57sg()*ri(2,5),x0=i57sg()*ri(1,3),c=a*x0**3,P="x = ";
+    const ch=i57cho([P+i57n(x0),null],[[c/a,"You stopped before the cube root: x³ = "+i57n(c/a)],[-x0,"The sign is off: a cube root keeps the sign."],[c,"That is the output. Solve for the input."],[a*x0,`You multiplied by ${i57n(a)}. Divide, then take the cube root.`],[x0*3,"A cube root is not dividing by 3."],[Math.abs(x0)*2*Math.sign(x0),"Undo the cube with a cube root."]].map(([z,w])=>[P+i57n(z),null,w]));
+    return{...ch,q:`f(x) = ${i57n(a)}x³. Find the input x when the output is ${i57n(c)}.`,ex:`f(x) = ${i57n(a)}x³`,why:`Divide by ${i57n(a)}, then take the cube root: ∛${i57n(c/a)} = ${i57n(x0)}.`,
+      walk:[[`${i57n(a)}x³ = ${i57n(c)}`,"Set f(x) equal to the output"],[`x³ = ${i57n(c/a)}`,`Divide both sides by ${i57n(a)}`],[`x = ∛(${i57n(c/a)})`,"Take the cube root of both sides"],[`x = ${i57n(x0)}`,`${i57n(x0)} · ${i57n(x0)} · ${i57n(x0)} = ${i57n(c/a)}`]]}}
+  if(v==="sq"){const a=ri(1,5),x0=ri(2,6),pos=i57tf(),dom=pos?"≥":"≤",s=pos?1:-1,c=a*x0*x0,P="x = ",ft=`${a===1?"":a}x²`;
+    const ch=i57cho([P+i57n(s*x0),null],[[`${P}±${x0}`,null,`The domain x ${dom} 0 allows only one sign.`],[`${P}${i57n(-s*x0)}`,null,`The domain x ${dom} 0 needs the ${pos?"positive":"negative"} number.`],[`${P}${c/a}`,null,`You stopped before the square root: x² = ${c/a}.`],[`${P}${c}`,null,"That is the output. Solve for the input."],[`${P}${i57n(s*x0*a)}`,null,`You multiplied by ${a}. Divide, then take the square root.`]]);
+    return{...ch,q:`f(x) = ${ft}, x ${dom} 0. Find the input x when the output is ${c}.`,ex:`f(x) = ${ft}, x ${dom} 0`,why:`${a>1?`Divide by ${a}, then take`:"Take"} the square root and keep the ${pos?"positive":"negative"} one: x = ${i57n(s*x0)}.`,
+      walk:[[`${ft} = ${c}`,"Set f(x) equal to the output"],...(a>1?[[`x² = ${c/a}`,`Divide both sides by ${a}`]]:[]),[`x = ±√${c/a}`,"Take the square root"],[`Domain x ${dom} 0: x = ${i57n(s*x0)}`,"The domain picks one sign"]]}}
+  throw new Error("i57 iout variant "+v)})}
+GEN57.iout=()=>i57iout();
+
+// ---------- icomp: are f and g inverses? compose both ways ----------
+function i57fapply(ft,gt){return ft.replace(/x/g,`(${gt})`)}
+function i57icomp(v){v=v||pick(I57_VARS.icomp);return i57try(()=>{
+  if(v==="rule"){const ch=i57cho(["f(g(x)) = x",null],[["f(g(x)) = 0",null,"Inverses undo each other, so the result is x, not 0."],["f(g(x)) = 1",null,"The result is x itself, not 1."],["f(g(x)) = f(x)",null,"f(g(x)) must come back to x."]]);
+    return{...ch,words:1,q:"If g is the inverse of f, what is f(g(x))?",ex:"f(x) = 2x + 1,  g(x) = (x − 1)/2",why:"f(g(x)) = x and g(f(x)) = x: each one undoes the other.",walk:[["f(g(x)) = 2((x − 1)/2) + 1","Put g(x) inside f"],["= x − 1 + 1","The 2s cancel"],["= x","Back to x: g undid f"]]}}
+  let f,g,yes,gs=null,R,claims,why,walk;
+  if(v==="pow"){const pick1=i57tf();let ft,gt,gBad,fgBad,others,fgYes;
+    if(pick1){const a=ri(2,5);ft=`${a}x³`;gt=`∛(x/${a})`;gBad=`∛(${a}x)`;fgBad=`${a*a}x`;others=[`${a}x`,`${a*a*a}x`,`x/${a}`,`${a*a}x + ${a}`]}
+    else{const c=i57sg()*ri(1,9);ft=`x³ ${i57s(c)}`;gt=`∛(x ${i57s(-c)})`;gBad=`∛(x ${i57s(c)})`;fgBad=`x ${i57s(2*c)}`;others=[`x ${i57s(c)}`,`x ${i57s(-2*c)}`,`2x ${i57s(c)}`,`x ${i57s(-c)}`]}
+    yes=i57tf();const gT=yes?gt:gBad;
+    const c0=yes?I57_ID:`No: f(g(x)) = ${fgBad}`,cl=yes?others.map(t=>`No: f(g(x)) = ${t}`):[I57_ID].concat(others.filter(t=>t!==fgBad).map(t=>`No: f(g(x)) = ${t}`));
+    const ch=i57cho([c0,null],cl.map(t=>[t,null,t===I57_ID?"Check: f(g(x)) is not x, so they are not inverses.":"Work out f(g(x)) step by step. The cube and the cube root cancel."]));
+    return{...ch,words:1,q:"Are f and g inverses? Compose them.",ex:`f(x) = ${ft}, g(x) = ${gT}`,why:yes?"Both compositions give x, so f and g undo each other.":`f(g(x)) = ${fgBad}, not x. So they are not inverses.`,
+      walk:[[`f(g(x)) = ${ft.replace(/x³/,`(${gT})³`)}`,"Put g(x) inside f"],[`= ${yes?"x":fgBad}`,"The cube and cube root cancel"],[yes?"= x":`${fgBad} ≠ x`,yes?"Equals x, so they are inverses":"Not x, so not inverses"]]}}
+  // linear pairs
+  let fo;if(v==="lin"){const a=i57sg()*ri(2,6),b=i57sg()*ri(1,9);fo={A:Fr(a),B:Fr(b)}}
+  else{const d=ri(2,9),p=i57sg()*ri(1,9);fo={A:Fr(1,d),B:Fr(-p,d)}}
+  const inv=i57linInv(fo),slips=[{A:inv.A,B:fNeg(inv.B)},{A:inv.A,B:fNeg(fo.B)},{A:fo.A,B:fNeg(fo.B)},{A:fo.A,B:fo.B},{A:fNeg(inv.A),B:fNeg(inv.B)}].filter(s=>!(fEq(s.A,inv.A)&&fEq(s.B,inv.B)));
+  yes=i57tf();const gO=yes?inv:pick(slips),fg=i57comp(fo,gO),gf=i57comp(gO,fo),ft=i57Lt(fo),gt=i57Lt(gO);
+  if(yes!==i57isId(fg))throw new Error("i57 mismatch");
+  const texts=s=>{const r=i57comp(fo,s);return i57isId(r)?null:`No: f(g(x)) = ${i57Lt(r)}`};
+  const c0=yes?I57_ID:`No: f(g(x)) = ${i57Lt(fg)}`;
+  const pool=slips.filter(s=>s!==gO).map(texts).filter(Boolean);
+  if(!yes){const R=fg;[{A:R.A,B:fNeg(R.B)},{A:fNeg(R.A),B:R.B},{A:R.A,B:fMul(R.B,Fr(2))},{A:fMul(R.A,Fr(2)),B:R.B}].forEach(r=>{if(!i57isId(r)&&!(r.A.n===0))pool.push(`No: f(g(x)) = ${i57Lt(r)}`)});pool.unshift(I57_ID)}
+  const ch=i57cho([c0,null],pool.map(t=>[t,null,t===I57_ID?"Check: f(g(x)) is not x, so they are not inverses.":"Work out f(g(x)) step by step. Put g(x) inside f and simplify."]));
+  const fgS=`f(g(x)) = ${i57fapply(ft,gt)}`;
+  walk=[[fgS,"Put g(x) inside f"],[`= ${i57Lt(fg)}`,"Simplify"]];
+  if(yes){walk.push(["= x","Equals x"],[`g(f(x)) = ${i57fapply(gt,ft)}`,"Now put f(x) inside g"],["= x","Also x: both ways work"])}else walk.push([`${i57Lt(fg)} ≠ x`,"Not x, so not inverses"]);
+  return{...ch,words:1,q:"Are f and g inverses? Compose them.",ex:`f(x) = ${ft}, g(x) = ${gt}`,why:yes?"Both compositions give x, so f and g undo each other.":`f(g(x)) = ${i57Lt(fg)}, not x. So they are not inverses.`,walk}})}
+GEN57.icomp=()=>i57icomp();
+
+// ---------- igraph: reflection over y = x, swapped points, domain and range ----------
+const i57pt=(x,y)=>`(${i57n(x)}, ${i57n(y)})`;
+function i57igraph(v){v=v||pick(I57_VARS.igraph);return i57try(()=>{
+  const sgGraph=(curves,pts,rng)=>gGraph({x:[-rng,rng],y:[-rng,rng],curves:curves.concat([{f:x=>x,d:[-rng,rng],col:"var(--mute)",dash:1,w:2}]),pts});
+  if(v==="line"){const ch=i57cho(["It is the mirror image of f over the line y = x",null],[["It is f flipped over the x-axis",null,"The mirror line for inverses is y = x, not the x-axis."],["It is f flipped over the y-axis",null,"The mirror line for inverses is y = x, not the y-axis."],["It is f turned over the line y = −x",null,"The mirror line is y = x. The line y = −x slants the other way."]]);
+    return{...ch,words:1,q:"How is the graph of f⁻¹ related to the graph of f?",ex:"f(x) = 2x − 1",why:"Swapping x and y mirrors every point over the line y = x.",walk:[["(a, b) on f","Pick a point on f"],["(b, a) on f⁻¹","Swap its coordinates"],["The mirror line is y = x","Points swap across y = x"]]}}
+  if(v==="pt"||v==="ptg"){let a,b,f=null,lab="";
+    if(v==="ptg"){const kind=pick(["line","sqrt"]);
+      for(let t=0;t<400;t++){if(kind==="line"){const m=pick([2,-2,1,-1,3]),k=i57sg()*ri(0,4),x=i57sg()*ri(1,3),y=m*x+k;if(Math.abs(y)<=7&&x!==y){a=x;b=y;f=`f(x) = ${i57lin(m,k)}`;lab=x=>m*x+k;break}}
+        else{const x=pick([1,4,9]),y=Math.sqrt(x);if(x!==y){a=x;b=y;f="f(x) = √x";lab=x=>Math.sqrt(x);break}}}
+      if(a===undefined)throw new Error("i57 ptg")}
+    else{do{a=i57sg()*ri(1,9);b=i57sg()*ri(1,9)}while(a===b||a===-b)}
+    const pool=[[-b,-a,"That is a mirror over y = −x. The inverse mirrors over y = x."],[a,-b,"Swapping x and y does not change signs."],[-a,b,"Swapping x and y does not change signs."],[-a,-b,"Swapping x and y does not change signs."],[a,b,"That is the original point on f."],[b,-a,"Swap the numbers only; signs stay."]].filter(([x,y])=>!(x===b&&y===a));
+    const ch=i57cho([i57pt(b,a),null],pool.map(([x,y,w])=>[i57pt(x,y),null,w]));
+    let q,ex;
+    if(v==="ptg"){const rng=a>=8||b>=8?10:8,sv=sgGraph([{f:lab,d:f==="f(x) = √x"?[0,rng]:[-rng,rng]}],[gpt(a,b,a>0?-6:6,b>0?14:-8,a>0?"end":"start")],rng);
+      q=`The graph of f is shown with the dashed line y = x. The point ${i57pt(a,b)} is on f. Which point is on f⁻¹?${sv}`;ex=f}
+    else{q=`The graph of f passes through ${i57pt(a,b)}. Which point must be on the graph of f⁻¹?`;ex=`f contains ${i57pt(a,b)}`}
+    return{...ch,words:1,q,ex,why:`Swap the coordinates: ${i57pt(a,b)} on f becomes ${i57pt(b,a)} on f⁻¹.`,walk:[[`${i57pt(a,b)} is on f`,"A point on f"],[`x = ${i57n(a)}, y = ${i57n(b)}`,"Input first, output second"],[`${i57pt(b,a)} is on f⁻¹`,"Swap the coordinates"]]}}
+  if(v==="end"){let p,q;do{p=i57sg()*ri(1,4);q=i57sg()*ri(1,4)}while(p===q||p===-q);const cube=i57tf(),ft=cube?`∛(x ${i57s(-p)}) ${i57s(q)}`:`√(x ${i57s(-p)}) ${i57s(q)}`;
+    const pool=[[p,q,"That is the start of f itself."],[-q,-p,"That mirrors over y = −x. Swap the numbers only."],[-p,-q,"Swapping does not change signs."],[q,-p,"Swap the numbers only; signs stay."],[-q,p,"Swap the numbers only; signs stay."]];
+    const ch=i57cho([i57pt(q,p),null],pool.map(([x,y,w])=>[i57pt(x,y),null,w]));
+    return{...ch,words:1,q:cube?`f(x) = ${ft} has its center at ${i57pt(p,q)}. Where is the center of f⁻¹?`:`f(x) = ${ft} starts at ${i57pt(p,q)}. Where does the graph of f⁻¹ start?`,ex:`f(x) = ${ft}`,why:`The endpoint swaps like every point: ${i57pt(p,q)} becomes ${i57pt(q,p)}.`,
+      walk:[[`f(x) = ${ft}`,cube?"Find the center of f":"Find the start of f"],[`x ${i57s(-p)} = 0, so x = ${i57n(p)}`,"The inside gives the x-coordinate"],[`y = ${i57n(q)} there`,"The number outside gives y"],[`${i57pt(p,q)} → ${i57pt(q,p)}`,"Swap the coordinates"]]}}
+  if(v==="dom"){let a,h,k;const pos=i57tf(),dom=pos?"≥":"≤",od=pos?"≤":"≥";
+    for(let t=0;t<200;t++){a=pick([1,1,1,4,9]);k=pick([0,0,i57sg()*ri(1,4)]);h=a>1&&k===0&&i57tf()?0:i57sg()*ri(1,5);if(h!==k||(h===0&&k===0&&!pos&&a>1))break}
+    if(h===k&&!(h===0&&!pos&&a>1))throw new Error("i57 dom");
+    const ft=`${a>1?a:""}${h?`(x ${i57s(-h)})²`:"x²"}${k?" "+i57s(k):""}`,D=(x,xs,r)=>`Domain: x ${xs} ${i57n(x)}; Range: y ${r}`;
+    const c=D(k,"≥",`${dom} ${i57n(h)}`);
+    const ch=i57cho([c,null],[[D(h,dom,`≥ ${i57n(k)}`),null,"The domain and range swap for the inverse. You copied f's."],[D(-k,"≥",`${dom} ${i57n(-h)}`),null,"Swapping does not change signs."],[D(k,"≥",`${od} ${i57n(h)}`),null,`The range of f⁻¹ is the domain of f: y ${dom} ${i57n(h)}.`],[D(k,"≤",`${dom} ${i57n(h)}`),null,"f is never below its lowest point, so the domain of f⁻¹ is x ≥ that."],[D(k,"≤",`${od} ${i57n(h)}`),null,"Check the direction of both."]]);
+    return{...ch,words:1,q:`f(x) = ${ft}, x ${dom} ${i57n(h)}. What are the domain and range of f⁻¹?`,ex:`f(x) = ${ft}, x ${dom} ${i57n(h)}`,why:`The domain and range swap: f⁻¹ has domain x ≥ ${i57n(k)} and range y ${dom} ${i57n(h)}.`,
+      walk:[[`f: domain x ${dom} ${i57n(h)}`,"Domain of f is given"],[`f: range y ≥ ${i57n(k)}`,"A square is never below its lowest point"],[`f⁻¹: domain x ≥ ${i57n(k)}`,"The range of f becomes the domain"],[`f⁻¹: range y ${dom} ${i57n(h)}`,"The domain of f becomes the range"]]}}
+  if(v==="gr"||v==="grc"){const P="f⁻¹(x) = ";
+    if(v==="grc"){const p=i57sg()*ri(1,5),ft=`∛(x ${i57s(-p)})`,f=x=>Math.cbrt(x-p),inv=`x³ ${i57s(p)}`;
+      const ch=i57cho([P+inv,x=>x**3+p],[[`${P}x³ ${i57s(-p)}`,x=>x**3-p,`The ${i57ab(p)} was subtracted inside f, so the inverse adds it.`],[`${P}(x ${i57s(-p)})³`,x=>(x-p)**3,"The shift goes outside the cube, not inside."],[`${P}(x ${i57s(p)})³`,x=>(x+p)**3,"The shift goes outside the cube, not inside."],[`${P}∛(x ${i57s(p)})`,x=>Math.cbrt(x+p),"That is still a cube root. Undo it with a cube."]]);
+      const sv=sgGraph([{f,d:[p-12,p+12]}],[gpt(p,0,6,-8)],9);
+      return{...ch,q:`f(x) = ${ft} is graphed with the dashed line y = x. Mirror it over y = x. Which rule is f⁻¹?${sv}`,ex:`f(x) = ${ft}`,why:`Undo the cube root with a cube, then ${p>0?"add":"subtract"} ${i57ab(p)}: ${inv}.`,
+        walk:[[`y = ${ft}`,"Write f(x) as y"],[`x = ∛(y ${i57s(-p)})`,"Swap x and y"],[`x³ = y ${i57s(-p)}`,"Cube both sides"],[`y = ${inv}`,`${p>0?"Add":"Subtract"} ${i57ab(p)} on both sides`]]}}
+    let p,q;do{p=i57sg()*ri(1,4);q=i57sg()*ri(1,4)}while(p===q||p===-q);
+    const ft=`√(x ${i57s(-p)}) ${i57s(q)}`,dm=`x ≥ ${i57n(q)}`,fn=x=>(x-q)**2+p,T=(h,k,d)=>`${P}(x ${i57s(h)})² ${i57s(k)}, ${d}`,c=T(-q,p,dm);
+    const ch=i57cho([c,fn],[[T(q,p,dm),x=>(x+q)**2+p,"To undo + q, subtract it before squaring. The sign flips."],[T(-q,-p,dm),x=>(x-q)**2-p,"The shift p flips sign when it moves outside."],[T(-p,q,`x ≥ ${i57n(p)}`),x=>(x-p)**2+q,"You did not swap: q goes inside the square, p goes outside."],[T(-q,p,`x ≥ ${i57n(p)}`),fn,"The domain of f⁻¹ is the range of f, which starts at q.",1],[T(-q,p,`x ≤ ${i57n(q)}`),fn,"The domain is x ≥ q: f is never below q.",1]]);
+    const sv=sgGraph([{f:x=>Math.sqrt(x-p)+q,d:[p,p+16]}],[gpt(p,q,p>2?-6:6,q<-3?-8:14,p>2?"end":"start")],9);
+    return{...ch,q:`f(x) = ${ft} is graphed with the dashed line y = x. Mirror it over y = x. Which rule is f⁻¹?${sv}`,ex:`f(x) = ${ft}`,why:`Swap, undo the shift, undo the root with a square. Start ${i57pt(p,q)} becomes ${i57pt(q,p)}.`,
+      walk:[[`x = √(y ${i57s(-p)}) ${i57s(q)}`,"Swap x and y"],[`${i57add("x",-q)} = √(y ${i57s(-p)})`,`${q>0?"Subtract":"Add"} ${i57ab(q)}: root alone`],[`(x ${i57s(-q)})² = y ${i57s(-p)}`,"Square both sides"],[`y = (x ${i57s(-q)})² ${i57s(p)}`,`${p>0?"Add":"Subtract"} ${i57ab(p)}`],[`Domain: ${dm}`,"The root is never below q"]]}}
+  throw new Error("i57 igraph variant "+v)})}
+GEN57.igraph=()=>i57igraph();
+
+// ---------- ierror: describe and correct the error ----------
+function i57ierror(v){v=v||pick(I57_VARS.ierror);return i57try(()=>{
+  const fix=/fix$/.test(v),type=v.replace(/desc$|fix$/,""),P="f⁻¹(x) = ";
+  const wrap=(ex,lines,last)=>`A student found the inverse of ${ex}:<br>${lines.concat([`${P}${last}`]).join("<br>")}`;
+  let ex,lines,last,right,rightFn,kinds,kind,walkBase,studentCand=null;
+  if(type==="neg"){const b=i57sg()*ri(1,9),B=i57ab(b);ex=`f(x) = ${i57add("−x",b)}`;right=i57add("−x",b);rightFn=x=>-x+b;last=i57add("−x",-b);
+    lines=[`x = ${i57add("−y",b)}`,`−x = y ${i57s(b)}`,`${i57add("−x",-b)} = y`];
+    const descC=`Multiplied both sides by −1 but did not flip the sign of the ${B}.`;
+    kinds=[[descC,1],["Never swapped x and y.",0],[`Moved the ${B} across the equals sign with the wrong sign in the last step.`,0],["Took 1 over f(x) instead of swapping x and y.",0]];
+    walkBase=[[`x = ${i57add("−y",b)}`,"Swap x and y: this line is right"],[`−x = y ${i57s(b)}`,"Student: the number did not flip sign"],[`−x = y ${i57s(-b)}`,"Multiply EVERY term by −1"],[`y = ${right}`,`${b>0?"Add":"Subtract"} ${B} to both sides`],[`${P}${right}`,"This f is its own inverse"]];
+    studentCand=[P+last,x=>-x-b,"That is the student's answer. The sign of the number must flip with −1."];
+    var cands=[[P+i57add("x",-b),x=>x-b,`The minus on x stays. Solve x = −y ${i57s(b)} for y.`],[P+i57add("x",b),x=>x+b,"Swap x and y, then solve for y."],[`${P}1/(${i57add("−x",b)})`,x=>1/(-x+b),"That is 1 over f(x), the reciprocal."]]}
+  else if(type==="lin"){const a=i57sg()*ri(2,9),b=i57sg()*ri(1,9),A=i57ab(a),B=i57ab(b),lin=i57lin(a,b),cya=i57cx(a).replace("x","y"),f=x=>a*x+b;ex=`f(x) = ${lin}`;right=i57inv(a,b);rightFn=x=>(x-b)/a;
+    const xa=a>0?`x/${a}`:`−x/${A}`;
+    kind=pick(["sign","divide","recip","noswitch"]);
+    const D={sign:`The ${B} moved to the other side without changing its sign.`,divide:`Divided x by ${A} but not the ${B}. The whole side must be divided.`,recip:"Took 1 over f(x). The inverse comes from swapping x and y, not the reciprocal.",noswitch:"Never swapped x and y."};
+    const L={sign:[`x = ${i57ylin(a,b)}`,`${cya} = ${i57add("x",b)}`],divide:[`x = ${i57ylin(a,b)}`,`${i57add("x",-b)} = ${cya}`],recip:["The inverse is 1 over f(x)"],noswitch:[`y = ${lin}`,`${i57add("y",-b)} = ${i57cx(a)}`]};
+    const LAST={sign:i57inv(a,-b),divide:i57add(xa,-b),recip:`1/(${lin})`,noswitch:i57inv(a,b).replace(/x/g,"y")};
+    const SW={sign:x=>(x+b)/a,divide:x=>x/a-b,recip:x=>1/f(x)};
+    lines=L[kind];last=LAST[kind];
+    kinds=Object.keys(D).map(k=>[D[k],k===kind?1:0]);
+    walkBase=[[`x = ${i57ylin(a,b)}`,"Swap x and y"],[`${i57add("x",-b)} = ${cya}`,`${b>0?"Subtract":"Add"} ${B} from both sides`],[`y = ${right}`,`Divide the WHOLE side by ${i57n(a)}`],[`${P}${right}`,"Rename y as f⁻¹(x)"]];
+    cands=Object.keys(SW).filter(k=>k!==kind).map(k=>[P+LAST[k],SW[k],{sign:`To move ${i57s(b)} across the equals sign, do the opposite.`,divide:`Divide the whole side by ${i57n(a)}, not just x.`,recip:"That is 1 over f(x), the reciprocal."}[k]]).concat([[P+i57inv(-a,b),x=>(x-b)/(-a),`Divide by ${i57n(a)}, not ${i57n(-a)}. The sign stays.`],[P+i57add(i57cx(a),-b),x=>a*x-b,`To undo multiplying by ${i57n(a)}, you divide.`]]);
+    var studentFn=SW[kind]||null;
+    if(studentFn)studentCand=[P+last,studentFn,"That is the student's answer."]}
+  else{const k=pick([2,3,5,7,9,10]),pos=i57tf(),dom=pos?"≥":"≤",sgn=pos?1:-1,sg=pos?"":"−",nm=pos?"positive":"negative",opp=pos?"negative":"positive";
+    ex=`f(x) = (1/${k})x², x ${dom} 0`;right=`${sg}√(${k}x)`;rightFn=x=>sgn*Math.sqrt(k*x);
+    kind=pick(["pm","wrongsign","mult","nosqrt"]);
+    const D={pm:`Kept ± even though the domain x ${dom} 0 allows only the ${nm} root.`,wrongsign:`Used the ${opp} root, but the domain x ${dom} 0 needs the ${nm} root.`,mult:`Divided by ${k} instead of multiplying by ${k}.`,nosqrt:`Forgot the square root: y² = ${k}x still needs √.`};
+    const L1=`x = (1/${k})y²`,LAST={pm:`±√(${k}x)`,wrongsign:`${pos?"−":""}√(${k}x)`,mult:`${sg}√(x/${k})`,nosqrt:`${k}x`};
+    const L={pm:[L1,`${k}x = y²`],wrongsign:[L1,`${k}x = y²`],mult:[L1,`y² = x/${k}`],nosqrt:[L1,`${k}x = y²`]};
+    lines=L[kind];last=LAST[kind];kinds=Object.keys(D).map(kk=>[D[kk],kk===kind?1:0]);
+    walkBase=[[L1,"Swap x and y"],[`${k}x = y²`,`Multiply both sides by ${k}`],[`y = ±√(${k}x)`,"Square root of both sides"],[`Domain x ${dom} 0: ${nm} only`,"The domain picks one sign"],[`${P}${right}`,"Keep one sign only"]];
+    const SWf={pm:null,wrongsign:x=>-sgn*Math.sqrt(k*x),mult:x=>sgn*Math.sqrt(x/k),nosqrt:x=>k*x};
+    cands=Object.keys(SWf).filter(kk=>kk!==kind).map(kk=>[P+LAST[kk],SWf[kk],{pm:`The domain x ${dom} 0 allows only the ${nm} root.`,wrongsign:`The domain x ${dom} 0 needs the ${nm} root.`,mult:`Undo ÷${k} by multiplying by ${k}.`,nosqrt:"Take the square root of both sides."}[kk]]).concat([[`${P}${sg}${k}√x`,x=>sgn*k*Math.sqrt(x),`The ${k} goes inside the root: √(${k}x).`]]);
+    studentCand=[P+last,SWf[kind],"That is the student's answer."]}
+  const q0=wrap(ex,lines,last);
+  if(!fix){const descs=kinds.map(([t])=>t),c=kinds.find(k=>k[1])[0];
+    const ch=i57cho([c,null],descs.map(t=>[t,null,"Compare with the student's lines, step by step."]));
+    return{...ch,words:1,q:`${q0}<br>What was the error?`,ex,why:c+` The inverse is ${right}.`,walk:walkBase}}
+  const ch=i57cho([P+right,rightFn],cands,studentCand?[studentCand]:[]);
+  return{...ch,q:`${q0}<br>What is the correct inverse?`,ex,why:`Fix: ${P}${right}.`,walk:walkBase}})}
+GEN57.ierror=()=>i57ierror();
+Object.assign(GEN,GEN57);
 
 
 
@@ -1723,6 +1988,64 @@ const LT_54=[
 [["rext"],()=>{const t=g54tf();return{s:`(x − 5)² = ${t?"x² − 10x + 25":"x² + 25"}`,t,why:"(x − 5)(x − 5) has a middle term −10x."}}]
 ];
 LT_54.forEach(([k,f])=>{LT54.push(f);LT54_SK.push(k)});
+// ---- Day 5 (5.7) lightning items: quick true/false, about half true. LT57_SK has the skill of each item, same order. ----
+const LT57=[],LT57_SK=[];
+// numeric items: truth is decided by testing the claim, never assumed
+const i57ltLin=()=>{const a=i57sg()*ri(2,9),b=i57sg()*ri(1,9),f=x=>a*x+b,opts=[[i57inv(a,b),x=>(x-b)/a],[i57inv(a,-b),x=>(x+b)/a],[i57add(a>0?`x/${a}`:`−x/${i57ab(a)}`,-b),x=>x/a-b],[i57add(i57cx(a),-b),x=>a*x-b]],o=i57tf()?opts[0]:pick(opts.slice(1)),
+  t=[3,-2,5].every(x=>Math.abs(f(o[1](x))-x)<1e-9&&Math.abs(o[1](f(x))-x)<1e-9);
+  return{s:`The inverse of f(x) = ${i57lin(a,b)} is f⁻¹(x) = ${o[0]}`,t,why:t?`Swap x and y, then solve: ${i57inv(a,b)}.`:`It should be ${i57inv(a,b)}. Check: swap, then solve for y.`}};
+const i57ltComp=()=>{const fo={A:Fr(i57sg()*ri(2,6)),B:Fr(i57sg()*ri(1,9))},inv=i57linInv(fo),slips=[{A:inv.A,B:fNeg(inv.B)},{A:inv.A,B:fNeg(fo.B)},{A:fo.A,B:fNeg(fo.B)}],g=i57tf()?inv:pick(slips),t=i57isId(i57comp(fo,g))&&i57isId(i57comp(g,fo));
+  return{s:`f(x) = ${i57Lt(fo)} and g(x) = ${i57Lt(g)} are inverses`,t,why:t?"Both ways give x.":`f(g(x)) = ${i57Lt(i57comp(fo,g))}, not x.`}};
+const i57ltFixed=list=>()=>{const[s,t,why]=pick(list);return{s,t,why}};
+const i57ltIn=()=>{const a=i57sg()*ri(2,9),b=i57sg()*ri(1,9),x0=i57sg()*ri(1,6),c=a*x0+b,claim=i57tf()?x0:pick([-x0,x0+1,x0-1]),t=a*claim+b===c;
+  return{s:`For f(x) = ${i57lin(a,b)}, the input for output ${i57n(c)} is x = ${i57n(claim)}`,t,why:t?`${i57n(a)}(${i57n(x0)}) ${i57s(b)} = ${i57n(c)}.`:`f(${i57n(claim)}) = ${i57n(a*claim+b)}, not ${i57n(c)}.`}};
+const LT_57=[
+[["ilin"],()=>({s:"To find an inverse, swap x and y, then solve for y",t:true,why:"Swap the letters, then isolate y."})],
+[["ilin"],()=>({s:"The inverse of a function is 1 over the function",t:false,why:"1 over f(x) is the reciprocal. The inverse swaps x and y."})],
+[["ilin"],i57ltLin],[["ilin"],i57ltLin],
+[["ilin"],()=>{const b=ri(1,9);return{s:`f(x) = −x + ${b} is its own inverse`,t:true,why:`Swap: x = −y + ${b}, so y = −x + ${b}. Same function.`}}],
+[["ilin"],()=>{const b=ri(2,9),t=i57tf();return{s:`The inverse of f(x) = x + ${b} is f⁻¹(x) = x ${t?"−":"+"} ${b}`,t,why:`To undo + ${b}, subtract ${b}.`}}],
+[["ilin"],()=>{const a=ri(2,9),b=ri(1,9),t=i57tf();return{s:`Swapping x and y in y = ${a}x − ${b} gives ${t?`x = ${a}y − ${b}`:`y = ${b}x − ${a}`}`,t,why:"Swap only the letters. The numbers stay."}}],
+[["ilin"],()=>{const a=ri(2,9),t=i57tf();return{s:`The inverse of f(x) = ${a}x is f⁻¹(x) = ${t?`x/${a}`:`${a}/x`}`,t,why:`Undo × ${a} with ÷ ${a}.`}}],
+[["ipow"],()=>({s:"The inverse of f(x) = x³ is f⁻¹(x) = ∛x",t:true,why:"A cube is undone by a cube root."})],
+[["ipow"],()=>({s:"The inverse of f(x) = x², x ≥ 0 is f⁻¹(x) = ±√x",t:false,why:"The domain x ≥ 0 allows only +√x."})],
+[["ipow"],()=>{const pos=i57tf(),ok=i57tf(),shown=ok?(pos?"√x":"−√x"):(pos?"−√x":"√x");return{s:`For f(x) = x², x ${pos?"≥":"≤"} 0, f⁻¹(x) = ${shown}`,t:ok,why:`The domain x ${pos?"≥":"≤"} 0 needs ${pos?"√x":"−√x"}.`}}],
+[["ipow"],()=>{const a=ri(2,5),t=i57tf();return{s:`f(x) = ${a}x³ has the inverse f⁻¹(x) = ∛(${t?`x/${a}`:`${a}x`})`,t,why:`Divide by ${a}, then take the cube root.`}}],
+[["ipow"],()=>{const h=ri(1,6),t=i57tf();return{s:`For f(x) = (x − ${h})², x ≥ ${h}, f⁻¹(x) = √x ${t?"+":"−"} ${h}`,t,why:`The ${h} comes out of the square with the opposite sign: + ${h}.`}}],
+[["ipow"],()=>{const t=i57tf();return{s:`With domain x ≥ 0 the inverse uses ${t?"only +√":"both ±√"}`,t,why:"The domain picks one sign."}}],
+[["ipow"],()=>{const r=ri(2,5),t=i57tf();return{s:`The inverse of f(x) = ${r*r}x², x ≥ 0 is f⁻¹(x) = (1/${t?r:r*r})√x`,t,why:`√${r*r} = ${r}, so the coefficient is 1/${r}.`}}],
+[["ipow"],()=>{const c=ri(1,9),t=i57tf();return{s:`The inverse of f(x) = x³ + ${c} is f⁻¹(x) = ∛(x ${t?"−":"+"} ${c})`,t,why:`Subtract ${c} first, then take the cube root.`}}],
+[["iout"],()=>({s:"To find the input for an output, solve f(x) = that output",t:true,why:"The output is given: solve for x."})],
+[["iout"],i57ltIn],[["iout"],i57ltIn],
+[["iout"],()=>{let p,q;do{p=ri(1,9);q=ri(1,9)}while(p===q);const t=i57tf();return{s:`If f(${p}) = ${q}, then f⁻¹(${q}) = ${t?p:q}`,t,why:`f⁻¹ swaps: f⁻¹(${q}) = ${p}.`}}],
+[["iout"],()=>{const a=ri(2,4),x0=ri(1,3),c=a*x0**3,t=i57tf(),claim=t?x0:x0+1;return{s:`For f(x) = ${a}x³, output ${c} comes from input ${claim}`,t,why:`${a}·${x0}³ = ${c}, so the input is ${x0}.`}}],
+[["iout"],()=>{const t=i57tf();return{s:`f⁻¹(c) means ${t?"the input that gives output c":"the output when the input is c"}`,t,why:"f⁻¹ goes from output back to input."}}],
+[["iout"],()=>{const r=ri(2,9),t=i57tf();return{s:`For f(x) = x², x ≥ 0, the input for output ${r*r} is ${t?r:`±${r}`}`,t,why:"The domain x ≥ 0 allows only the positive input."}}],
+[["icomp"],()=>({s:"f and g are inverses if f(g(x)) = x and g(f(x)) = x",t:true,why:"Both compositions must give x."})],
+[["icomp"],()=>({s:"If f(g(x)) = x + 3, then g is the inverse of f",t:false,why:"The result must be exactly x."})],
+[["icomp"],i57ltComp],[["icomp"],i57ltComp],
+[["icomp"],i57ltFixed([["f(x) = x + 5 and g(x) = x − 5 are inverses",true,"Adding 5 then subtracting 5 gives x."],["f(x) = 3x and g(x) = x/3 are inverses",true,"× 3 then ÷ 3 gives x."],["f(x) = 3x and g(x) = 3/x are inverses",false,"f(g(x)) = 9/x, not x."],["f(x) = x + 5 and g(x) = x + 5 are inverses",false,"f(g(x)) = x + 10, not x."],["f(x) = x³ and g(x) = ∛x are inverses",true,"A cube and a cube root cancel."],["f(x) = 2x and g(x) = −2x are inverses",false,"f(g(x)) = −4x, not x."]])],
+[["icomp"],()=>{const t=i57tf();return{s:`Inverse functions undo each other: g(f(5)) = ${t?5:"f(5)"}`,t,why:"g undoes f, so you get 5 back."}}],
+[["icomp"],()=>({s:"If g(f(x)) = x but f(g(x)) = 2x, then f and g are inverses",t:false,why:"Both compositions must give x."})],
+[["icomp"],()=>({s:"To test for inverses, put one function inside the other",t:true,why:"Compose them and look for x."})],
+[["igraph"],()=>({s:"The graph of f⁻¹ is the graph of f mirrored over y = x",t:true,why:"Swapping x and y mirrors over y = x."})],
+[["igraph"],()=>({s:"The graph of f⁻¹ is the graph of f flipped over the x-axis",t:false,why:"The mirror line is y = x."})],
+[["igraph"],()=>{const a=ri(1,9),b=ri(1,9),t=i57tf();return{s:`If (${a}, ${b}) is on f, then (${t?`${b}, ${a}`:`−${a}, ${b}`}) is on f⁻¹`,t,why:`Swap the coordinates: (${b}, ${a}).`}}],
+[["igraph"],()=>{const t=i57tf();return{s:`The domain of f becomes the ${t?"range":"domain"} of f⁻¹`,t,why:"Domain and range swap."}}],
+[["igraph"],()=>{const p=ri(1,5),q=ri(1,5),t=i57tf();return{s:`f(x) = √(x − ${p}) + ${q} starts at (${p}, ${q}), so f⁻¹ starts at (${t?`${q}, ${p}`:`${p}, ${q}`})`,t,why:`The endpoint swaps: (${q}, ${p}).`}}],
+[["igraph"],()=>({s:"Where f and f⁻¹ cross, the point is on the line y = x",t:true,why:"Mirror images meet on the mirror line."})],
+[["igraph"],()=>{const a=ri(2,8),t=i57tf();return{s:`(${a}, ${t?a:-a}) on f is also on f⁻¹`,t,why:t?`Swapping (${a}, ${a}) changes nothing.`:`Swapping gives (−${a}, ${a}), a different point.`}}],
+[["igraph"],()=>{const a=ri(1,9),b=ri(1,9),t=i57tf();return{s:`If (${a}, ${b}) is on f, then (${t?`${b}, ${a}`:`${a}, −${b}`}) is on f⁻¹`,t,why:`The inverse has (${b}, ${a}), not a sign change.`}}],
+[["ierror"],()=>({s:"Writing ± for the inverse of x², x ≥ 0 is an error",t:true,why:"The domain allows only +√x."})],
+[["ierror"],()=>{const a=ri(2,6),b=ri(1,9),t=i57tf();return{s:`Swapping x and y in y = ${a}x − ${b} gives ${t?`x = ${a}y − ${b}`:`y = ${a}x + ${b}`}`,t,why:"Swap only the letters."}}],
+[["ierror"],()=>({s:"The reciprocal of a function is its inverse",t:false,why:"The inverse swaps x and y. 1 over f(x) is different."})],
+[["ierror"],()=>{const b=ri(1,9),t=i57tf();return{s:`Multiplying x = −y + ${b} by −1 gives −x = y ${t?"−":"+"} ${b}`,t,why:"Multiplying by −1 flips every sign."}}],
+[["ierror"],()=>{const a=ri(2,6),b=ri(1,9),t=i57tf();return{s:`From x = ${a}y + ${b}: y = ${t?`(x − ${b})/${a}`:`x/${a} − ${b}`}`,t,why:`Subtract ${b}, then divide the whole side by ${a}.`}}],
+[["ierror"],()=>({s:"If you never swap x and y, you haven't found the inverse",t:true,why:"Swapping is the heart of an inverse."})],
+[["ierror"],()=>{const t=i57tf();return{s:`A correct inverse g gives f(g(x)) = ${t?"x":"2x"}`,t,why:"That is the check for an inverse: f(g(x)) = x."}}],
+[["ierror"],()=>{const b=ri(1,9),t=i57tf();return{s:`The inverse of f(x) = −x + ${b} is f⁻¹(x) = −x ${t?"+":"−"} ${b}`,t,why:`It is its own inverse: −x + ${b}.`}}]
+];
+LT_57.forEach(([k,f])=>{LT57.push(f);LT57_SK.push(k)});
 
 
 
@@ -1739,7 +2062,7 @@ function ltTargets(d){const ks=LESSONS[d]||[];const m=ks.filter(k=>xpOf(k)>=MX);
   let w=ks.filter(k=>(st.miss&&st.miss[k])||acc(k)<=LT_STRUGGLE_ACC);
   if(!w.length)w=ks.slice().sort((a,b)=>xpOf(a)-xpOf(b)).slice(0,LT_STRUGGLE_MIN);
   return{keys:w,why:"tricky"}}
-function ltPool(d){const LP=d==="5.4"?[LT54,LT54_SK]:d==="5.3"?[LT53,LT53_SK]:d==="5.2"?[LT52,LT52_SK]:[LT,LT_SK],L=LP[0],T=LP[1],t=ltTargets(d);
+function ltPool(d){const LP=d==="5.7"?[LT57,LT57_SK]:d==="5.4"?[LT54,LT54_SK]:d==="5.3"?[LT53,LT53_SK]:d==="5.2"?[LT52,LT52_SK]:[LT,LT_SK],L=LP[0],T=LP[1],t=ltTargets(d);
   const p=L.filter((f,i)=>T[i].some(k=>t.keys.includes(k)));return{items:p.length?p:L,why:p.length?t.why:"all",keys:t.keys}}
 let st={done:true},lastKey=null,raf=null,runSeq=0;
 const $=id=>document.getElementById(id);
@@ -1969,15 +2292,21 @@ const SKILLS=[
 {k:"rsolve",L:"5.4",n:"Solve radical equations",rule:`Undo a root with the matching power: √ → square, ∛ → cube, ∜ → 4th power. Then solve the simple equation left.`,ex:`∛(2x − 9) = 3<br>cube: 2x − 9 = 27<br>x = 18`},
 {k:"rexp",L:"5.4",n:"Rational exponent equations",rule:`To undo a power like 2/3, raise both sides to the flipped fraction, 3/2. Get the power alone first.`,ex:`(x + 3)<sup>3/2</sup> = 27<br>x + 3 = 27<sup>2/3</sup> = 9<br>x = 6`},
 {k:"rtwo",L:"5.4",n:"One answer or two",rule:`If the TOP of the exponent is even (x<sup>2/3</sup>, x<sup>4/5</sup>), a negative number works too: write ±. Odd top: one answer.`,ex:`x<sup>2/3</sup> = 4 → x = ±8<br>x<sup>3/2</sup> = 8 → x = 4`},
-{k:"rext",L:"5.4",n:"Extraneous solutions",rule:`Squaring both sides can make fake answers. Put every answer back in the ORIGINAL equation. One that doesn't work is extraneous: cross it out.`,ex:`√(x − 3) + 5 = x → x = 7 or 4<br>x = 4: √1 + 5 = 6, not 4. Cross out 4.`}];
-const ROAD=[["5.1","nth roots and rational exponents","Day 1"],["5.2","Properties of rational exponents and radicals","Day 2"],["5.3","Graphing radical functions","Day 3"],["5.4","Solving radical equations","Day 4"],["Test","Review and unit test","Later"]];
+{k:"rext",L:"5.4",n:"Extraneous solutions",rule:`Squaring both sides can make fake answers. Put every answer back in the ORIGINAL equation. One that doesn't work is extraneous: cross it out.`,ex:`√(x − 3) + 5 = x → x = 7 or 4<br>x = 4: √1 + 5 = 6, not 4. Cross out 4.`},
+{k:"ilin",L:"5.7",n:"Inverse of a linear function",rule:`An inverse undoes the function. Write f(x) as y, <span class="ch">swap x and y</span>, then solve for y. Undo + and − first, then × and ÷.`,ex:`f(x) = −7x − 2<br>x = −7y − 2<br>x + 2 = −7y<br>f⁻¹(x) = −(x + 2)/7`},
+{k:"ipow",L:"5.7",n:"Inverse of a power",rule:`A cube is undone by a cube root. A square is undone by a square root, and the domain picks ONE sign: x ≥ 0 means +√, x ≤ 0 means −√. Never ±.`,ex:`f(x) = 3x³ → f⁻¹(x) = ∛(x/3)<br>f(x) = 9x², x ≤ 0 → f⁻¹(x) = −(1/3)√x<br>f(x) = (x − 3)², x ≥ 3 → f⁻¹(x) = √x + 3`},
+{k:"iout",L:"5.7",n:"Find the input",rule:`To find the input that gives an output, solve f(x) = output, or plug the output into f⁻¹. If f(a) = b, then f⁻¹(b) = a.`,ex:`f(x) = −7x − 2, output −3<br>−7x − 2 = −3 → x = 1/7<br>f(x) = 3x³, output −3 → x = −1`},
+{k:"icomp",L:"5.7",n:"Are they inverses?",rule:`Put one function inside the other. If f(g(x)) = x AND g(f(x)) = x, they are inverses. If you get anything else, they are not.`,ex:`f(x) = 2x − 9, g(x) = x/2 + 9<br>f(g(x)) = 2(x/2 + 9) − 9 = x + 9<br>x + 9 is not x: not inverses`},
+{k:"igraph",L:"5.7",n:"Graphs of inverses",rule:`The graph of f⁻¹ is the graph of f mirrored over the line y = x. Every point (a, b) becomes (b, a). Domain and range swap, and the endpoint swaps too.`,ex:`(2, 5) on f → (5, 2) on f⁻¹<br>√(x − 1) + 3 starts (1, 3) → inverse starts (3, 1)<br>√(x + 1) − 3 ↔ (x + 3)² − 1, x ≥ −3`},
+{k:"ierror",L:"5.7",n:"Spot the inverse mistake",rule:`Check each line: did x and y swap? Did the sign of every number stay right when it moved? With a squared function, the domain picks one sign, not ±.`,ex:`f(x) = −x + 3: −x = y + 3 is wrong<br>×(−1) flips EVERY term: −x = y − 3<br>f(x) = (1/7)x², x ≥ 0 → +√(7x) only`}];
+const ROAD=[["5.1","nth roots and rational exponents","Day 1"],["5.2","Properties of rational exponents and radicals","Day 2"],["5.3","Graphing radical functions","Day 3"],["5.4","Solving radical equations","Day 4"],["5.7","Inverse of a function","Day 5"],["Test","Review and unit test","Later"]];
 let sk=LS.get("skills",{}),hist=LS.get("hist",[]),openSkill=null;
 function recOf(k){const s=sk[k]||{};return s.rec||[]}
 const MX=100,MX_GAIN=10,MX_LOSS=15,IDK_LOSS=10,MX_GAIN_OLD=20; // IDK_LOSS: mastery lost when you tap "I don't know"
 function xpOf(k){const s=sk[k];if(!s||!s.t)return 0;if(s.m)return MX;if(typeof s.xp==="number")return s.xp;
   const R=s.rec||[],hits=R.length?R.reduce((x,y)=>x+y,0):s.r,miss=(R.length||s.t)-hits;return Math.max(0,Math.min(MX,hits*MX_GAIN_OLD-miss*MX_LOSS))}
 function lvl(k){const s=sk[k];if(!s||!s.t)return 0;const x=xpOf(k);return x>=MX?3:x>=50?2:1}
-const DAY_ORDER=["5.1","5.2","5.3","5.4"];
+const DAY_ORDER=["5.1","5.2","5.3","5.4","5.7"];
 function masteredCount(d){return LESSONS[d].filter(k=>lvl(k)===3).length}
 function dayMastered(d){return masteredCount(d)===LESSONS[d].length}
 let passed=LS.get("passed",{});
@@ -2047,13 +2376,14 @@ function renderRoad(){$("road").innerHTML=ROAD.map(r=>`<div class="rd ${r[0]===s
 const DAYS={"5.1":{n:1,t:"5.1 nth roots and rational exponents",mix:"Rush uses only 5.1 questions",rules:`<div class="formula mono">a<sup><span class="pw">m</span>/<span class="rt">n</span></sup> = (<span class="rt">ⁿ√</span>a)<sup class="pw">m</sup></div><div class="legend"><span class="pw">top = power</span><span class="rt">bottom = root</span></div>`},
 "5.2":{n:2,t:"5.2 Properties of rational exponents and radicals",mix:"Rush uses only 5.2 questions",rules:`<div class="rules52 mono"><div>a<sup>m</sup> · a<sup>n</sup> = a<sup>m+n</sup></div><div>a<sup>m</sup> / a<sup>n</sup> = a<sup>m−n</sup></div><div>(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup></div><div>ⁿ√a · ⁿ√b = ⁿ√(ab)<div>ⁿ√a · ⁿ√b = ⁿ√(ab)</div></div>`},
 "5.3":{n:3,t:"5.3 Graphing radical functions",mix:"Rush uses only 5.3 questions",rules:`<div class="rules52 mono"><div>g(x) = <span class="ca">a</span>√(x − <span class="ch">h</span>) + <span class="ck">k</span></div><div><span class="ch">h</span>: x − 3 moves RIGHT 3</div><div><span class="ck">k</span>: + 2 moves UP 2</div><div><span class="ca">a</span> outside: vertical · −: flips</div></div>`},
-"5.4":{n:4,t:"5.4 Solving radical equations",mix:"Rush uses only 5.4 questions",rules:`<div class="rules52 mono"><div>1. Get the root alone</div><div>2. ∛ → cube both sides, ∜ → 4th power</div><div>x<sup>2/3</sup>: raise to 3/2 (even top → ±)</div><div>3. Check every answer</div></div>`}};
-const LATEST="5.4";
+"5.4":{n:4,t:"5.4 Solving radical equations",mix:"Rush uses only 5.4 questions",rules:`<div class="rules52 mono"><div>1. Get the root alone</div><div>2. ∛ → cube both sides, ∜ → 4th power</div><div>x<sup>2/3</sup>: raise to 3/2 (even top → ±)</div><div>3. Check every answer</div></div>`},
+"5.7":{n:5,t:"5.7 Inverse of a function",mix:"Rush uses only 5.7 questions",rules:`<div class="rules52 mono"><div>1. Swap x and y, then solve for y</div><div>2. The graph of f⁻¹ mirrors f over y = x</div><div>3. f(g(x)) = x and g(f(x)) = x: inverses</div><div>Squares: the domain picks one sign</div></div>`}};
+const LATEST="5.7";
 function setDay(d){if(!DAYS[d])return;if(!dayUnlocked(d)){const pv=DAY_ORDER[DAY_ORDER.indexOf(d)-1];$("dnote").textContent=`Day ${DAYS[d].n} unlocks after you master all ${LESSONS[pv].length} Day ${DAYS[pv].n} skills (${masteredCount(pv)} of ${LESSONS[pv].length} so far).`;beep(200,.12,"square",.05);return}selDay=d;LS.set("selDay",d);openSkill=null;beep(700,.05);home()}
 // The quick-review card was removed at the student's request (Nov 16); spaced review data is kept but no longer offered.
 function renderReview(){const box=$("revCard");box.innerHTML="";box.className=""}
 // ---- Real life: one practical use per skill. A card unlocks when its skill is mastered. ----
-const RL_TEASER={"5.1":"Pianos, cameras, tsunamis and savings accounts all run on today's roots.","5.2":"Crash investigators, carpenters and biologists use today's rules.","5.3":"Lifeguards, gardeners, clockmakers and tunnel builders all read radical graphs.","5.4":"Cliff divers, clockmakers, astronomers, tower crews and zip-line builders all work backwards out of a root."};
+const RL_TEASER={"5.1":"Pianos, cameras, tsunamis and savings accounts all run on today's roots.","5.2":"Crash investigators, carpenters and biologists use today's rules.","5.3":"Lifeguards, gardeners, clockmakers and tunnel builders all read radical graphs.","5.4":"Cliff divers, clockmakers, astronomers, tower crews and zip-line builders all work backwards out of a root.","5.7":"Weather apps, taxi meters, crash investigators, code breakers and cooks all undo a function to go backwards."};
 const RL_ANIM_MS=650; // unlock animation length
 const f2=x=>(+(+x).toFixed(2)).toLocaleString();
 function rlTone(f,d=.6){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
@@ -2803,6 +3133,113 @@ rext:{t:"Where the cable meets the hill",use:`A zip line runs along y = x and a 
   return{play(){rlTween(el,2400,t=>draw(rlEase(t)),()=>draw(1))}}}}
 };
 Object.assign(REAL,REAL54);
+// ---- Day 5 (5.7) real-life cards, one per skill (same shape as the 5.4 cards: picture on the left, live math on the right) ----
+const REAL57={
+ilin:{t:"Fahrenheit back to Celsius",use:`A weather app turns Celsius into Fahrenheit with F = (9/5)C + 32. To go the other way you need the inverse: undo the + 32 first, then undo the 9/5 by multiplying by 5/9.`,
+ ask:{q:`A weather app shows <b>68 °F</b>. The conversion is <b>F = (9/5)C + 32</b>. What is that in Celsius?`,c:"20 °C",w:["36 °C","56 °C"],
+  steps:[`68 = (9/5)C + 32`,`Subtract 32 first: 36 = (9/5)C`,`Multiply by 5/9: C = 36 · 5/9 = <b>20 °C</b>`]},
+ ui(el){const S=rlSide(el,"0 0 200 230"),sv=S.sv;let F=68;
+  const TOP=40,BOT=190,Y=f=>BOT-(f-14)/(212-14)*(BOT-TOP);
+  const draw=k=>{const f=14+(F-14)*k,C=(f-32)*5/9;
+   let g=`<defs><linearGradient id="r7aGl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--line)"/><stop offset=".5" stop-color="var(--card)"/><stop offset="1" stop-color="var(--line)"/></linearGradient></defs>
+    <rect width="200" height="230" fill="var(--bg)"/><rect x="86" y="${TOP-12}" width="28" height="${BOT-TOP+24}" rx="14" fill="url(#r7aGl)" stroke="var(--mute)" stroke-width="1.2"/><circle cx="100" cy="${BOT+14}" r="17" fill="var(--hot)" stroke="var(--mute)" stroke-width="1.2"/>
+    <rect x="94" y="${Y(f)}" width="12" height="${BOT+14-Y(f)}" rx="6" fill="var(--hot)"/>
+    <text x="52" y="${TOP-18}" text-anchor="middle" class="rl-lab big">°F</text><text x="148" y="${TOP-18}" text-anchor="middle" class="rl-lab big">°C</text>`;
+   [32,68,104,140,176,212].forEach(t=>{const y=Y(t);g+=`<line x1="80" y1="${y}" x2="86" y2="${y}" stroke="var(--ink)"/><text x="76" y="${y+3.5}" text-anchor="end" class="rl-lab">${t}</text><line x1="114" y1="${y}" x2="120" y2="${y}" stroke="var(--ink)"/><text x="124" y="${y+3.5}" class="rl-lab">${(t-32)*5/9}</text>`});
+   g+=`<rect x="56" y="${BOT+34}" width="88" height="20" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="100" y="${BOT+48}" text-anchor="middle" class="rl-lab big">${f2(f)} °F = ${f2(C)} °C</text>`;
+   sv.innerHTML=g};
+  const out=()=>{const C=(F-32)*5/9;S.math([["Solve for Celsius","h"],`F = (9/5)C + 32`,`${F} = (9/5)C + 32`,[`${F-32} = (9/5)C`,"on"],[`C = (5/9)(${F-32})`,"on"],[`C = ${f2(C)} °C`,"ans"],[`Check: (9/5)(${f2(C)}) + 32 = ${F}`,"n"]])};
+  draw(1);out();rlTry(el);rlSlider(el,"Fahrenheit",32,212,9,68,v=>{F=v;draw(1);out();return v+" °F"});
+  return{play(){rlTween(el,2000,u=>draw(rlEase(u)),()=>draw(1))}}}},
+
+iout:{t:"How far did the taxi go?",use:`A taxi meter charges a start fee plus a price per mile: fare = 4 + 3m. You know what you paid and want the miles, so you work backwards: subtract the start fee, then divide by 3.`,
+ ask:{q:`A taxi charges <b>$4</b> to start plus <b>$3 per mile</b>: fare = 4 + 3m. Your ride cost <b>$22</b>. How many miles did you ride?`,c:"6 miles",w:["18 miles","3.3 miles"],
+  steps:[`22 = 4 + 3m`,`Subtract the $4 start fee first: 18 = 3m`,`Divide by 3: m = <b>6 miles</b>`]},
+ ui(el){const S=rlSide(el,"0 0 200 230"),sv=S.sv;let fare=22;
+  const X0=14,SC=13.4,RY=120;
+  const draw=k=>{const m=(fare-4)/3,mm=m*k,tx=X0+mm*SC,cost=4+3*mm;
+   let g=`<defs><linearGradient id="r7bSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rlsky)"/><stop offset="1" stop-color="var(--bg)"/></linearGradient></defs><rect width="200" height="230" fill="url(#r7bSky)"/>
+    <rect x="0" y="${RY}" width="200" height="40" fill="#4a4a52"/>`;
+   for(let i=0;i<10;i++)g+=`<rect x="${6+i*20}" y="${RY+19}" width="11" height="2.5" fill="#f4e9b8" opacity=".8"/>`;
+   [0,5,10].forEach(t=>{g+=`<line x1="${X0+t*SC}" y1="${RY+40}" x2="${X0+t*SC}" y2="${RY+47}" stroke="var(--ink)"/><text x="${X0+t*SC}" y="${RY+59}" text-anchor="middle" class="rl-lab">${t} mi</text>`});
+   g+=`<rect x="${tx-2}" y="${RY-22}" width="36" height="15" rx="5" fill="#f5c542" stroke="#8a6d00"/><rect x="${tx-9}" y="${RY-10}" width="52" height="20" rx="6" fill="#f5c542" stroke="#8a6d00"/><rect x="${tx+2}" y="${RY-19}" width="12" height="8" rx="2" fill="var(--rlsky)"/><rect x="${tx+18}" y="${RY-19}" width="12" height="8" rx="2" fill="var(--rlsky)"/><rect x="${tx+8}" y="${RY-27}" width="16" height="6" rx="2" fill="#fff" stroke="#8a6d00"/><circle cx="${tx+4}" cy="${RY+11}" r="6" fill="#2b2b2b"/><circle cx="${tx+30}" cy="${RY+11}" r="6" fill="#2b2b2b"/>
+    <rect x="50" y="22" width="100" height="44" rx="10" fill="#1d1d1b" stroke="var(--mute)"/><text x="100" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="#9fe0b4">FARE</text><text x="100" y="58" text-anchor="middle" font-size="18" font-weight="800" fill="#9fe0b4">$${f2(cost)}</text>
+    <rect x="40" y="${RY+68}" width="120" height="24" rx="12" fill="var(--hot)"/><text x="100" y="${RY+84}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${f2(mm)} miles driven</text>`;
+   sv.innerHTML=g};
+  const out=()=>{const m=(fare-4)/3;S.math([["Solve for the miles","h"],`fare = 4 + 3m`,`${fare} = 4 + 3m`,[`${fare-4} = 3m`,"on"],[`m = ${fare-4} ÷ 3`,"on"],[`m = ${f2(m)} miles`,"ans"],[`Check: 4 + 3(${f2(m)}) = ${fare}`,"n"]])};
+  draw(1);out();rlTry(el);rlSlider(el,"Fare ($)",7,43,3,22,v=>{fare=v;draw(1);out();return "$"+v});
+  return{play(){rlTween(el,2400,u=>draw(rlEase(u)),()=>draw(1))}}}},
+
+ipow:{t:"How fast was the car?",use:`Police read a skid mark with d = v²/20 (d in feet, v in mph, dry road). They know the skid and want the speed: multiply by 20, then take the square root. A speed is never negative, so only the + root counts.`,
+ ask:{q:`A car left a <b>125 foot</b> skid mark on a dry road. Police use <b>d = v²/20</b> (v in mph). How fast was it going?`,c:"50 mph",w:["6.25 mph","2,500 mph"],
+  steps:[`125 = v²/20`,`Multiply by 20: v² = 2,500`,`Square root: v = √2,500 = <b>50 mph</b>`,`Speed can't be negative, so not −50`]},
+ ui(el){const S=rlSide(el,"0 0 200 230"),sv=S.sv;let kk=5;
+  const X0=18,SC=.42,RY=110;
+  const draw=u=>{const d=5*kk*kk,v=10*kk,L=d*SC*u,cx=X0+L;
+   let g=`<defs><linearGradient id="r7cSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rlsky)"/><stop offset="1" stop-color="var(--bg)"/></linearGradient></defs><rect width="200" height="230" fill="url(#r7cSky)"/>
+    <rect x="0" y="${RY}" width="200" height="56" fill="#4a4a52"/>`;
+   for(let i=0;i<10;i++)g+=`<rect x="${6+i*20}" y="${RY+26}" width="11" height="2.5" fill="#f4e9b8" opacity=".6"/>`;
+   g+=`<rect x="${X0}" y="${RY+12}" width="${Math.max(0,L)}" height="5" fill="#15151a"/><rect x="${X0}" y="${RY+38}" width="${Math.max(0,L)}" height="5" fill="#15151a"/>
+    <rect x="${cx-4}" y="${RY+7}" width="40" height="42" rx="9" fill="#c0392b" stroke="#6e1f17"/><rect x="${cx+20}" y="${RY+13}" width="12" height="30" rx="3" fill="var(--rlsky)"/><rect x="${cx-2}" y="${RY+3}" width="9" height="9" rx="3" fill="#2b2b2b"/><rect x="${cx-2}" y="${RY+44}" width="9" height="9" rx="3" fill="#2b2b2b"/><rect x="${cx+24}" y="${RY+3}" width="9" height="9" rx="3" fill="#2b2b2b"/><rect x="${cx+24}" y="${RY+44}" width="9" height="9" rx="3" fill="#2b2b2b"/>
+    <line x1="${X0}" y1="${RY+66}" x2="${X0+d*SC}" y2="${RY+66}" stroke="var(--hot)" stroke-width="1.4"/><line x1="${X0}" y1="${RY+61}" x2="${X0}" y2="${RY+71}" stroke="var(--hot)" stroke-width="1.4"/><line x1="${X0+d*SC}" y1="${RY+61}" x2="${X0+d*SC}" y2="${RY+71}" stroke="var(--hot)" stroke-width="1.4"/>
+    <rect x="${X0+d*SC/2-34}" y="${RY+74}" width="68" height="18" rx="9" fill="var(--hot)"/><text x="${X0+d*SC/2}" y="${RY+86.5}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${d} ft skid</text>
+    <rect x="52" y="14" width="96" height="30" rx="15" fill="var(--card)" stroke="var(--line)"/><text x="100" y="34" text-anchor="middle" class="rl-lab big">${f2(v*(1-u)+0)} → 0 mph</text>`;
+   sv.innerHTML=g};
+  const out=()=>{const d=5*kk*kk,v=10*kk;S.math([["Solve for the speed","h"],`d = v²/20`,`${d} = v²/20`,[`v² = 20 · ${d} = ${(20*d).toLocaleString()}`,"on"],[`v = √${(20*d).toLocaleString()}`,"on"],[`v = ${v} mph`,"ans"],["Only +√: a speed can't be negative","n"]])};
+  draw(1);out();rlTry(el);rlSlider(el,"Skid (ft)",1,8,1,5,x=>{kk=x;draw(1);out();return 5*x*x+" ft"});
+  return{play(){rlTween(el,2200,u=>draw(rlEase(u)),()=>draw(1))}}}},
+
+icomp:{t:"Is the decoder right?",use:`A secret code turns each letter's number n (A = 1, B = 2, ...) into 3n + 7. A decoder works only if it undoes the code exactly: put the code inside the decoder and you must get n back. That is f(g(x)) = x.`,
+ ask:{q:`A secret code turns a letter's number n (A = 1, B = 2, ...) into <b>3n + 7</b>. You decode with <b>g(x) = (x − 7)/3</b>. A friend sends the coded number <b>34</b>. Which letter is it?`,c:"I (the 9th letter)",w:["M (the 13th letter)","L (the 12th letter)"],
+  steps:[`g(34) = (34 − 7)/3`,`Subtract 7 first: 27, then divide by 3: <b>9</b>`,`A is 1, so the 9th letter is <b>I</b>`,`Check: 3 · 9 + 7 = 34. The code and decoder undo each other.`]},
+ ui(el){const S=rlSide(el,"0 0 200 230"),sv=S.sv;let n=9;
+  const tile=(x,y,t,col,op)=>`<g opacity="${op}"><rect x="${x}" y="${y}" width="46" height="46" rx="10" fill="var(--card)" stroke="${col}" stroke-width="2"/><text x="${x+23}" y="${y+31}" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">${t}</text></g>`;
+  const arrow=(x1,x2,y,lab,op)=>`<g opacity="${op}"><line x1="${x1}" y1="${y}" x2="${x2-4}" y2="${y}" stroke="var(--mute)" stroke-width="2.5"/><polygon points="${x2},${y} ${x2-8},${y-5} ${x2-8},${y+5}" fill="var(--mute)"/><text x="${(x1+x2)/2}" y="${y-8}" text-anchor="middle" class="rl-lab">${lab}</text></g>`;
+  const draw=st=>{const L=String.fromCharCode(64+n),c=3*n+7,O=s=>st>=s?1:0;
+   let g=`<rect width="200" height="230" fill="var(--bg)"/><text x="100" y="26" text-anchor="middle" class="rl-lab big">Code, then decode</text>`;
+   g+=tile(4,90,L,"var(--root)",1)+arrow(52,76,113,"3n + 7",O(1))+tile(78,90,c,"var(--hot)",O(1))+arrow(126,150,113,"(x − 7)/3",O(2))+tile(152,90,L,"var(--pow)",O(2));
+   g+=`<text x="27" y="158" text-anchor="middle" class="rl-lab">letter ${n}</text><text x="101" y="158" text-anchor="middle" class="rl-lab">code ${c}</text><text x="175" y="158" text-anchor="middle" class="rl-lab">letter ${n}</text>
+    <g opacity="${O(3)}"><rect x="36" y="178" width="128" height="26" rx="13" fill="var(--pow)"/><text x="100" y="195" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">Same letter: it works</text></g>`;
+   sv.innerHTML=g};
+  const out=()=>{const c=3*n+7;S.math([["Code, then decode","h"],`f(n) = 3n + 7`,`g(x) = (x − 7)/3`,[`f(${n}) = 3(${n}) + 7 = ${c}`,"on"],[`g(${c}) = (${c} − 7)/3 = ${n}`,"on"],[`g(f(${n})) = ${n}`,"ans"],["The decoder undoes the code: g(f(x)) = x","n"]])};
+  draw(3);out();rlTry(el);rlSlider(el,"Letter number",1,26,1,9,v=>{n=v;draw(3);out();return v+" = "+String.fromCharCode(64+v)});
+  return{play(){draw(0);let i=0;const tok=rlTok(el);const step=()=>{if(!rlLive(el,tok))return;i++;draw(i);if(i<3)setTimeout(step,700)};setTimeout(step,500)}}}},
+
+igraph:{t:"Box volume and side length",use:`A cube-shaped box has volume V = s³. To go from volume back to side length you take a cube root, and the picture shows why: the graph of s = ∛V is the graph of V = s³ mirrored over the dashed line y = x.`,
+ ask:{q:`A cube-shaped storage box holds <b>27 cubic feet</b>. Volume of a cube: <b>V = s³</b>. How long is each side?`,c:"3 feet",w:["9 feet","81 feet"],
+  steps:[`27 = s³`,`Undo the cube with a cube root: s = ∛27`,`s = <b>3 feet</b>, because 3 · 3 · 3 = 27`,`Point (3, 27) on V = s³ becomes (27, 3) on s = ∛V: a mirror over y = x`]},
+ ui(el){const S=rlSide(el,"0 0 200 230"),sv=S.sv;let n=3;
+  const OX=26,OY=176,SC=2.3,X=v=>OX+v*SC,Y=v=>OY-v*SC;
+  const curve=(f,a,b,k,col)=>{let d="";const N=80;for(let i=0;i<=N;i++){const x=a+(b-a)*k*i/N;d+=(i?"L":"M")+X(x).toFixed(1)+" "+Y(f(x)).toFixed(1)+" "}return `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`};
+  const draw=k=>{const V=n**3;
+   let g=`<rect width="200" height="230" fill="var(--bg)"/><rect x="${X(0)}" y="${Y(64)}" width="${64*SC}" height="${64*SC}" fill="var(--card)" stroke="var(--line)"/>`;
+   for(let t=16;t<=64;t+=16)g+=`<line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(64)}" stroke="var(--line)"/><line x1="${X(0)}" y1="${Y(t)}" x2="${X(64)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${X(t)}" y="${Y(0)+11}" text-anchor="middle" class="rl-lab">${t}</text><text x="${X(0)-3}" y="${Y(t)+3.5}" text-anchor="end" class="rl-lab">${t}</text>`;
+   g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(64)}" y2="${Y(64)}" stroke="var(--mute)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+   g+=curve(x=>x**3,0,4,k,"var(--root)")+curve(x=>Math.cbrt(x),0,64,k,"var(--pow)");
+   if(k>.99)g+=`<line x1="${X(n)}" y1="${Y(V)}" x2="${X(V)}" y2="${Y(n)}" stroke="var(--hot)" stroke-dasharray="2 3"/><circle cx="${X(n)}" cy="${Y(V)}" r="4.2" fill="var(--hot)" stroke="var(--card)"/><circle cx="${X(V)}" cy="${Y(n)}" r="4.2" fill="var(--pow)" stroke="var(--card)"/>
+    <text x="${X(n)+7}" y="${Y(V)+3}" class="g53l">(${n}, ${V})</text><text x="${X(V)}" y="${Y(n)-8}" text-anchor="${V>40?"end":"middle"}" class="g53l">(${V}, ${n})</text>`;
+   g+=`<rect x="8" y="204" width="8" height="8" rx="2" fill="var(--root)"/><text x="20" y="212" class="rl-lab">V = s³  (s in x, V in y)</text><rect x="8" y="216" width="8" height="8" rx="2" fill="var(--pow)"/><text x="20" y="224" class="rl-lab">s = ∛V  (V in x, s in y)</text>`;
+   sv.innerHTML=g};
+  const out=()=>{const V=n**3;S.math([["Solve for the side","h"],`V = s³`,`${V} = s³`,[`s = ∛${V}`,"on"],[`s = ${n} ft`,"ans"],[`(${n}, ${V}) on V = s³  →  (${V}, ${n}) on s = ∛V`,"n"]])};
+  draw(1);out();rlTry(el);rlSlider(el,"Volume",1,4,1,3,v=>{n=v;draw(1);out();return v**3+" ft³"});
+  return{play(){rlTween(el,2200,u=>draw(rlEase(u)),()=>draw(1))}}}},
+
+ierror:{t:"A turkey and a bad undo",use:`A turkey roasts for t = 15p + 20 minutes (p = pounds). To find the biggest turkey for the time you have, undo it: subtract the 20 first, THEN divide by 15. Dividing only t is the classic slip.`,
+ ask:{q:`A turkey takes <b>t = 15p + 20</b> minutes to roast (p = pounds). Dinner is in <b>125 minutes</b>. A cook writes <b>p = t/15 − 20</b>. What is the biggest turkey that fits?`,c:"7 pounds",w:["8.3 pounds","−11.7 pounds"],
+  steps:[`125 = 15p + 20`,`Subtract the 20 first: 105 = 15p`,`Divide the WHOLE side by 15: p = <b>7 pounds</b>`,`The cook got 125/15 − 20 = −11.7. A negative turkey means the undo was wrong.`]},
+ ui(el){const S=rlSide(el,"0 0 200 230"),sv=S.sv;let t=125;
+  const draw=k=>{const p=(t-20)/15,r=(8+p*3.1)*k;
+   let g=`<rect width="200" height="230" fill="var(--bg)"/><rect x="22" y="20" width="156" height="118" rx="14" fill="#5b5f68" stroke="#2f3238" stroke-width="2"/><rect x="34" y="52" width="132" height="78" rx="8" fill="#1d1d1b"/><rect x="34" y="52" width="132" height="78" rx="8" fill="#ff9a3c" opacity=".16"/>
+    <circle cx="48" cy="36" r="6" fill="#8a8f99"/><circle cx="68" cy="36" r="6" fill="#8a8f99"/><rect x="100" y="28" width="66" height="16" rx="5" fill="#0d0d0d"/><text x="133" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#ff9a3c">${t} min</text>
+    <ellipse cx="100" cy="106" rx="${r*1.35}" ry="${r}" fill="#b5651d" stroke="#6e3b0e" stroke-width="1.5"/><ellipse cx="${100-r*.35}" cy="${106-r*.3}" rx="${r*.6}" ry="${r*.34}" fill="#d28a44" opacity=".8"/><rect x="${100-r*.7}" y="${106+r*.85}" width="7" height="${Math.max(2,r*.25)}" rx="3" fill="#8a5a2b"/><rect x="${100+r*.55}" y="${106+r*.85}" width="7" height="${Math.max(2,r*.25)}" rx="3" fill="#8a5a2b"/>
+    <rect x="40" y="152" width="120" height="24" rx="12" fill="var(--pow)"/><text x="100" y="168" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">Fix: ${f2(p)} pounds</text>
+    <rect x="40" y="184" width="120" height="24" rx="12" fill="var(--bad)"/><text x="100" y="200" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">Cook: ${f2(t/15-20)} pounds</text>`;
+   sv.innerHTML=g};
+  const out=()=>{const p=(t-20)/15;S.math([["Undo t = 15p + 20","h"],`${t} = 15p + 20`,[`${t} − 20 = 15p`,"on"],`${t-20} = 15p`,[`p = ${t-20} ÷ 15 = ${f2(p)}`,"ans"],[`The cook's slip: ${t}/15 − 20 = ${f2(t/15-20)}. Never divide only t.`,"n"]])};
+  draw(1);out();rlTry(el);rlSlider(el,"Minutes",65,215,15,125,v=>{t=v;draw(1);out();return v+" min"});
+  return{play(){rlTween(el,1800,u=>draw(rlEase(u)),()=>draw(1))}}}}
+};
+Object.assign(REAL,REAL57);
 const rlOpen=new Set();
 function renderReal(){const box=$("real");if(!box)return;const d=selDay,ks=LESSONS[d].filter(k=>REAL[k]);box.innerHTML="";
   const seen=LS.get("rlSeen",[]),open=k=>lvl(k)===3||dayPassed(d),n=ks.filter(open).length;
@@ -3144,8 +3581,68 @@ const LEARN54=[
  steps:[[`x = 7:  2 + 5 = 7`,"Plug in 7. √4 = 2."],[`7 = 7  works`,"Balanced. Keep 7."],[`x = 4:  1 + 5 = 6`,"Plug in 4. √1 = 1."],[`6 ≠ 4  extraneous`,"Unbalanced. Cross out 4."],[`Answer: x = 7`,"Only checked answers count"]],
  chk:{q:`Squaring √(x + 2) = x gives x = 2 or x = −1. Which is a real answer?`,o:["x = 2 only","x = −1 only","Both","Neither"],a:0,why:"x = 2: √4 = 2 works. x = −1: √1 = 1, not −1. So −1 is extraneous."}}];
 // Which skill each lesson trains (by lesson position). Every skill has at least one lesson.
-const LESSON_SKILL={"5.1":[["bottom"],["bottom"],["neg"],["bottom"],["entry"],["sols","iso","shift","order"],["line"]],"5.2":[["rules"],["rules"],["rules"],["rules"],["radmul"],["radmul"],["vars"],["vars"],["like"],["simp"]],"5.3":[["gparent"],["gparent"],["gshift"],["gshift","gstretch"],["gstretch"],["gstretch"],["gshift","gstretch"],["gdomain"],["gparent"],["gmatch"],["gerror"]],"5.4":[["rsolve"],["riso"],["riso","rsolve"],["rexp"],["rexp","riso"],["rtwo","rexp"],["rtwo","rexp"],["rext","rsolve"],["rext"]]};
-const LEARNS={"5.1":LEARN51,"5.2":LEARN52,"5.3":LEARN53,"5.4":LEARN54};
+// ---- Day 5 (5.7) Learn lessons. Lesson 6 (position 5) has a live mirror picture: drag the slider and a point on f and its twin on f⁻¹ move together. ----
+const I57_FAM=[
+ {n:"Line",f:x=>2*x-1,g:x=>(x+1)/2,ft:"2x − 1",gt:"(x + 1)/2",lo:-3,hi:4,step:1,df:[-9,9],dg:[-9,9]},
+ {n:"Cube",f:x=>x**3,g:Math.cbrt,ft:"x³",gt:"∛x",lo:-2,hi:2,step:.5,df:[-2.08,2.08],dg:[-9,9]},
+ {n:"Square, x ≥ 0",f:x=>x*x,g:Math.sqrt,ft:"x², x ≥ 0",gt:"√x",lo:0,hi:3,step:.5,df:[0,3.05],dg:[0,9]}];
+const i57demoState={fam:0,t:2};
+function i57Demo(el){const S=i57demoState;el.className="g53demo";
+  const tog=document.createElement("div");tog.className="rl-row";
+  const eq=document.createElement("div");eq.className="g53eq mono";const gh=document.createElement("div");const info=document.createElement("div");info.className="rl-out";const sl=document.createElement("div");
+  const draw=()=>{const F=I57_FAM[S.fam],a=S.t,b=F.f(a),lab=(x,y)=>`(${f2(x)}, ${f2(y)})`;
+    eq.innerHTML=`<span class="ch">f(x) = ${F.ft}</span><br><span class="ck">f⁻¹(x) = ${F.gt}</span>`;
+    gh.innerHTML=gGraph({x:[-9,9],y:[-9,9],curves:[{f:x=>x,d:[-9,9],col:"var(--mute)",dash:1,w:2},{f:F.f,d:F.df,col:"var(--root)"},{f:F.g,d:F.dg,col:"var(--pow)"}],
+      pts:[{x:a,y:b,col:"var(--hot)",lab:lab(a,b),dx:a>3?-6:6,an:a>3?"end":"start",dy:-7},{x:b,y:a,col:"var(--pow)",lab:lab(b,a),dx:b>3?-6:6,an:b>3?"end":"start",dy:14}]});
+    info.innerHTML=`Point on f: <b>${lab(a,b)}</b><br>Its twin on f⁻¹: <b>${lab(b,a)}</b><br><span class="mute">The twin is the mirror image over the dashed line y = x. The numbers just swap.</span>`};
+  const build=()=>{const F=I57_FAM[S.fam];if(S.t<F.lo||S.t>F.hi)S.t=Math.min(F.hi,Math.max(F.lo,1));sl.innerHTML="";rlSlider(sl,"x",F.lo,F.hi,F.step,S.t,v=>{S.t=v;draw();return String(v)});draw()};
+  I57_FAM.forEach((F,i)=>{const b=mkBtn("small"+(S.fam===i?" on":""),F.n,()=>{S.fam=i;tog.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");build()});tog.appendChild(b)});
+  el.appendChild(tog);el.appendChild(eq);el.appendChild(gh);el.appendChild(info);el.appendChild(sl);build()}
+const I57H=t=>`<span class="ch">${t}</span>`,I57K=t=>`<span class="ck">${t}</span>`,I57A=t=>`<span class="ca">${t}</span>`;
+const LEARN57=[
+{hw:"5.7 · Find the inverse",t:"Swap x and y, then solve",rule:`An inverse undoes a function. To find it, write f(x) as y, ${I57H("swap x and y")}, then solve for y.`,
+ prob:`f(x) = −7x − 2`,
+ steps:[[`y = −7x − 2`,"Write f(x) as y"],[`${I57H("x")} = −7${I57H("y")} − 2`,"Swap x and y"],[`x ${I57K("+ 2")} = −7y`,"Add 2 to both sides"],[`y = −(x + 2)/7`,"Divide both sides by −7"],[`f⁻¹(x) = −(x + 2)/7`,"Rename y as f⁻¹(x)"]],
+ chk:{q:`Find the inverse of f(x) = 4x − 8`,o:["f⁻¹(x) = (x + 8)/4","f⁻¹(x) = (x − 8)/4","f⁻¹(x) = 4x + 8","f⁻¹(x) = 1/(4x − 8)"],a:0,why:"Swap: x = 4y − 8. Add 8: x + 8 = 4y. Divide by 4: y = (x + 8)/4."}},
+{hw:"5.7 · Input for an output",t:"Find the input",rule:`To find the input that gives an output, solve f(x) = the output. Or plug the output into f⁻¹. Same answer.`,
+ prob:`f(x) = −7x − 2, output −3`,
+ steps:[[`−7x − 2 = ${I57A("−3")}`,"Set f(x) equal to the output"],[`−7x = −1`,"Add 2 to both sides"],[`x = 1/7`,"Divide both sides by −7"],[`f⁻¹(−3) = −(−3 + 2)/7 = 1/7`,"The inverse gives the same input"]],
+ chk:{q:`If f(x) = 2x + 1, what input gives output 9?`,o:["x = 4","x = 19","x = 5","x = 8"],a:0,why:"Solve 2x + 1 = 9: subtract 1, then divide by 2. x = 4."}},
+{hw:"5.7 · Inverse of a cube",t:"Undo a cube with a cube root",rule:`A cube is undone by a cube root. Do the same steps: swap, divide, then take the cube root.`,
+ prob:`f(x) = 3x³`,
+ steps:[[`y = 3x³`,"Write f(x) as y"],[`x = 3${I57H("y")}³`,"Swap x and y"],[`x/3 = y³`,"Divide both sides by 3"],[`y = ∛(x/3)`,"Take the cube root of both sides"],[`f⁻¹(−3) = ∛(−3/3) = ∛(−1) = −1`,"Input for output −3: use f⁻¹"]],
+ chk:{q:`Find the inverse of f(x) = 2x³`,o:["f⁻¹(x) = ∛(x/2)","f⁻¹(x) = ∛x/2","f⁻¹(x) = ∛(2x)","f⁻¹(x) = (x/2)³"],a:0,why:"Swap: x = 2y³. Divide by 2: x/2 = y³. Cube root: y = ∛(x/2)."}},
+{hw:"5.7 · Restricted square",t:"The domain picks one sign",rule:`A square has two roots, but the domain keeps only one half of the parabola. Find which sign matches the domain. Never write ±.`,
+ prob:`f(x) = 9x², x ≤ 0`,
+ steps:[[`y = 9x²`,"Write f(x) as y"],[`x = 9${I57H("y")}²`,"Swap x and y"],[`x/9 = y²`,"Divide both sides by 9"],[`y = ±√x/3`,"Square root: ± for now"],[`x ≤ 0 means y ≤ 0`,"The domain of f is the range of f⁻¹"],[`f⁻¹(x) = −(1/3)√x`,"Negative: keep the minus root"]],
+ chk:{q:`Find the inverse of f(x) = 4x², x ≥ 0`,o:["f⁻¹(x) = (1/2)√x","f⁻¹(x) = −(1/2)√x","f⁻¹(x) = ±(1/2)√x","f⁻¹(x) = (1/4)√x"],a:0,why:"Divide by 4, take the root: ±√x/2. Domain x ≥ 0 keeps the + root."}},
+{hw:"5.7 · Square with a shift",t:"Undo the square, then the shift",rule:`With (x − 3)² the shift is added back AFTER the root. The domain x ≥ 3 tells you to use the + root.`,
+ prob:`f(x) = (x − 3)², x ≥ 3`,
+ steps:[[`y = (x − 3)²`,"Write f(x) as y"],[`x = (${I57H("y")} − 3)²`,"Swap x and y"],[`±√x = y − 3`,"Square root of both sides"],[`x ≥ 3 means y ≥ 3`,"So y − 3 is not negative: use +"],[`y = √x ${I57K("+ 3")}`,"Add 3 to both sides"],[`f⁻¹(x) = √x + 3`,"Rename y as f⁻¹(x)"]],
+ chk:{q:`Find the inverse of f(x) = (x + 2)², x ≥ −2`,o:["f⁻¹(x) = √x − 2","f⁻¹(x) = √x + 2","f⁻¹(x) = −√x − 2","f⁻¹(x) = √(x − 2)"],a:0,why:"Swap, take the + root (x ≥ −2), then subtract 2: y = √x − 2."}},
+{hw:"5.7 · Graph the inverse",t:"Mirror over y = x",rule:`Every point (a, b) on f becomes ${I57K("(b, a)")} on f⁻¹. So the graph of f⁻¹ is the graph of f mirrored over the dashed line y = x. Try it:`,
+ prob:`Slide a point along f<div id="lDemo" style="font-size:15px;text-align:left"></div>`,demo:i57Demo,
+ steps:[[`(a, b) on f`,"Pick a point on f"],[`(b, a) on f⁻¹`,"Swap its coordinates"],[`f(x) = −2x + 5: (0, 5) → (5, 0)`,"The y-intercept becomes the x-intercept"],[`(1, 3) → (3, 1)`,"Another point on f, swapped"],[`f⁻¹(x) = −(x − 5)/2`,"The line through (5, 0) and (3, 1)"]],
+ chk:{q:`f passes through (2, 7). Which point is on f⁻¹?`,o:["(7, 2)","(2, −7)","(−2, 7)","(−7, −2)"],a:0,why:"Swap the coordinates: (2, 7) becomes (7, 2)."}},
+{hw:"5.7 · Domain and range",t:"Domain and range trade places",rule:`For the inverse, the domain of f becomes the range, and the range of f becomes the domain. The endpoint swaps too.`,
+ prob:`f(x) = (x − 3)², x ≥ 3`,
+ steps:[[`f: domain x ≥ 3, range y ≥ 0`,"Read the domain and range of f"],[`f⁻¹: domain x ≥ 0, range y ≥ 3`,"They trade places"],[`Endpoint (3, 0) → (0, 3)`,"The endpoint swaps like any point"],[`f⁻¹(x) = √x + 3 starts at (0, 3)`,"Check: √0 + 3 = 3"]],
+ chk:{q:`f(x) = √(x − 1) + 3 starts at (1, 3). Where does f⁻¹ start?`,o:["(3, 1)","(1, 3)","(−3, −1)","(1, −3)"],a:0,why:"Swap the endpoint: (1, 3) becomes (3, 1)."}},
+{hw:"5.7 · Are they inverses?",t:"Compose both ways",rule:`Put one function inside the other. If f(g(x)) = x AND g(f(x)) = x, they are inverses. Anything else, they are not.`,
+ prob:`f(x) = 2x − 9, g(x) = x/2 + 9`,
+ steps:[[`f(g(x)) = 2(x/2 + 9) − 9`,"Put g(x) inside f"],[`= x + 18 − 9 = x + 9`,"Simplify"],[`x + 9 ≠ x`,"Not x, so not inverses"],[`f(x) = (x − 1)/5, g(x) = 5x + 1:  f(g(x)) = (5x + 1 − 1)/5 = x`,"New pair: g inside f gives x"],[`g(f(x)) = 5(x − 1)/5 + 1 = x`,"Now the other way: also x"],[`Both give x`,"Yes: they are inverses"]],
+ chk:{q:`f(x) = 3x + 6, g(x) = (x − 6)/3. Are they inverses?`,o:["Yes: both compositions give x","No: f(g(x)) = x + 12","No: f(g(x)) = 3x","No: f(g(x)) = x − 6"],a:0,why:"f(g(x)) = 3(x − 6)/3 + 6 = x. And g(f(x)) = (3x + 6 − 6)/3 = x."}},
+{hw:"5.7 · Match with the inverse's graph",t:"Undo the steps backwards",rule:`To match a function with its inverse, swap x and y and solve. Easy check: ∛(x − 4) goes with x³ + 4. For a root, the endpoint swaps and the domain follows.`,
+ prob:`f(x) = √(x + 1) − 3`,
+ steps:[[`x = √(${I57H("y")} + 1) − 3`,"Swap x and y"],[`x ${I57K("+ 3")} = √(y + 1)`,"Add 3: get the root alone"],[`(x + 3)² = y + 1`,"Square both sides"],[`y = (x + 3)² ${I57K("− 1")}`,"Subtract 1 from both sides"],[`Domain: x ≥ −3`,"The root is never negative, so x + 3 ≥ 0"],[`Endpoint (−1, −3) → (−3, −1)`,"The endpoint swaps too"]],
+ chk:{q:`Which is the inverse of f(x) = ∛(x − 4)?`,o:["f⁻¹(x) = x³ + 4","f⁻¹(x) = x³ − 4","f⁻¹(x) = ∛(x + 4)","f⁻¹(x) = (x − 4)³"],a:0,why:"Swap: x = ∛(y − 4). Cube: x³ = y − 4. Add 4: y = x³ + 4."}},
+{hw:"5.7 · Describe and correct the error",t:"Spot the inverse mistake",rule:`Check each line. Did x and y swap? When you multiply by −1, EVERY term flips. With a squared function, the domain keeps one sign, not ±.`,
+ prob:`f(x) = −x + 3<br>Student: f⁻¹(x) = −x − 3`,
+ steps:[[`x = −y + 3`,"Swap x and y: this line is right"],[`−x = y + 3`,"Student: the 3 did not flip sign"],[`−x = y − 3`,"Multiply EVERY term by −1"],[`y = −x + 3`,"Add 3: the correct inverse"],[`f(x) = (1/7)x², x ≥ 0: student wrote ±√(7x)`,"Second error: the student kept ±"],[`f⁻¹(x) = √(7x)`,"The domain x ≥ 0 keeps only +"]],
+ chk:{q:`A student wrote f⁻¹(x) = ±√(5x) for f(x) = (1/5)x², x ≥ 0. What is the error?`,o:["The domain x ≥ 0 allows only +√(5x), not ±","It should be ±√(x/5)","It should be −√(5x)","Nothing: a square always has ±"],a:0,why:"The domain x ≥ 0 means y ≥ 0, so only the + root fits."}}
+];
+const LESSON_SKILL={"5.1":[["bottom"],["bottom"],["neg"],["bottom"],["entry"],["sols","iso","shift","order"],["line"]],"5.2":[["rules"],["rules"],["rules"],["rules"],["radmul"],["radmul"],["vars"],["vars"],["like"],["simp"]],"5.3":[["gparent"],["gparent"],["gshift"],["gshift","gstretch"],["gstretch"],["gstretch"],["gshift","gstretch"],["gdomain"],["gparent"],["gmatch"],["gerror"]],"5.4":[["rsolve"],["riso"],["riso","rsolve"],["rexp"],["rexp","riso"],["rtwo","rexp"],["rtwo","rexp"],["rext","rsolve"],["rext"]],"5.7":[["ilin"],["iout"],["ipow","iout"],["ipow"],["ipow"],["igraph"],["igraph"],["icomp"],["igraph"],["ierror"]]};
+const LEARNS={"5.1":LEARN51,"5.2":LEARN52,"5.3":LEARN53,"5.4":LEARN54,"5.7":LEARN57};
 let learnedBy=LS.get("learnedBy",null);if(!learnedBy){learnedBy={"5.1":[],"5.2":LS.get("learned52",[])};LS.set("learnedBy",learnedBy)}
 // Nov 18: Day 3 lessons 9 and 10 (positions 8, 9) became new lessons (roots, match the graph) when Day 3 was matched
 // to the real homework. Old saves (local or from the cloud) without the "5.3v2" marker get those two un-marked once.
@@ -3198,7 +3695,7 @@ function markPaid(){let ch=0;for(const k in sk)if(sk[k]&&(sk[k].m||(+sk[k].xp||0
 const PRST_ACCT={"h19avre4":Date.UTC(2026,10,20,18)};
 let prst=+LS.get("prst",0)||0;
 function nameHash(u){let h=5381;for(const ch of String(u||"").toLowerCase())h=((h*33)^ch.charCodeAt(0))>>>0;return"h"+h.toString(36)}
-function wipeProgress(t){markPaid();sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.3v2":[1]};prst=t;LS.set("prst",prst);selDay="5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
+function wipeProgress(t){markPaid();sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.7":[],"5.3v2":[1]};prst=t;LS.set("prst",prst);selDay="5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
 function prstCheck(){if(!acct)return;const t=PRST_ACCT[nameHash(acct.user)]||0;if(t>prst)wipeProgress(t)}
 // Nov 30 (the student asked): mark Day 3 complete on his account once per device. All Day 3 skills mastered and lessons
 // learned, Day 3 passed (unlocks Day 4). No coins: the one-time mastery and day bonuses are marked as already paid.
