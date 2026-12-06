@@ -137,3 +137,4 @@ The student asked for a simpler Home with simple icons, keeping everything. One 
 
 ## Dec 5: progressive learning (student request: master the first step, then the next)
 `PROGRESSIVE`, `skillOrder(d)` (order the Learn lessons teach, from `LESSON_SKILL`), `curSkill(d)` (first unmastered; null once the day is complete), `skillLocked(k)`. Rush on an unfinished day asks only `curSkill` (`playPool`); mastering it moves the same run to the next skill, tagged "New skill unlocked". Skills tab: later skills grayed "Locked", no Practice button; current one shows "Now". Home: "Now: <skill>" and the Rush hint. A mastered skill that drops below 100 becomes current again. Test: `tests/progress.mjs`.
+- Future days get this automatically: skillOrder reads the new day's LESSON_SKILL (lesson order), then LESSONS. When adding a day, order its lessons easiest first, because that order IS the unlock order. Keep PROGRESSIVE=true.
