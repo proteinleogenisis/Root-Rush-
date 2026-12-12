@@ -3829,6 +3829,16 @@ function setSync(x){syncState=x;const el=$("sync");if(!el)return;
   el.className="sync "+x;el.onclick=acct?null:()=>acOpen(true)}
 // Dec 11 (the student said phone and iPad weren't syncing): the Home line says plainly when this device is NOT syncing,
 // shows when it last synced, and a signed-in device re-syncs every SYNC_EVERY_MS while it sits on Home.
+// Dec 11 (student's phone kept running an old copy): when the app is on Home and the site has a newer version
+// (server Last-Modified newer than this page's), reload it with a fresh URL so the phone's cache is bypassed.
+// Checked on start, when the app comes back, and every UPDATE_CHECK_MS. Never reloads mid-Rush or mid-lesson.
+const UPDATE_CHECK_MS=300000;let upLast=0;
+async function updateCheck(){if(Date.now()-upLast<20000||location.protocol==="file:")return;upLast=Date.now();
+  try{const r=await fetch(location.pathname+"?u="+Date.now(),{method:"HEAD",cache:"no-store"});const lm=Date.parse(r.headers.get("Last-Modified")||""),mine=Date.parse(document.lastModified);
+    if(!lm||!mine||lm-mine<3000)return;if(sessionStorage.getItem("rrUpd")===String(lm))return;
+    if(typeof curScreen!=="undefined"&&curScreen!=="home")return;sessionStorage.setItem("rrUpd",String(lm));location.replace(location.pathname+"?v="+lm)}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(updateCheck,1500)});
+setInterval(updateCheck,UPDATE_CHECK_MS);setTimeout(updateCheck,3000);
 const SYNC_EVERY_MS=30000;let syncAt=0;
 function syncAgo(){const s=Math.round((Date.now()-syncAt)/1000);return s<60?"just now":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
 setInterval(()=>{if(acct&&document.visibilityState==="visible"&&typeof curScreen!=="undefined"&&curScreen==="home")acPull(true);else if(syncState==="cloud")setSync("cloud")},SYNC_EVERY_MS);
