@@ -328,7 +328,7 @@ button.hs{cursor:pointer}.hstats .acct{margin-left:auto}
 .aclab{display:block;font-size:13px;color:var(--mute);margin-bottom:10px}.aclab input{display:block;width:100%;margin-top:4px;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .acpw{position:relative;display:block}.acpw input{padding-right:64px}.acshow{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;background:none;border:0;color:var(--root)}
 .acerr{color:var(--bad);font-size:14px;min-height:20px;margin-bottom:6px}
-.sync{font-size:11px;color:var(--mute);margin:-4px 2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sync.cloud{color:var(--good)}
+.sync{font-size:11px;color:var(--mute);margin:-4px 2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sync.cloud{color:var(--good)}.sync.local,.sync.revoked,.sync.retry{color:var(--bad);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .rd.click{cursor:pointer}
 .fabs{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:8px}
 .calc-fab{background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px}
@@ -3734,13 +3734,18 @@ function persist(){saveLocal();if(!cloud)return;clearTimeout(cloudT);cloudT=setT
 async function pushCloud(){
   if(!cloud)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
   try{if(acct){const before=syncSig();await acMergeRemote();if(syncSig()!==before)syncRedraw()}
-    await cloud.set(packSave());setSync("cloud")}catch(e){setSync(e&&e.code==="revoked"?"local":"retry")}
+    await cloud.set(packSave());syncAt=Date.now();setSync("cloud")}catch(e){setSync(e&&e.code==="revoked"?"local":"retry")}
   cloudBusy=false;if(cloudAgain){cloudAgain=false;pushCloud()}
 }
 function setSync(x){syncState=x;const el=$("sync");if(!el)return;
   renderAcct();
-  el.textContent=x==="cloud"&&acct?`✓ Saved to account ${acct.user} · syncs to your other devices`:x==="revoked"?"Signed out of your account · saved on this device":x==="cloud"?"✓ Saved to your Claude account · syncs between your devices":x==="loading"?"Loading your saved progress…":x==="retry"?"Saved on this device · couldn't reach your account just now":"Saved on this device";
-  el.className="sync "+x}
+  el.textContent=x==="cloud"&&acct?`✓ Synced with account ${acct.user} · ${syncAgo()}`:x==="revoked"?"Signed out, so this device isn't syncing. Tap to sign in":x==="cloud"?"✓ Saved to your Claude account · syncs between your devices":x==="loading"?"Syncing with your account…":x==="retry"?"Not synced: couldn't reach your account. Retrying":"Not signed in on this device, so it won't sync. Tap to sign in";
+  el.className="sync "+x;el.onclick=acct?null:()=>acOpen(true)}
+// Dec 11 (the student said phone and iPad weren't syncing): the Home line says plainly when this device is NOT syncing,
+// shows when it last synced, and a signed-in device re-syncs every SYNC_EVERY_MS while it sits on Home.
+const SYNC_EVERY_MS=30000;let syncAt=0;
+function syncAgo(){const s=Math.round((Date.now()-syncAt)/1000);return s<60?"just now":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
+setInterval(()=>{if(acct&&document.visibilityState==="visible"&&typeof curScreen!=="undefined"&&curScreen==="home")acPull(true);else if(syncState==="cloud")setSync("cloud")},SYNC_EVERY_MS);
 // ---- Accounts (username + password) on the Root Rush account server ----
 const ACCT_URL="https://root-rush-accounts.netlify.app/api/account";
 let acct=LS.get("acct",null),acMode="in",acBusy=false;
