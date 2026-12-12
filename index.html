@@ -198,7 +198,7 @@ body.fok{background:var(--goodbg)}body.fbad{background:var(--badbg)}
 .ldots button.on{background:var(--hot);border-color:var(--hot);color:#fff}
 .ldots button:disabled{opacity:.35}
 .hwtag{display:inline-block;font-size:12px;font-weight:700;color:var(--root);border:1px solid var(--root);border-radius:99px;padding:2px 9px;margin-bottom:8px}
-.g53{display:block;width:100%;height:auto;margin:8px 0 2px;border-radius:12px;background:var(--bg)}.g53t{font:500 9.5px system-ui,sans-serif;fill:var(--mute)}.g53l{font:700 10.5px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.g53{display:block;width:100%;height:auto;margin:8px 0 2px;border-radius:12px;background:var(--bg)}#ex .g53{max-height:34vh;width:auto;max-width:100%;margin:8px auto 2px}.g53t{font:500 9.5px system-ui,sans-serif;fill:var(--mute)}.g53l{font:700 10.5px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .ca{color:var(--hot);font-weight:700}.ch{color:var(--root);font-weight:700}.ck{color:var(--pow);font-weight:700}.g53eq{font-size:20px;text-align:center;padding:6px 0}.g53leg{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:12px;margin:2px 0 6px}.g53demo{font-size:15px;font-weight:400;font-family:inherit}
 /* Day 3 moving lesson graphs */
 .l3-anim{min-height:0}
@@ -300,7 +300,9 @@ body.fok{background:var(--goodbg)}body.fbad{background:var(--badbg)}
 .l-problem{font-size:22px;text-align:center;padding:10px 0 4px}
 .l-note{font-size:13px;color:var(--mute);margin-top:10px}
 .l-btn{width:100%;margin-top:12px;font-weight:700}
-.dsw{display:flex;gap:6px;margin-bottom:10px}.dsw button{flex:1;font-weight:700;padding:11px 6px;font-size:15px}
+.dsw{display:flex;gap:6px;margin-bottom:10px}
+/* Dec 11: six Finals sections fit a phone in 3 columns x 2 rows, no sideways scrolling */
+#dsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}#dsw button{min-width:0;flex:none;padding:10px 4px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsw button{flex:1;font-weight:700;padding:11px 6px;font-size:15px}
 .dsw button{background:transparent;color:var(--mute)}.dsw button.on{background:var(--card);border-color:var(--ink);color:var(--ink)}
 .brandrow{display:flex;justify-content:space-between;align-items:center;flex:1 1 100%}
 .brandr{display:flex;align-items:center;gap:8px}.profbtn{width:34px;height:34px;padding:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--card);border:1px solid var(--line);cursor:pointer}.profbtn svg{width:34px;height:34px;display:block}
@@ -2130,7 +2132,7 @@ normEcon();setTimeout(econMigrate,0);
 // Free coins waiting in Real life for day d: cards that are open but not yet paid (unlock "u" or first look at the answer "v")
 function rlUnclaimed(d){return (LESSONS[d]||[]).filter(k=>REAL[k]&&(lvl(k)===3||dayPassed(d))).filter(k=>!econ.rl["u:"+d+":"+k]||(!econ.rl["v:"+d+":"+k]&&!LS.get("rlDone",{})[d+":"+k])).length}
 // A small blinking coin marks where those coins are: on another day's button, or on this day's Real life tab
-function coinPings(){try{document.querySelectorAll("#dsw button").forEach((b,i)=>{const d=DAY_ORDER[i];b.classList.toggle("ping",d!==selDay&&dayUnlocked(d)&&rlUnclaimed(d)>0)});
+function coinPings(){try{document.querySelectorAll("#dsw button").forEach((b,i)=>{const d=FIN_IDS[i];b.classList.toggle("ping",d!==selDay&&dayUnlocked(d)&&rlUnclaimed(d)>0)});
   const tb=document.querySelector('#htabs [data-t="real"]');if(tb)tb.classList.toggle("ping",rlUnclaimed(selDay)>0)}catch(e){}}
 function rlPay(key,kind){const id=kind+":"+key;if(econ.rl[id])return 0;econ.rl[id]=1;const n=kind==="u"?COIN_RL_UNLOCK:COIN_RL_VIEW;econ.coins+=n;saveEcon();setTimeout(coinPings,0);try{$("hCoins").textContent=econ.coins.toLocaleString();tile("casinoBtn","chip","Casino",`${econ.coins.toLocaleString()} coins`)}catch(e){}return n}
 function saveEcon(){econSettle();econ.t=Date.now();LS.set("econ",econ);persist();gCoinsDraw()}
@@ -3694,7 +3696,7 @@ FIN_ORDER.forEach(k=>{const R=FIN_REUSE[k],S=FIN_UNITS[k];if(!R&&!S)return;
 FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{const ks=keys.filter(k=>FIN_LESSONS[k]);LESSONS[id]=ks;
   LEARNS[id]=ks.flatMap(k=>FIN_LESSONS[k]);LESSON_SKILL[id]=ks.flatMap(k=>FIN_LESSONS[k].map(()=>[k]));
   DAYS[id]={n:n+1,short,t:title,mix:"Rush uses only "+title.toLowerCase()+" questions",
-    rules:`<div class="rules52 mono"><div>Review sheet ${hw}</div><div>${ks.length} skills, easy first</div><div>Harder as you improve</div><div>Every section is open</div></div>`};
+    rules:`<div class="mono" style="text-align:center;line-height:1.6">Review sheet ${hw}<br>${ks.length} skills, easy first</div>`};
   DAY_ORDER.push(id);RL_TEASER[id]=""});
 // Dec 11 (student: "why's there no visual?"): the review packet asks for the parent graphs and reads zeros off a graph,
 // so those questions DRAW the graph instead of describing it in words.
@@ -3715,6 +3717,18 @@ function finZeroGraph(zs){const xs=zs.map(z=>z[0]);let a=Math.min(...xs)-2,b=Mat
   return gGraph({x:[Math.floor(a),Math.ceil(b)],y:[-5,5],curves:[{f,d:[a,b]}],pts:xs.map(x=>({x,y:0,lab:String(x).replace("-","−"),dy:14,an:"middle",dx:0}))})}
 {const g=GEN.fzero;GEN.fzero=()=>{const p=g();if(!p._zs||!/Crosses|Touches/.test(String(p.ex)))return p;const G=finZeroGraph(p._zs);
   return{...p,q:String(p.q).replace(/Read the graph description\.?/,"Read the graph."),ex:G,walk:[[G,"Look where it meets the x-axis"],...(p.walk||[]).slice(1)]}}}
+// Transformations (#1-6): draw g (solid) over its parent (dashed), with the vertex or starting point marked.
+// Shown with the question for "describe" and "domain and range"; for "write g" it is the last walkthrough step (it would give the answer away).
+function finTransGraph(P,a,h,k,ry){const F=FIN_PAR[P]&&FIN_PAR[P][1];if(!F)return"";const g=x=>a*F((ry?-1:1)*(x-h))+k;
+  const xa=Math.max(Math.min(0,h)-4,-9),xb=Math.min(Math.max(0,h)+4,9);let ya=Math.min(0,k)-4,yb=Math.max(0,k)+4;if(yb-ya>12){ya=k-6;yb=k+6}
+  return gGraph({x:[xa,xb],y:[ya,yb],curves:[{f:F,d:[xa,xb],col:"var(--mute)",w:2,dash:1},{f:g,d:[xa,xb]}],pts:isFinite(g(h))?[gpt(h,k)]:[]})}
+{const g0=GEN.ftrans;GEN.ftrans=()=>{const p=g0();let G="";
+  if(p._s&&p._P)G=finTransGraph(p._P,p._s.a,p._s.h,p._s.k,p._s.ry);
+  else if(p._v==="dr"&&p._P)G=finTransGraph(p._P,p._a,p._h,p._k,false);
+  else if(p._v==="ofunc"&&p._P)G=finTransGraph(p._P,p._a,p._h0,p._a*p._k0+p._k,false);
+  if(!G)return p;
+  if(p._v==="desc"||p._v==="dr")return{...p,ex:p.ex+G,walk:[[G,"Dashed = parent, solid = g"],...(p.walk||[])]};
+  return{...p,walk:[...(p.walk||[]),[G,"The graph of g (dashed = parent)"]]}}}
 function dayLabel(d){return isFin(d)?(DAYS[d]?DAYS[d].t:"Finals week"):"Day "+DAYS[d].n}
 // The top of Home is Finals sections only: any other saved day choice moves to section 1.
 // FIN_ONLY: Home shows only Finals sections. The saved "oldDays" flag (tests) keeps the old days reachable.
