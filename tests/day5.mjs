@@ -68,7 +68,7 @@ const stripTags = q => stripSvg(q).replace(/<br>/g, " | ").replace(/<[^>]+>/g, "
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
 await ctx.addInitScript(() => {
-  if (sessionStorage.getItem("s")) return; sessionStorage.setItem("s", "1"); localStorage.clear();
+  if (sessionStorage.getItem("s")) return; sessionStorage.setItem("s", "1"); localStorage.clear();localStorage.setItem("rootrush_finSel","true");
   localStorage.setItem("rootrush_econ", JSON.stringify({ coins: 100, owned: [], equipped: {}, t: 1, migr: true }));
   localStorage.setItem("rootrush_reset52_v1", "true");
 });
@@ -82,7 +82,7 @@ const setup = await p.evaluate(() => ({
   ls: LESSON_SKILL["5.7"] && LESSON_SKILL["5.7"].length, road: ROAD.some(r => r[0] === "5.7"), locked: !dayUnlocked("5.7"), tags: LESSONS["5.7"].every(k => TAGS[k] && SKILLS.some(s => s.k === k && s.L === "5.7")),
   real: LESSONS["5.7"].every(k => REAL[k]), teaser: !!RL_TEASER["5.7"], gen: LESSONS["5.7"].every(k => typeof GEN[k] === "function"), lt: LT57.length === LT57_SK.length && LT57.length > 0 }));
 okLine(setup.skills.length === 6 && setup.vars.every(k => setup.skills.includes(k)) && setup.skills.every(k => setup.vars.includes(k)), "setup: Day 5 has the 6 skills ilin ipow iout icomp igraph ierror");
-okLine(setup.order.at(-1) === "5.7" && setup.order.length === 5 && setup.day && setup.latest === "5.7" && setup.road, "setup: DAY_ORDER ends with 5.7, DAYS/LATEST/ROAD updated");
+okLine(setup.order.at(-2) === "5.7" && setup.order.at(-1) === "F" && setup.order.length === 6 && setup.day && setup.latest === "5.7" && setup.road, "setup: DAY_ORDER has 5.7 then Finals, DAYS/LATEST/ROAD updated");
 okLine(setup.locked, "setup: Day 5 is locked until Day 4 is passed");
 okLine(setup.n === 10 && setup.ls === 10, "setup: 10 lessons, each mapped to skills");
 okLine(setup.tags && setup.real && setup.teaser && setup.gen && setup.lt, "setup: TAGS, SKILLS cards, REAL cards, teaser, generators, lightning registered");

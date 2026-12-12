@@ -2,7 +2,7 @@
 import { chromium } from "playwright";
 const URL=process.env.URL||new URL("../index.html",import.meta.url).href;
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:"dark"});
-await ctx.addInitScript(()=>{if(sessionStorage.getItem("s"))return;sessionStorage.setItem("s","1");localStorage.clear();localStorage.setItem("rootrush_econ",JSON.stringify({coins:100,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true")});
+await ctx.addInitScript(()=>{if(sessionStorage.getItem("s"))return;sessionStorage.setItem("s","1");localStorage.clear();localStorage.setItem("rootrush_finSel","true");localStorage.setItem("rootrush_selDay",JSON.stringify("5.1"));localStorage.setItem("rootrush_econ",JSON.stringify({coins:100,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true")});
 const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(String(e)));await p.goto(URL);await p.waitForTimeout(500);
 let fails=0;const ok=(c,m)=>{console.log((c?"ok   ":"FAIL ")+m);if(!c)fails++};
 const noQuiz=async(where)=>{const t=await p.evaluate(()=>document.body.innerText);ok(!/final quiz|take the quiz/i.test(t),`${where}: no quiz text or button`)};
