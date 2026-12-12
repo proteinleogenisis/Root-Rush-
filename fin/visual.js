@@ -1,0 +1,121 @@
+// Dec 11 (student: "be more visual with the explanations, it's hard to understand").
+// Adds pictures to the Finals walkthroughs (shown after a wrong answer or "I don't know"):
+//   graphs  - vertex + axis, end behavior, discriminant (how many crossings), roots of quadratics, zeros
+//   boxes   - area model for factoring and for multiplying polynomials / complex numbers, like terms share a color
+//   tables  - synthetic division laid out as the 3-row table you write on paper
+// Loaded after index.html's main script (uses GEN, gGraph, gpt). Every picture is optional: if a question's
+// text can't be read, the walkthrough stays as it was.
+(function(){
+  if (typeof GEN === "undefined" || typeof gGraph !== "function") return;
+  const SUP = { "⁰":0,"¹":1,"²":2,"³":3,"⁴":4,"⁵":5,"⁶":6,"⁷":7,"⁸":8,"⁹":9 }, SUPS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const FR = { "½":0.5,"⅓":1/3,"⅔":2/3,"¼":0.25,"¾":0.75 };
+  const sup = n => n <= 1 ? "" : String(n).split("").map(d => SUPS[+d]).join("");
+  const mn = s => String(s).replace(/−/g, "-").replace(/<[^>]+>/g, "").trim();
+  const nice = v => { const r = Math.round(v * 100) / 100; return (r < 0 ? "−" : "") + Math.abs(r); };
+  // one term: coef, letter (x or i), power. "−4x²", "3", "x", "−i", "4i", "⅓x³", "√2" (coef only, approximate)
+  function term(t){
+    t = mn(t).replace(/\s+/g, ""); if (!t) return null;
+    const m = t.match(/^([+-]?)(\d*\.?\d*(?:\/\d+)?|[½⅓⅔¼¾]|√\d+)([xi]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)$/); if (!m) return null;
+    let c = m[2]; if (c === "") c = m[3] ? 1 : NaN; else if (FR[c] != null) c = FR[c]; else if (c[0] === "√") c = Math.sqrt(+c.slice(1));
+    else if (c.includes("/")) { const [a, b] = c.split("/"); c = a / b; } else c = +c;
+    if (!isFinite(c)) return null;
+    const p = m[3] ? (m[4] ? +m[4].split("").map(ch => SUP[ch]).join("") : 1) : 0;
+    return { c: m[1] === "-" ? -c : c, v: m[3] || "", p };
+  }
+  function terms(s){ // "(8x − 2)" or "8x − 2" -> [{c,v,p}]
+    s = mn(s).replace(/^\(|\)$/g, ""); const parts = s.split(/\s(?=[+-]\s)/).map(x => x.replace(/\s+/g, ""));
+    const out = parts.map(term); return out.every(Boolean) ? out : null;
+  }
+  const show = T => { const a = Math.abs(T.c), c = (a === 1 && T.v) ? "" : nice(a).replace("−", "");
+    return (T.c < 0 ? "−" : "") + c + T.v + sup(T.p); };
+  // ---- area model box: rows x cols, like terms share a color ----
+  const COL = ["#4E79A7", "#E15759", "#59A14F", "#B07AA1", "#F28E2B", "#76B7B2", "#9C755F", "#EDC948"];
+  function box(A, B, isI){
+    let h = `<table class="fbox"><tr><th></th>${B.map(t => `<th>${show(t)}</th>`).join("")}</tr>`;
+    A.forEach(r => { h += `<tr><th>${show(r)}</th>` + B.map(c => { const p = { c: r.c * c.c, v: r.v || c.v, p: r.p + c.p };
+      let txt = show(p), col = COL[p.p % COL.length];
+      if (isI && p.p === 2) { txt += `<small>i² = −1 → ${nice(-p.c)}</small>`; col = COL[0]; }
+      return `<td style="background:${col}">${txt}</td>`; }).join("") + "</tr>"; });
+    return h + "</table>";
+  }
+  const addStep = (p, i, step) => { if (!p || !Array.isArray(p.walk)) return p; const w = p.walk.slice(); w.splice(i, 0, step); return { ...p, walk: w }; };
+  const wrap = (k, f) => { const g = GEN[k]; if (!g) return; GEN[k] = () => { const p = g(); try { return f(p) || p; } catch (e) { return p; } }; };
+  // ---- graphs ----
+  function fit(f, xa, xb, ya, yb, extra){
+    return gGraph(Object.assign({ x: [xa, xb], y: [ya, yb], curves: [{ f, d: [xa, xb] }] }, extra || {}));
+  }
+  function quadGraph(a, b, c, opts){ // y = ax² + bx + c, window around the vertex
+    const h = -b / (2 * a), k = a * h * h + b * h + c, f = x => a * x * x + b * x + c;
+    const xa = Math.floor(h) - 5, xb = Math.ceil(h) + 5; let ya, yb;
+    if (a > 0) { ya = Math.min(Math.floor(k) - 1, -2); yb = ya + 11; } else { yb = Math.max(Math.ceil(k) + 1, 2); ya = yb - 11; }
+    const curves = [{ f, d: [xa, xb] }], pts = (opts && opts.pts) || [];
+    if (opts && opts.axis) curves.push({ f: () => NaN, d: [h, h] });
+    const svg = gGraph({ x: [xa, xb], y: [ya, yb], curves, pts });
+    if (!(opts && opts.axis)) return svg;
+    // dashed axis of symmetry: a vertical line drawn as a steep curve
+    return gGraph({ x: [xa, xb], y: [ya, yb], curves: [{ f, d: [xa, xb] }, { f: x => (x - h) * 4000, d: [h - 0.002, h + 0.002], col: "var(--mute)", w: 2, dash: 1 }], pts });
+  }
+  function rootsGraph(rs){ // parabola through real roots
+    const a = Math.min(...rs) - 3, b = Math.max(...rs) + 3, f0 = x => (x - rs[0]) * (x - rs[rs.length - 1]);
+    let mn0 = 0; for (let i = 0; i <= 100; i++) mn0 = Math.min(mn0, f0(a + (b - a) * i / 100));
+    const s = mn0 < 0 ? 4 / -mn0 : 1, f = x => s * f0(x);
+    return fit(f, Math.floor(a), Math.ceil(b), -5, 5, { pts: rs.map(r => ({ x: r, y: 0, lab: "x = " + nice(r), dy: 15, an: "middle", dx: 0 })) });
+  }
+  function evalNum(s){ s = mn(s).replace(/\s+/g, ""); if (!/^[-+\d./√()]+$/.test(s)) return NaN;
+    s = s.replace(/(\d)√/g, "$1*√").replace(/√(\d+)/g, "Math.sqrt($1)"); try { return Function("return " + s)(); } catch (e) { return NaN; } }
+  function rootsFromAnswer(c){ // "x = 2 or x = −8", "x = ±4", "x = 3 ± √7", "x = (−2 ± √10)/3"
+    if (/i/.test(c)) return null; const out = [];
+    for (let part of mn(c).split(/\s+or\s+/)) { part = part.replace(/^x\s*=\s*/, "");
+      let div = 1; const d = part.match(/^\((.*)\)\/(\d+)$/); if (d) { part = d[1]; div = +d[2]; }
+      if (part.includes("±")) { const [A, B] = part.split("±"); const a = A.trim() ? evalNum(A) : 0, bb = evalNum(B); if (!isFinite(a) || !isFinite(bb)) return null; out.push((a - bb) / div, (a + bb) / div); }
+      else { const v = evalNum(part); if (!isFinite(v)) return null; out.push(v / div); } }
+    return out.length ? [...new Set(out.map(v => Math.round(v * 1e6) / 1e6))].sort((a, b) => a - b) : null;
+  }
+  // ---- skills ----
+  wrap("fvert", p => { let a, b, c;
+    if (p._form === "v" || p._h != null) { a = p._a; b = -2 * p._a * p._h; c = p._a * p._h * p._h + p._k; }
+    else { const T = terms(mn(p.ex).replace(/^g\(x\)\s*=\s*/, "")); if (!T) return; a = b = c = 0; T.forEach(t => { if (t.p === 2) a = t.c; else if (t.p === 1) b = t.c; else c = t.c; }); }
+    if (!a) return; const h = -b / (2 * a), k = a * h * h + b * h + c;
+    return addStep(p, 1, [quadGraph(a, b, c, { axis: 1, pts: [{ x: h, y: k, lab: `vertex (${nice(h)}, ${nice(k)})`, dy: a > 0 ? 16 : -8, an: "middle", dx: 0 }] }), `Dashed line = axis x = ${nice(h)}`]); });
+  wrap("fend", p => { const T = terms(mn(p.ex).replace(/^f\(x\)\s*=\s*/, "")); if (!T) return;
+    const L = T.reduce((m, t) => t.p > m.p ? t : m, { p: -1 }); if (L.p < 1) return;
+    const sgn = Math.sign(L.c), f = x => sgn * 4 * Math.pow(x / 2, L.p) / 1;
+    const ends = (L.p % 2 ? (sgn > 0 ? "down on the left, up on the right" : "up on the left, down on the right") : (sgn > 0 ? "up on both ends" : "down on both ends"));
+    return addStep(p, 1, [fit(f, -4, 4, -5, 5, { pts: [{ x: 0, y: 0, lab: "leads like " + show(L), dy: -10, dx: 6 }] }),
+      `${L.p % 2 ? "Odd" : "Even"} degree, ${sgn > 0 ? "positive" : "negative"}: ${ends}`]); });
+  // the shape only (scaled so the x-axis is always in view): what matters is how many times it meets the axis
+  const discPic = (a, b, c) => { const D = b * b - 4 * a * c, h = -b / (2 * a), sg = Math.sign(a), d = D > 0 ? Math.sqrt(D) / (2 * Math.abs(a)) : 0;
+    const W = Math.max(5, Math.ceil(d) + 2), xa = Math.floor(h - W), xb = Math.ceil(h + W);
+    const f = D > 0 ? x => sg * 3 * ((x - h) * (x - h) / (d * d) - 1) : D === 0 ? x => sg * 0.6 * (x - h) * (x - h) : x => sg * (0.4 * (x - h) * (x - h) + 2);
+    const rs = D > 0 ? [h - d, h + d] : D === 0 ? [h] : [];
+    return [fit(f, xa, xb, -5, 5, { pts: rs.map(r => ({ x: r, y: 0 })) }), D > 0 ? "Crosses the x-axis twice: 2 real" : D === 0 ? "Touches once: 1 real" : "Never touches: 2 imaginary"]; };
+  wrap("fdisc", p => { const I = p._in; if (!I || !I.a) return; return addStep(p, p.walk.length, discPic(I.a, I.b, I.c)); });
+  wrap("fqf", p => { const I = p._in; if (!I || !I.a) return; return addStep(p, p.walk.length, discPic(I.a, I.b, I.c)); });
+  wrap("fqsol", p => { const rs = rootsFromAnswer(p.c); if (!rs) return; return addStep(p, p.walk.length, [rootsGraph(rs), "The answers are where it crosses"]); });
+  wrap("fzero", p => { if (!p._zs || /<svg/.test(p.ex) || typeof finZeroGraph !== "function") return;
+    return addStep(p, p.walk.length, [finZeroGraph(p._zs), "Touch and turn = repeated zero"]); });
+  // area model: factoring (from the answer), multiplying polynomials, multiplying complex numbers
+  wrap("ffac", p => { const m = mn(p.c).match(/^([-\d]*x?)?\(([^()]+)\)(?:\(([^()]+)\)|²)$/); if (!m) return;
+    const A = terms(m[2]), B = terms(m[3] || m[2]); if (!A || !B || A.length !== 2 || B.length !== 2) return;
+    return addStep(p, 1, [box(A, B), (m[1] ? "After the GCF: " : "") + "the box multiplies back to the inside"]); });
+  // add / subtract: every term colored by its power, so like terms are easy to spot; subtracting flips the second group's signs
+  const paint = T => T.map(t => `<span class="fpt" style="background:${COL[t.p % COL.length]}">${show(t)}</span>`).join(" ");
+  wrap("fpops", p => { if (p._st === "add" || p._st === "sub") { const m = mn(p.ex).match(/^\(([^()]+)\)\s*([+-])\s*\(([^()]+)\)$/); if (!m) return;
+      const A = terms(m[1]), B0 = terms(m[3]); if (!A || !B0) return; const sub = m[2] === "-", B = sub ? B0.map(t => ({ ...t, c: -t.c })) : B0;
+      return addStep(p, 1, [paint(A) + "<br>" + paint(B), sub ? "Minus flipped every sign. Same color = add" : "Same color = like terms: add them"]); }
+    if (p._st !== "mul") return; const m = mn(p.ex).match(/^\(([^()]+)\)\(([^()]+)\)$/); if (!m) return;
+    const A = terms(m[1]), B = terms(m[2]); if (!A || !B) return;
+    return addStep(p, 1, [box(A, B), "Same color = like terms: add them"]); });
+  wrap("fcmul", p => { const s = mn(p.ex); let m = s.match(/^\(([^()]+)\)\(([^()]+)\)$/), A, B;
+    if (m) { A = terms(m[1]); B = terms(m[2]); } else if ((m = s.match(/^([^()]+)\(([^()]+)\)$/))) { A = terms(m[1]); B = terms(m[2]); } else if ((m = s.match(/^\(([^()]+)\)²$/))) { A = B = terms(m[1]); } else return;
+    if (!A || !B) return; return addStep(p, 1, [box(A, B, true), "Blue boxes: i² turns into −1"]); });
+  // synthetic division table (divisor x ± k)
+  wrap("fdiv", p => { const m = mn(p.ex).match(/^\(([^()]+)\)\s*÷\s*\(x\s*([+-])\s*(\d+)\)$/); if (!m) return;
+    const T = terms(m[1]); if (!T) return; const k = m[2] === "-" ? +m[3] : -m[3], deg = Math.max(...T.map(t => t.p));
+    const co = Array.from({ length: deg + 1 }, (_, i) => T.filter(t => t.p === deg - i).reduce((s, t) => s + t.c, 0));
+    const bot = [], mid = [""]; co.forEach((c, i) => { const v = i ? c + bot[i - 1] * k : c; bot.push(v); if (i < co.length - 1) mid.push(nice(v * k)); });
+    const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ""}>${v}</td>`;
+    const h = `<table class="fsyn"><tr><td class="k">${nice(k)}</td>${co.map((c, i) => cell(nice(c), c === 0 && T.every(t => t.p !== deg - i) ? "z" : "")).join("")}</tr>`
+      + `<tr><td></td>${mid.map(v => cell(v)).join("")}</tr><tr class="b"><td></td>${bot.map((v, i) => cell(nice(v), i === bot.length - 1 ? "r" : "")).join("")}</tr></table>`;
+    return addStep(p, 1, [h, `Use ${nice(k)}. Bring down, multiply, add. Last = remainder`]); });
+})();

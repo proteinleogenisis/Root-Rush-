@@ -157,7 +157,7 @@
       const all = []; ["+∞", "−∞"].forEach(L => ["+∞", "−∞"].forEach(R => all.push(fd_endStr(L, R))));
       cands = all; fbf = (k) => c + " " + k;
       why = "Degree " + deg + " is " + (deg % 2 ? "odd" : "even") + " and the leading coefficient is " + (pos ? "positive" : "negative") + ".";
-      walk = [["Leading term: " + fd_tl([lead]), "The biggest exponent decides the ends"], ["Degree " + deg + " is " + (deg % 2 ? "odd" : "even"), deg % 2 ? "Odd: the ends go opposite ways" : "Even: both ends match"], ["Leading coefficient " + (lead.a ? lead.a : Math.abs(lead.v)) + " is " + (pos ? "positive" : "negative"), pos ? "Positive: the right end goes up" : "Negative: the right end goes down"], [c, "Read off both ends"]];
+      walk = [["Leading term: " + fd_tl([lead]), "The biggest exponent decides the ends"], ["Degree " + deg + " is " + (deg % 2 ? "odd" : "even"), deg % 2 ? "Odd: the ends go opposite ways" : "Even: both ends match"], ["Leading coefficient " + (pos ? "" : "−") + (lead.a ? lead.a : Math.abs(lead.v)) + " is " + (pos ? "positive" : "negative"), pos ? "Positive: the right end goes up" : "Negative: the right end goes down"], [c, "Read off both ends"]];
     }
     if (orderStep && st !== "std" && st !== "lead") { /* order is shown only where it helps */ }
     const f = fd_fin(c, cands, fbf);
