@@ -3696,9 +3696,30 @@ FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{const ks=keys.filter(k=>FIN_
   DAYS[id]={n:n+1,short,t:title,mix:"Rush uses only "+title.toLowerCase()+" questions",
     rules:`<div class="rules52 mono"><div>Review sheet ${hw}</div><div>${ks.length} skills, easy first</div><div>Harder as you improve</div><div>Every section is open</div></div>`};
   DAY_ORDER.push(id);RL_TEASER[id]=""});
+// Dec 11 (student: "why's there no visual?"): the review packet asks for the parent graphs and reads zeros off a graph,
+// so those questions DRAW the graph instead of describing it in words.
+const FIN_PAR={lin:["f(x) = x",x=>x,"Linear"],quad:["f(x) = x²",x=>x*x,"Quadratic"],abs:["f(x) = |x|",Math.abs,"Absolute value"],
+  sqrt:["f(x) = √x",x=>x>=0?Math.sqrt(x):NaN,"Square root"],cub:["f(x) = x³",x=>x*x*x,"Cubic"],cbrt:["f(x) = ∛x",Math.cbrt,"Cube root"]};
+function finParGraph(k){const f=FIN_PAR[k][1];return gGraph({x:[-4,4],y:[-4,4],curves:[{f,d:[-4,4]}],pts:[0,1,-1,2,-2].filter(x=>isFinite(f(x))&&Math.abs(f(x))<=4).map(x=>({x,y:f(x)}))})}
+{const g=GEN.fpar;GEN.fpar=()=>{const p=g(),P=FIN_PAR[p._k];if(!P||!["s2n","n2s","e2s"].includes(p._v))return p;
+  const G=finParGraph(p._k),asEq=p._v!=="s2n",others=shuffle(Object.keys(FIN_PAR).filter(k=>k!==p._k)).slice(0,3);
+  return{...p,c:asEq?P[0]:P[2],w:others.map(k=>FIN_PAR[k][asEq?0:2]),words:asEq?0:1,q:asEq?"Which equation has this graph?":"Which parent function has this graph?",ex:G,
+    why:`This is the ${P[2].toLowerCase()} parent, ${P[0]}.`,walk:[[G,"Look at the shape"],[`${P[0]} · ${P[2]}`,"Match its equation and name"]]}}}
+FIN_IDS.forEach(d=>LEARNS[d].forEach(L=>{L.steps=L.steps.map(([m,c])=>{const k=Object.keys(FIN_PAR).find(k=>FIN_PAR[k][0]===String(m).trim());return k?[m+finParGraph(k),c]:[m,c]})}));
+// Each factor is drawn bounded, (x − r)/√(1 + (x − r)²) to its power, so every cross and touch is clearly visible even
+// when zeros are far apart; crossing vs touching (odd vs even power) stays exactly the same. FIN_ZERO_H = curve height.
+const FIN_ZERO_H=4;
+function finZeroGraph(zs){const xs=zs.map(z=>z[0]);let a=Math.min(...xs)-2,b=Math.max(...xs)+2;if(b-a<8){const c=(a+b)/2;a=c-4;b=c+4}
+  const f0=x=>zs.reduce((v,[r,m])=>v*Math.pow((x-r)/Math.sqrt(1+(x-r)*(x-r)),m),1);
+  let mx=0;for(let i=0;i<=300;i++)mx=Math.max(mx,Math.abs(f0(a+(b-a)*i/300)));const k=FIN_ZERO_H/(mx||1),f=x=>k*f0(x);
+  return gGraph({x:[Math.floor(a),Math.ceil(b)],y:[-5,5],curves:[{f,d:[a,b]}],pts:xs.map(x=>({x,y:0,lab:String(x).replace("-","−"),dy:14,an:"middle",dx:0}))})}
+{const g=GEN.fzero;GEN.fzero=()=>{const p=g();if(!p._zs||!/Crosses|Touches/.test(String(p.ex)))return p;const G=finZeroGraph(p._zs);
+  return{...p,q:String(p.q).replace(/Read the graph description\.?/,"Read the graph."),ex:G,walk:[[G,"Look where it meets the x-axis"],...(p.walk||[]).slice(1)]}}}
 function dayLabel(d){return isFin(d)?(DAYS[d]?DAYS[d].t:"Finals week"):"Day "+DAYS[d].n}
 // The top of Home is Finals sections only: any other saved day choice moves to section 1.
-if(!isFin(selDay)||selDay===FIN){selDay="F1";LS.set("selDay",selDay)}
+// FIN_ONLY: Home shows only Finals sections. The saved "oldDays" flag (tests) keeps the old days reachable.
+const FIN_ONLY=!LS.get("oldDays",false);
+if(selDay===FIN||(FIN_ONLY&&!isFin(selDay))){selDay="F1";LS.set("selDay",selDay)}
 let learnedBy=LS.get("learnedBy",null);if(!learnedBy){learnedBy={"5.1":[],"5.2":LS.get("learned52",[])};LS.set("learnedBy",learnedBy)}
 // Nov 18: Day 3 lessons 9 and 10 (positions 8, 9) became new lessons (roots, match the graph) when Day 3 was matched
 // to the real homework. Old saves (local or from the cloud) without the "5.3v2" marker get those two un-marked once.

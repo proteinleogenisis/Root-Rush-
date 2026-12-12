@@ -6,7 +6,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?"ok   ":"FAIL ")+m);if(!c)fails++};
 const b=await chromium.launch();
 async function run(user){const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.route(/netlify\.app/,r=>r.abort());
   await ctx.addInitScript(u=>{if(sessionStorage.getItem("s"))return;sessionStorage.setItem("s","1");localStorage.clear();
-    localStorage.setItem("rootrush_econ",JSON.stringify({coins:120,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");localStorage.setItem("rootrush_finSel","true");
+    localStorage.setItem("rootrush_econ",JSON.stringify({coins:120,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");localStorage.setItem("rootrush_finSel","true");localStorage.setItem("rootrush_oldDays","true");
     localStorage.setItem("rootrush_prst",String(Date.UTC(2026,10,20,18)));localStorage.setItem("rootrush_acct",JSON.stringify({user:u,token:"x"}));
     localStorage.setItem("rootrush_skills",JSON.stringify({gshift:{r:2,t:5,xp:30,rec:[1,0,1,0,0]}}))},user);
   const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(String(e)));await p.goto(URL);await p.waitForTimeout(600);

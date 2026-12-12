@@ -11,7 +11,7 @@ async function device(name,vp){const ctx=await b.newContext({viewport:vp});
     if(body.action==="put"){server.save=body.save;server.puts++}
     await r.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*"},body:JSON.stringify(out)})});
   await ctx.addInitScript(()=>{if(sessionStorage.getItem("s"))return;sessionStorage.setItem("s","1");localStorage.clear();
-    localStorage.setItem("rootrush_econ",JSON.stringify({coins:0,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");localStorage.setItem("rootrush_finSel","true");
+    localStorage.setItem("rootrush_econ",JSON.stringify({coins:0,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");localStorage.setItem("rootrush_finSel","true");localStorage.setItem("rootrush_oldDays","true");
     localStorage.setItem("rootrush_prst",String(Date.UTC(2026,10,20,18)));localStorage.setItem("rootrush_acct",JSON.stringify({user:"rrtestsync",token:"x"}));
     localStorage.setItem("rootrush_passed",JSON.stringify({"5.1":true,"5.2":true,"5.3":true}));localStorage.setItem("rootrush_selDay",JSON.stringify("5.4"))});
   const p=await ctx.newPage();p.errs=[];p.on("pageerror",e=>p.errs.push(String(e)));await p.goto(URL);await p.waitForTimeout(900);p.ctx=ctx;p.nm=name;return p}

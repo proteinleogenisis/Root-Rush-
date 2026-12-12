@@ -9,21 +9,24 @@ await ctx.addInitScript(()=>{if(sessionStorage.getItem("s"))return;sessionStorag
   localStorage.setItem("rootrush_econ",JSON.stringify({coins:100,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");
   localStorage.setItem("rootrush_passed",JSON.stringify({"5.1":true,"5.2":true,"5.3":true}));localStorage.setItem("rootrush_selDay",JSON.stringify("5.4"))});
 const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(String(e)));await p.goto(URL);await p.waitForTimeout(700);
-const h=await p.evaluate(()=>({day:selDay,eye:$("heroEye").textContent,title:$("heroTitle").textContent,first:($("dsw").firstElementChild||{}).textContent,
-  keys:LESSONS.F,ord:skillOrder("F"),cur:curSkill("F"),units:Object.keys(FIN_UNITS).length,les:LEARNS.F.length,ls:LESSON_SKILL.F.length,mTxt:$("mTxt").textContent}));
+const h=await p.evaluate(()=>({day:selDay,eye:$("heroEye").textContent,btns:[...document.querySelectorAll("#dsw button")].map(b=>b.textContent),
+  all:FIN_IDS.flatMap(d=>LESSONS[d]),cur:curSkill("F1"),units:Object.keys(FIN_UNITS).length,les:FIN_IDS.every(d=>LEARNS[d].length===LESSON_SKILL[d].length&&LEARNS[d].length>=LESSONS[d].length),mTxt:$("mTxt").textContent}));
 console.log(JSON.stringify(h));
 ok(h.units===15,"all four unit files loaded (15 new skills, got "+h.units+")");
-ok(h.day==="F"&&/Finals week/.test(h.eye)&&/Finals/.test(h.first),"Finals is picked and is the top of Home ("+h.eye+" / "+h.first+")");
-ok(h.keys.length===19&&JSON.stringify(h.ord)===JSON.stringify(h.keys),"19 skills, lesson order = easy-to-hard order");
-ok(h.cur==="fpar"&&/Now: Parent functions/.test(h.mTxt),"starts with the easiest skill: parent functions");
-ok(h.les===h.ls&&h.les>=19,"every Learn lesson maps to a skill ("+h.les+" lessons)");
+ok(h.day==="F1"&&/Section 1 of 6/.test(h.eye),"opens on Finals section 1 ("+h.eye+")");
+ok(h.btns.length===6&&!h.btns.some(t=>/Day/.test(t)),"top row = 6 Finals sections, no old days ("+h.btns.join(" | ")+")");
+ok(h.all.length===19&&new Set(h.all).size===19,"19 skills across the sections");
+ok(h.cur==="fpar"&&/Now: Parent functions/.test(h.mTxt),"section 1 starts with the easiest skill: parent functions");
+ok(h.les,"every section's lessons map to its skills");
+const gr=await p.evaluate(()=>{let a=0,z=0;for(let i=0;i<200;i++){sk.fpar={r:1,t:1,xp:50,rec:[1]};if(/<svg/.test(GEN.fpar().ex))a++;sk.fzero={r:1,t:1,xp:90,rec:[1]};const q=GEN.fzero();if(/Crosses|Touches/.test(q.ex))z=-999;if(/<svg/.test(q.ex))z++}delete sk.fpar;delete sk.fzero;return{a,z}});
+ok(gr.a===200&&gr.z>0,"graph questions draw the graph, never describe it in words ("+JSON.stringify(gr)+")");
 // every skill at every tier: 150 questions each, 4 distinct choices, nothing broken
-const g=await p.evaluate(()=>{const out=[];LESSONS.F.forEach(k=>{[0,45,85].forEach(xp=>{sk[k]={r:1,t:1,xp,rec:[1]};let bad="";
+const g=await p.evaluate(()=>{const out=[];FIN_IDS.flatMap(d=>LESSONS[d]).forEach(k=>{[0,45,85].forEach(xp=>{sk[k]={r:1,t:1,xp,rec:[1]};let bad="";
   for(let i=0;i<150&&!bad;i++){let q;try{q=GEN[k]()}catch(e){bad="throws "+e.message;break}
     const ch=q.type==="order"||q.type==="line"?["x","y","z","w"]:[q.c,...(q.w||[])];
     if(new Set(ch).size<4&&q.type!=="order"&&q.type!=="line")bad="choices "+JSON.stringify(ch);
     if(/NaN|undefined|\[object/.test(q.q+ch.join("|")+JSON.stringify(q.walk||"")))bad="junk "+q.q}
-  if(bad)out.push(k+"@"+xp+": "+bad)})});LESSONS.F.forEach(k=>delete sk[k]);return out});
+  if(bad)out.push(k+"@"+xp+": "+bad)})});FIN_IDS.flatMap(d=>LESSONS[d]).forEach(k=>delete sk[k]);return out});
 ok(!g.length,"every Finals skill makes good questions at all 3 tiers "+g.slice(0,5).join(" ; "));
 // tiers follow mastery: spy on the unit generator
 const t=await p.evaluate(()=>{const S=FIN_UNITS.ffac,seen=[],o=S.gen;S.gen=x=>{seen.push(x);return o(x)};
@@ -32,7 +35,7 @@ ok(JSON.stringify(t)==="[0,0,1,1,2,2]","questions get harder as mastery grows (t
 const tr=await p.evaluate(()=>{const seen=new Set();sk.froot={r:1,t:1,xp:0,rec:[1]};const o=GEN.bottom;let n=0;GEN.bottom=()=>{n++;return o()};for(let i=0;i<20;i++)GEN.froot();GEN.bottom=o;delete sk.froot;return n});
 ok(tr===20,"a chapter 5 review skill starts with its easiest question type ("+tr+"/20)");
 // lightning: at least 5 per skill
-const lt=await p.evaluate(()=>LESSONS.F.map(k=>[k,LTF_SK.filter(s=>s.includes(k)).length]).filter(([k,n])=>n<5));
+const lt=await p.evaluate(()=>FIN_IDS.flatMap(d=>LESSONS[d]).map(k=>[k,LTF_SK.filter(s=>s.includes(k)).length]).filter(([k,n])=>n<5));
 ok(!lt.length,"every Finals skill has at least 5 lightning items "+JSON.stringify(lt));
 // Rush on Finals asks only the current skill, at tier 0 first
 await p.evaluate(()=>{home();start()});await p.waitForTimeout(300);
@@ -42,11 +45,11 @@ const r=[];for(let i=0;i<6;i++){const s=await p.evaluate(()=>({k:st.cur.key,m:st
 ok(r.length>=5&&r.every(k=>k==="fpar"),"Finals Rush asks only parent functions first ("+r.join(",")+")");
 await p.evaluate(()=>finish());await p.waitForTimeout(400);
 // Learn tab: open each Finals lesson without errors
-const l=await p.evaluate(()=>{home();const bad=[];for(let i=0;i<LEARNS.F.length;i++){try{openLearn(i);for(let s=0;s<8;s++){lStep=s;renderLearn()}}catch(e){bad.push(i+": "+e.message)}}return bad});
+const l=await p.evaluate(()=>{home();const bad=[];for(const d of FIN_IDS){setDay(d);for(let i=0;i<LEARNS[d].length;i++){try{openLearn(i);for(let s=0;s<8;s++){lStep=s;renderLearn()}}catch(e){bad.push(d+" "+i+": "+e.message)}}}return bad});
 ok(!l.length,"every Finals lesson opens "+l.join(";"));
 // other days still work
-const o=await p.evaluate(()=>{setDay("5.4");return{d:selDay,eye:$("heroEye").textContent}});
-ok(o.d==="5.4"&&/Day 4/.test(o.eye),"Day 4 still opens ("+o.eye+")");
-await p.evaluate(()=>setDay("F"));await p.waitForTimeout(300);await p.screenshot({path:process.env.SHOT||"finals.png"});
+const o=await p.evaluate(()=>{setDay("F5");return{d:selDay,c:curSkill("F5"),eye:$("heroEye").textContent}});
+ok(o.d==="F5"&&o.c==="fqsol"&&/Section 5/.test(o.eye),"another section opens on its own first skill ("+o.c+")");
+await p.evaluate(()=>setDay("F1"));await p.waitForTimeout(300);await p.screenshot({path:process.env.SHOT||"finals.png"});
 ok(!errs.length,"no page errors "+errs.slice(0,3));
 console.log(fails?fails+" FAILED":"all ok");await b.close();
