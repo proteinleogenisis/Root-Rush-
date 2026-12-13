@@ -73,7 +73,7 @@
     const ask = tier === 2 ? fa_pick(["vtx", "axis", "both"]) : fa_pick(["vtx", "axis"]);
     let a, h, k;
     if (form === "v") { a = tier === 0 ? 1 : fa_pick([2, 3, -1, -2, -3]); h = fa_pick([-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]); k = fa_pick([-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8]); }
-    else { a = tier === 1 ? 1 : fa_pick([-1, 2, -2, 3]); h = fa_pick([-4, -3, -2, -1, 1, 2, 3, 4]); k = fa_pick([-5, -4, -3, -2, -1, 0, 0, 1, 2, 3, 4, 5, 6]); }
+    else { a = tier === 1 ? 1 : fa_pick([-1, 2, -2]); h = fa_pick([-3, -2, -1, 1, 2, 3]); k = fa_pick([-4, -3, -2, -1, 0, 0, 1, 2, 3, 4]); }
     const b = -2 * a * h, c = a * h * h + k;
     const g = x => a * x * x + b * x + c;
     const ex = "g(x) = " + (form === "v" ? fa_vf(a, h, k) : fa_poly([c, b, a]));

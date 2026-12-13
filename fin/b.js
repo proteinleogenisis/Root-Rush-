@@ -58,10 +58,10 @@
     else kind = fb_pick(["rad", "rad", "rad", "subs", "sub", "add"]);
     if (kind === "sq" || kind === "sqk" || kind === "rad") {
       let k = 1, n;
-      if (kind === "sq") { const m = fb_ri(2, 12); n = m * m; }
+      if (kind === "sq") { const m = fb_ri(2, 10); n = m * m; }
       else if (kind === "sqk") { const m = fb_ri(2, 9); n = m * m; k = fb_pick([2, 3, 4, 5, 6, -2, -3, -4]); }
       else {
-        const r = fb_pick([2, 3, 5, 6, 7, 10]), s = fb_ri(1, 6); n = s * s * r;
+        const r = fb_pick([2, 3, 5, 6, 7, 10]), s = fb_ri(1, 3); n = s * s * r;
         k = fb_pick([1, 1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -1]);
       }
       const [s, r] = fb_simp(n), m = k * s, sv = Math.sqrt(r);
@@ -120,14 +120,14 @@
     let p, q, r, s, ex, kind, cands;
     const nz = (lo, hi) => { let v = 0; while (!v) v = fb_ri(lo, hi); return v; };
     if (tier === 0) {
-      if (Math.random() < 0.6) { kind = "num"; p = fb_ri(2, 6); q = 0; r = fb_ri(1, 8); s = nz(-8, 8); }
-      else { kind = "i"; p = 0; q = 1; r = fb_ri(1, 8); s = fb_ri(1, 8); }
+      if (Math.random() < 0.6) { kind = "num"; p = fb_ri(2, 5); q = 0; r = fb_ri(1, 5); s = nz(-5, 5); }
+      else { kind = "i"; p = 0; q = 1; r = fb_ri(1, 5); s = fb_ri(1, 5); }
     } else if (tier === 1) {
-      if (Math.random() < 0.8) { kind = "bi"; p = 0; q = nz(-6, 6); r = nz(-9, 9); s = nz(-6, 6); }
-      else { kind = "num"; p = nz(-6, 6); q = 0; r = nz(-9, 9); s = nz(-9, 9); }
+      if (Math.random() < 0.8) { kind = "bi"; p = 0; q = nz(-4, 4); r = nz(-5, 5); s = nz(-4, 4); }
+      else { kind = "num"; p = nz(-4, 4); q = 0; r = nz(-5, 5); s = nz(-5, 5); }
     } else {
-      if (Math.random() < 0.35) { kind = "sq"; p = nz(-6, 6); q = nz(-5, 5); r = p; s = q; }
-      else { kind = "bin"; p = nz(-6, 6); q = nz(-6, 6); r = nz(-6, 6); s = nz(-6, 6); }
+      if (Math.random() < 0.35) { kind = "sq"; p = nz(-4, 4); q = nz(-4, 4); r = p; s = q; }
+      else { kind = "bin"; p = nz(-4, 4); q = nz(-4, 4); r = nz(-4, 4); s = nz(-4, 4); }
     }
     const [re, im] = fb_mul(p, q, r, s);
     const cor = fb_cand(re, im);
@@ -168,6 +168,7 @@
       const a = fb_pick(aSet), b = fb_ri(bR[0], bR[1]), c = fb_ri(cR[0], cR[1]);
       if (!b || !c) continue;
       const D = b * b - 4 * a * c;
+      if (Math.abs(D) > 30) continue;
       if (cls === "pos" && D > 0) return [a, b, c];
       if (cls === "zero" && D === 0) return [a, b, c];
       if (cls === "neg" && D < 0) return [a, b, c];
@@ -178,10 +179,10 @@
   function fb_disc(tier) {
     const cls = fb_pick(["pos", "zero", "neg"]);
     let a, b, c, form = "std", ask;
-    if (tier === 0) { [a, b, c] = fb_abcFor(cls, [1], [-10, 10], [-9, 9]); ask = "type"; }
-    else if (tier === 1) { [a, b, c] = fb_abcFor(cls, [-3, -2, 2, 3, 4], [-9, 9], [-9, 9]); ask = Math.random() < 0.75 ? "val" : "type"; }
+    if (tier === 0) { [a, b, c] = fb_abcFor(cls, [1], [-8, 8], [-6, 6]); ask = "type"; }
+    else if (tier === 1) { [a, b, c] = fb_abcFor(cls, [-3, -2, 2, 3], [-8, 8], [-6, 6]); ask = Math.random() < 0.75 ? "val" : "type"; }
     else {
-      [a, b, c] = fb_abcFor(cls, fb_pick([[-1, -2, -3], [1, 2, 3, 4], [-4, -2, -1, 1, 2, 3, 4]]), [-9, 9], [-12, 12]);
+      [a, b, c] = fb_abcFor(cls, fb_pick([[-1, -2, -3], [1, 2, 3], [-3, -2, -1, 1, 2, 3]]), [-8, 8], [-6, 6]);
       form = fb_pick(["r1", "r1", "r2", "std"]);
       if (form === "std" && a > 0) { a = -a; c = -c; b = -b; if (b * b - 4 * a * c !== (b * b - 4 * a * c)) a = a; }
       ask = Math.random() < 0.5 ? "val" : "type";
@@ -235,7 +236,7 @@
     let a, b, c, form = "std", cls;
     if (tier === 0) {
       cls = "rat";
-      let r1 = fb_ri(-9, 9), r2 = Math.random() < 0.2 ? r1 : fb_ri(-9, 9);
+      let r1 = fb_ri(-4, 4), r2 = Math.random() < 0.2 ? r1 : fb_ri(-4, 4);
       if (r1 === 0 && r2 === 0) r1 = 3;
       a = 1; b = -(r1 + r2); c = r1 * r2;
       if (Math.random() < 0.25 && c !== 0 && b !== 0) form = "r1";
@@ -243,9 +244,9 @@
       cls = "rat";
       for (let g = 0; g < 500; g++) {
         const pat = fb_pick(["k", "k", "frac", "mono"]);
-        if (pat === "k") { const k = fb_pick([2, 3, 4, 5]), r1 = fb_ri(-7, 7), r2 = Math.random() < 0.15 ? r1 : fb_ri(-7, 7); a = k; b = -k * (r1 + r2); c = k * r1 * r2; }
-        else if (pat === "frac") { const p = fb_pick([2, 3, 4]), qq = nzf(-7, 7), r2 = nzf(-7, 7); a = p; b = p * -r2 - qq; c = qq * r2; /* (p x + qq)(x + r2') */ b = p * r2 + qq; c = qq * r2; }
-        else { a = 1; const r1 = fb_ri(-9, 9), r2 = fb_ri(-9, 9); b = -(r1 + r2); c = r1 * r2; }
+        if (pat === "k") { const k = fb_pick([2, 3]), r1 = fb_ri(-3, 3), r2 = Math.random() < 0.15 ? r1 : fb_ri(-3, 3); a = k; b = -k * (r1 + r2); c = k * r1 * r2; }
+        else if (pat === "frac") { const p = fb_pick([2, 3]), qq = nzf(-4, 4), r2 = nzf(-4, 4); a = p; b = p * -r2 - qq; c = qq * r2; /* (p x + qq)(x + r2') */ b = p * r2 + qq; c = qq * r2; }
+        else { a = 1; const r1 = fb_ri(-4, 4), r2 = fb_ri(-4, 4); b = -(r1 + r2); c = r1 * r2; }
         if (b === 0 && c === 0) continue;
         if (a === 1 && fb_gcd(b, c) === 0) continue;
         break;
@@ -255,9 +256,10 @@
     } else {
       cls = Math.random() < 0.6 ? "rad" : "imag";
       for (let g = 0; g < 5000; g++) {
-        a = fb_pick([1, 1, 2, 3, 4, 5]); b = fb_ri(-9, 9); c = fb_ri(-7, 7);
+        a = fb_pick([1, 1, 2, 3]); b = fb_ri(-8, 8); c = fb_ri(-6, 6);
         if (!b || !c) continue;
         const D = b * b - 4 * a * c;
+        if (Math.abs(D) > 30) continue;
         if (cls === "rad") { if (D <= 0) continue; const sd = Math.round(Math.sqrt(D)); if (sd * sd === D) continue; const [s2, r2] = fb_simp(D); if (r2 < 2) continue; }
         else { if (D >= 0) continue; }
         break;

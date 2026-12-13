@@ -55,13 +55,18 @@
   }
   function fd_genEv(tier) {
     let arr, x;
-    if (tier === 0) { arr = [fd_nz(-9, 9), fd_nz(-6, 6), fd_r(1, 4)]; x = fd_r(1, 4); }
-    else if (tier === 1) {
-      do { arr = [fd_nz(-9, 9), Math.random() < 0.8 ? fd_nz(-8, 8) : 0, Math.random() < 0.5 ? fd_nz(-5, 5) : 0, fd_nz(1, 4) * (Math.random() < 0.3 ? -1 : 1)]; } while (arr.filter(Boolean).length < 3);
-      x = -fd_r(1, 3);
-    } else {
-      arr = [fd_nz(3, 15) * (Math.random() < 0.6 ? -1 : 1), fd_nz(-10, 10), Math.random() < 0.7 ? 0 : fd_nz(-6, 6), fd_nz(1, 5) * (Math.random() < 0.3 ? -1 : 1), fd_r(2, 5)];
-      x = fd_pick([-2, -2, -3, -1]);
+    // Light arithmetic: degree <= 3, coefficients within +-5, x within +-3, value at most FD_EV_MAX.
+    const FD_EV_MAX = 30;
+    for (let tries = 0; tries < 400; tries++) {
+      if (tier === 0) { arr = [fd_nz(-5, 5), fd_nz(-4, 4), fd_r(1, 3)]; x = fd_r(1, 2); }
+      else if (tier === 1) {
+        do { arr = [fd_nz(-5, 5), Math.random() < 0.8 ? fd_nz(-4, 4) : 0, Math.random() < 0.5 ? fd_nz(-3, 3) : 0, fd_nz(1, 2) * (Math.random() < 0.3 ? -1 : 1)]; } while (arr.filter(Boolean).length < 3);
+        x = -fd_r(1, 2);
+      } else {
+        arr = [fd_nz(-5, 5), fd_nz(-5, 5), Math.random() < 0.5 ? 0 : fd_nz(-3, 3), fd_nz(1, 3) * (Math.random() < 0.5 ? -1 : 1)];
+        x = fd_pick([-3, -2, -2, -1]);
+      }
+      if (Math.abs(fd_ev(arr, x)) <= FD_EV_MAX && fd_ca(arr).every(t => Math.abs(t.v * Math.pow(x, t.d)) <= FD_EV_MAX)) break;
     }
     const right = fd_ev(arr, x); const c = fd_n(right);
     const T = fd_ca(arr); const ax = Math.abs(x); const cands = [];
@@ -179,11 +184,11 @@
     let A, B, R, dispA, dispB;
     for (let tries = 0; tries < 200; tries++) {
       if (kind === "mul") {
-        A = [fd_nz(-9, 9), fd_r(2, 8)]; B = fd_rpoly(tier === 2 ? fd_pick([2, 3, 4, 4]) : 2, 3, -5, 5); R = fd_pmul(A, B);
+        A = [fd_nz(-4, 4), fd_r(1, 3)]; { const bd = fd_pick([1, 2, 2]); B = fd_rpoly(bd, bd + 1, -4, 4); } R = fd_pmul(A, B);
       } else {
-        const deg = tier === 0 ? 2 : tier === 1 ? 3 : fd_pick([4, 5]);
-        const na = tier === 0 ? fd_r(2, 3) : tier === 1 ? fd_r(3, 4) : fd_r(4, 5);
-        const nb = tier === 0 ? fd_r(2, 3) : tier === 1 ? fd_r(3, 4) : fd_r(4, 5);
+        const deg = tier === 0 ? 2 : tier === 1 ? 3 : fd_pick([3, 4]);
+        const na = tier === 0 ? fd_r(2, 3) : tier === 1 ? fd_r(3, 4) : 4;
+        const nb = tier === 0 ? fd_r(2, 3) : tier === 1 ? fd_r(3, 4) : fd_r(3, 4);
         A = fd_rpoly(deg, na, -9, 9); B = fd_rpoly(deg - (tier === 2 && Math.random() < 0.3 ? 1 : 0), nb, -9, 9);
         R = A.map((v, i) => v + (kind === "add" ? 1 : -1) * (B[i] || 0)); if (B.length > A.length) continue;
         while (R.length && R[R.length - 1] === 0) R.pop();
@@ -263,16 +268,19 @@
   function fd_genDiv(tier) {
     const kind = tier === 0 ? "syn0" : tier === 1 ? "syn1" : (Math.random() < 0.5 ? "ph" : "long");
     let arr, a = 1, b;
-    if (kind === "syn0") { const k = fd_r(1, 4); b = -k; arr = fd_pmul([b, 1], [fd_nz(-9, 9), fd_r(1, 3)]); }
+    if (kind === "syn0") { const k = fd_r(1, 3); b = -k; arr = fd_pmul([b, 1], [fd_nz(-9, 9), fd_r(1, 3)]); }
     else if (kind === "syn1") {
-      const k = fd_r(1, 4) * (Math.random() < 0.5 ? -1 : 1); b = -k;
-      arr = fd_pmul([b, 1], [fd_nz(-6, 6), fd_nz(-6, 6), fd_r(1, 4)]); arr[0] += (Math.random() < 0.35 ? 0 : fd_nz(-9, 9));
-    } else if (kind === "ph") {
       const k = fd_r(1, 3) * (Math.random() < 0.5 ? -1 : 1); b = -k;
-      arr = [fd_nz(-9, 9), 0, 0, 0, fd_r(1, 3)]; const zs = fd_sh([1, 2, 3]).slice(0, fd_r(1, 2));
-      [1, 2, 3].forEach(i => { if (zs.indexOf(i) < 0) arr[i] = fd_nz(-6, 6); });
+      arr = fd_pmul([b, 1], [fd_nz(-6, 6), fd_nz(-6, 6), fd_r(1, 3)]); arr[0] += (Math.random() < 0.35 ? 0 : fd_nz(-9, 9));
+    } else if (kind === "ph") {
+      // cubic with one missing term, small k, small remainder
+      for (let tries = 0; tries < 2000; tries++) {
+        const k = fd_r(1, 3) * (Math.random() < 0.5 ? -1 : 1); b = -k;
+        const gap = fd_r(1, 2); arr = [fd_nz(-5, 5), gap === 1 ? 0 : fd_nz(-5, 5), gap === 2 ? 0 : fd_nz(-5, 5), fd_r(1, 2)];
+        const T0 = fd_ldiv(arr, 1, b); if (Math.abs(T0.r) <= 9 && T0.q.every(v => Math.abs(v) <= 15)) break;
+      }
     } else {
-      a = 2; b = fd_pick([1, -1, 3, -3]); arr = fd_pmul([b, 2], [fd_nz(-6, 6), fd_nz(-6, 6), fd_r(1, 3)]); arr[0] += (Math.random() < 0.2 ? 0 : fd_nz(-7, 7));
+      a = 2; b = fd_pick([1, -1]); arr = fd_pmul([b, 2], [fd_nz(-4, 4), fd_nz(-4, 4), fd_r(1, 2)]); arr[0] += (Math.random() < 0.2 ? 0 : fd_nz(-5, 5));
     }
     const D = fd_ldiv(arr, a, b); const dv = { a, b };
     const right = { q: D.q, r: D.r, dv }; const c = fd_dfmt(right);
@@ -414,7 +422,7 @@
     {
       key: "fpev", tag: "Evaluate polynomials", hw: "#33-34",
       rule: "Put the number in for every <b>x</b>, in parentheses. Do the <b>powers</b> first, then multiply, then add. A negative to an <b>even</b> power is positive; to an <b>odd</b> power it stays negative.",
-      ex: "f(x) = 2x³ + 5x − 4, x = 4<br>= 2(64) + 20 − 4<br>= 144",
+      ex: "f(x) = 2x³ + 5x − 4, x = 2<br>= 2(8) + 10 − 4<br>= 22",
       gen: fd_genEv,
       lessons: [
         { hw: "Final #33 · Evaluate", t: "Plug in and compute", rule: "Replace every x with the number. Powers first, then multiply, then add and subtract.",
@@ -448,7 +456,7 @@
     {
       key: "fpops", tag: "Add, subtract, multiply", hw: "#35-37",
       rule: "<b>Add:</b> combine like terms and keep the exponent. <b>Subtract:</b> flip the sign of every term in the second polynomial first. <b>Multiply:</b> every term times every term, adding exponents, then combine.",
-      ex: "(8x − 2)(x² + 3x)<br>= 8x³ + 24x² − 2x² − 6x<br>= 8x³ + 22x² − 6x",
+      ex: "(3x − 2)(x² + 2x)<br>= 3x³ + 6x² − 2x² − 4x<br>= 3x³ + 4x² − 4x",
       gen: fd_genOps,
       lessons: [
         { hw: "Final #35-36 · Add and subtract", t: "Combine like terms", rule: "To subtract, flip every sign in the second polynomial. Then combine like terms. The exponents stay the same.",

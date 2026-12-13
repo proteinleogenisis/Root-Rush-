@@ -94,13 +94,13 @@
       walk = [[fc_poly(P), "Need two numbers"], [r + " · " + s + " = " + r * s, "They multiply to c"], [r + " + " + s + " = " + (r + s), "They add to b"], [R.s, "Write the factors"]];
       why = r + " · " + s + " = " + r * s + " and " + r + " + " + s + " = " + (r + s) + ".";
     } else if(fam === "ds"){
-      const k = fc_ri(2, 12); P = [1, 0, -k * k];
+      const k = fc_ri(2, 10); P = [1, 0, -k * k];
       R = fc_fo([[1, k], [1, -k]]);
       cands = [fc_fo([[1, -k], [1, -k]]), fc_fo([[1, k], [1, k]]), fc_fo([[1, k * k], [1, -1]]), fc_fo([[1, -k * k], [1, 1]])];
       walk = [[fc_poly(P), "Difference of two squares"], ["x² " + FC_M + " " + k + "²", "a = x and b = " + k], [R.s, "a² " + FC_M + " b² = (a + b)(a " + FC_M + " b)"]];
       why = "x² " + FC_M + " " + k * k + " is a² " + FC_M + " b² with b = " + k + ".";
     } else if(fam === "mix"){
-      let p, q; do { p = fc_nzr(-9, 9); q = fc_nzr(-9, 9); } while(Math.abs(p) === Math.abs(q) || (p > 0 && q > 0));
+      let p, q; do { p = fc_nzr(-6, 6); q = fc_nzr(-6, 6); } while(Math.abs(p) === Math.abs(q) || (p > 0 && q > 0));
       const pq = fc_srt([1, p], [1, q]); P = [1, p + q, p * q];
       R = fc_fo(pq);
       const dv = []; const c = p * q;
@@ -111,14 +111,14 @@
       walk = [[fc_poly(P), "Need two numbers"], [fc_n(p) + " · " + fc_n(q) + " = " + fc_n(p * q), "They multiply to c"], [fc_n(p) + " + " + fc_n(q) + " = " + fc_n(p + q), "They add to b"], [R.s, "Write the factors"]];
       why = fc_n(p) + " · " + fc_n(q) + " = " + fc_n(p * q) + " and " + fc_n(p) + " + " + fc_n(q) + " = " + fc_n(p + q) + ".";
     } else if(fam === "gcf"){
-      const g = fc_ri(2, 5); let p, q; do { p = fc_nzr(-7, 7); q = fc_nzr(-7, 7); } while(p === q || p + q === 0);
+      const g = fc_ri(2, 4); let p, q; do { p = fc_nzr(-4, 4); q = fc_nzr(-4, 4); } while(p === q || p + q === 0);
       const pq = fc_srt([1, p], [1, q]); const T = [1, p + q, p * q]; P = T.map(function(k){ return g * k; });
       R = fc_fo([fc_mon(g, 0)].concat(pq));
       cands = [fc_fo(pq), fc_fo([fc_mon(g, 0), [1, -p], [1, -q]]), fc_fo([[g, p], [1, q]]), fc_fo([[1, g * p], [1, q]]), fc_fo([fc_mon(g, 0), [1, p], [1, -q]])];
       walk = [[fc_poly(P), "Pull out the GCF first"], [g + "(" + fc_poly(T) + ")", "Divide every term by " + g], [g + "(" + fc_fo(pq).s + ")", "Factor the trinomial"], [R.s, "Keep the " + g + " in front"]];
       why = "Pull out " + g + ", then " + fc_n(p) + " · " + fc_n(q) + " = " + fc_n(p * q) + " and " + fc_n(p) + " + " + fc_n(q) + " = " + fc_n(p + q) + ".";
     } else if(fam === "gcfds"){
-      const g = fc_ri(2, 5), k = fc_ri(2, 9); P = [g, 0, -g * k * k];
+      const g = fc_ri(2, 4), k = fc_ri(2, 5); P = [g, 0, -g * k * k];
       R = fc_fo([fc_mon(g, 0), [1, k], [1, -k]]);
       cands = [fc_fo([[1, k], [1, -k]]), fc_fo([fc_mon(g, 0), [1, -k], [1, -k]]), fc_fo([fc_mon(g, 0), [1, k], [1, k]]), fc_fo([[g, k], [1, -k]])];
       walk = [[fc_poly(P), "Pull out the GCF first"], [g + "(x² " + FC_M + " " + k * k + ")", "Divide every term by " + g], [R.s, "x² " + FC_M + " " + k * k + " is a difference of squares"]];
@@ -139,7 +139,7 @@
       walk = [[fc_poly(P), "Both terms share " + g + "x"], [g + "x(x² " + FC_M + " " + k + ")", "Divide each term by " + g + "x"], [R.s, "x² " + FC_M + " " + k + " has no whole-number roots"]];
       why = "Both terms have " + g + "x. Dividing by it leaves x² " + FC_M + " " + k + ", which does not factor.";
     } else if(fam === "gxds"){
-      const g = fc_ri(2, 4), k = fc_ri(2, 6); P = [g, 0, -g * k * k, 0];
+      const g = fc_ri(2, 4), k = fc_ri(2, 5); P = [g, 0, -g * k * k, 0];
       R = fc_fo([fc_mon(g, 1), [1, k], [1, -k]]);
       cands = [fc_fo([fc_mon(g, 1), [1, -k], [1, -k]]), fc_fo([fc_mon(g, 0), [1, k], [1, -k]]), fc_fo([fc_mon(1, 1), [1, k], [1, -k]]), fc_fo([fc_mon(g, 1), [1, k], [1, k]])];
       walk = [[fc_poly(P), "Pull out the GCF " + g + "x"], [g + "x(x² " + FC_M + " " + k * k + ")", "Divide each term by " + g + "x"], [R.s, "x² " + FC_M + " " + k * k + " is a difference of squares"]];
@@ -188,7 +188,7 @@
       walk = [[eq, "Zero is already on one side"], ["(" + fc_poly([1, -r]) + ")(" + fc_poly([1, -s]) + ") = 0", "Factor"], [zs(-r) + " or " + zs(-s), "Set each factor to 0"], [R.s, "Solve each one"]];
       why = "Factors (x " + (r < 0 ? "+ " + (-r) : FC_M + " " + r) + ") and (x " + (s < 0 ? "+ " + (-s) : FC_M + " " + s) + ") are 0 at x = " + fc_n(r) + " and x = " + fc_n(s) + ".";
     } else if(fam === "sq"){
-      const n = fc_ri(2, 12); eq = "x² = " + n * n; R = fc_SP(n);
+      const n = fc_ri(2, 10); eq = "x² = " + n * n; R = fc_SP(n);
       cands = [fc_S1(n), fc_SP(n * n), fc_SP([n, 2]), fc_S1(-n)];
       walk = [[eq, "x² is alone"], ["x = ±√" + n * n, "Take the square root, both signs"], [R.s, "√" + n * n + " = " + n]];
       why = "Both " + n + " and " + FC_M + n + " square to " + n * n + ".";
@@ -198,7 +198,7 @@
       walk = [[eq, "x² is alone"], [R.s, "Square root, both signs"]];
       why = k + " is not a perfect square, so leave √" + k + " with ±.";
     } else if(fam === "mv"){
-      let r, s; do { r = fc_nzr(-8, 8); s = fc_nzr(-8, 8); } while(r === s || r + s === 0);
+      let r, s; do { r = fc_nzr(-6, 6); s = fc_nzr(-6, 6); } while(r === s || r + s === 0);
       const b = -(r + s), d = -r * s;
       eq = fc_half() ? fc_poly([1, b, 0]) + " = " + fc_n(d) : "x² = " + fc_poly([-b, d]);
       R = fc_SO(r, s);
@@ -206,7 +206,7 @@
       walk = [[eq, "Move everything to one side"], [fc_poly([1, b, -d]) + " = 0", "Zero on one side"], ["(" + fc_poly([1, -r]) + ")(" + fc_poly([1, -s]) + ") = 0", "Factor"], [R.s, "Set each factor to 0"]];
       why = "Move to get " + fc_poly([1, b, -d]) + " = 0, factor, and set each factor to 0.";
     } else if(fam === "az"){
-      const a = fc_ri(2, 6), n = fc_ri(2, 9), m = a * n * n;
+      const a = fc_ri(2, 4), n = fc_ri(2, 5), m = a * n * n;
       eq = fc_half() ? a + "x² " + FC_M + " " + m + " = 0" : a + "x² = " + m;
       R = fc_SP(n);
       cands = [fc_S1(n), fc_SP(n * n), fc_SP([n, a]), fc_SP(a * n), fc_S1(-n)];
@@ -234,7 +234,7 @@
       walk = [[eq, "The square is alone"], [fc_poly([1, -h]) + " = ±√" + k, "Square root, both signs"], [R.s, "Add " + fc_n(h) + " to both sides"]];
       why = "Take ±√" + k + ", then " + (h > 0 ? "add " : "subtract ") + Math.abs(h) + ".";
     } else {
-      const a = fc_ri(2, 5), h = fc_nzr(-6, 6), n = fc_ri(2, 7);
+      const a = fc_ri(2, 4), h = fc_nzr(-5, 5), n = fc_ri(2, 4);
       eq = a + "(" + fc_poly([1, -h]) + ")² = " + a * n * n; R = fc_SO(h + n, h - n);
       cands = [fc_SO(-h + n, -h - n), fc_S1(h + n), fc_SO(h + a * n, h - a * n), fc_SO(h + n * n, h - n * n)];
       walk = [[eq, "Divide both sides by " + a], ["(" + fc_poly([1, -h]) + ")² = " + n * n, "Square alone"], [fc_poly([1, -h]) + " = ±" + n, "Square root, both signs"], [R.s, "Add " + fc_n(h) + " to both sides"]];
@@ -251,7 +251,7 @@
     let P, R, cands, walk, why;
     const fill = function(){ return fc_fo([[1, fc_nzr(-6, 6)], [1, fc_nzr(-6, 6), fc_ri(1, 20)]], v); };
     if(fam === "cu"){
-      const m = t === 0 ? 1 : (fc_pick([1, 2, 2, 3, 3, 4])), k = t === 0 ? fc_ri(1, 6) : fc_ri(1, 5), sg = fc_half() ? 1 : -1;
+      const m = t === 0 ? 1 : (fc_pick([1, 2, 2, 3, 3, 4])), k = fc_ri(1, 5), sg = fc_half() ? 1 : -1;
       P = [m * m * m, 0, 0, sg * k * k * k];
       R = fc_fo([[m, sg * k], [m * m, -sg * m * k, k * k]], v);
       cands = [fc_fo([[m, sg * k], [m * m, sg * m * k, k * k]], v), fc_fo([[m, sg * k], [m * m, -sg * m * k, -k * k]], v), fc_fo([[m, sg * k], [m, sg * k], [m, sg * k]], v),
@@ -261,7 +261,7 @@
         ["(a " + (sg > 0 ? "+" : FC_M) + " b)(a² " + (sg > 0 ? FC_M : "+") + " ab + b²)", "Same, Opposite, Always Positive"], [R.s, "Plug in a = " + a + ", b = " + k]];
       why = "a = " + a + ", b = " + k + ". " + (sg > 0 ? "Sum" : "Difference") + " of cubes: (a " + (sg > 0 ? "+" : FC_M) + " b)(a² " + (sg > 0 ? FC_M : "+") + " ab + b²).";
     } else if(fam === "g1"){
-      let a, k; do { a = fc_nzr(-9, 9); k = fc_ri(2, 6); } while(Math.abs(a) === k);
+      let a, k; do { a = fc_nzr(-5, 5); k = fc_ri(2, 4); } while(Math.abs(a) === k);
       P = [1, a, -k * k, -a * k * k];
       R = fc_fo([[1, a], [1, -k], [1, k]], v);
       cands = [fc_fo([[1, -a], [1, -k], [1, k]], v), fc_fo([[1, a], [1, -k], [1, -k]], v), fc_fo([[1, a], [1, k], [1, k]], v), fc_fo([[1, a], [1, 0, k * k]], v), fc_fo([[1, -a], [1, 0, k * k]], v)];
@@ -270,14 +270,14 @@
       why = "Group, factor out " + ba + ", then split " + v + "² " + FC_M + " " + k * k + " into (" + v + " + " + k + ")(" + v + " " + FC_M + " " + k + ").";
     } else if(fam === "g2"){
       let p, q; do { p = fc_ri(2, 4); q = fc_nzr(-5, 5); } while(fc_gcd(p, q) !== 1);
-      const r = fc_ri(1, 7); P = [p, q, p * r, q * r];
+      const r = fc_ri(1, 5); P = [p, q, p * r, q * r];
       R = fc_fo([[p, q], [1, 0, r]], v);
       cands = [fc_fo([[p, q], [1, 0, -r]], v), fc_fo([[p, -q], [1, 0, r]], v), fc_fo([[p, q], [1, r]], v), fc_fo([[1, q], [p, 0, r]], v), fc_fo([[p, q], [1, 0, r]].map(function(x, i){ return i ? x : [p, q + 1]; }), v)];
       const ba = "(" + fc_poly([p, q], v) + ")";
       walk = [[fc_poly(P, v), "Group the first two, last two"], [v + "²" + ba + " + " + r + ba, "Factor each pair"], [R.s, "Pull out the common factor"]];
       why = "Group: " + v + "²" + ba + " + " + r + ba + ". Both pairs share " + ba + ".";
     } else {
-      const a = fc_nzr(-9, 9), r = fc_ri(1, 8); P = [1, a, r, a * r];
+      const a = fc_nzr(-6, 6), r = fc_ri(1, 6); P = [1, a, r, a * r];
       R = fc_fo([[1, a], [1, 0, r]], v);
       cands = [fc_fo([[1, -a], [1, 0, r]], v), fc_fo([[1, a], [1, 0, -r]], v), fc_fo([[1, a], [1, r]], v), fc_fo([[1, r], [1, 0, a]], v)];
       const ba = "(" + fc_poly([1, a], v) + ")";
@@ -320,18 +320,19 @@
     let zs, expanded = false;
     if(style === "z"){
       if(t === 0){ const u = fc_uniq(2, -6, 6, fc_half()); zs = u.map(function(r){ return [r, 1]; }); }
-      else if(t === 1){ const u = fc_uniq(2, -6, 6, false); zs = fc_half() ? [[0, 1], [u[0], 1], [u[1], 1]] : [[0, 1], [u[0], 2]]; expanded = true; }
-      else if(fc_half()){ const u = fc_uniq(2, -8, 8, false); zs = [[0, 2], [u[0], 1], [u[1], 1]]; expanded = true; }
+      else if(t === 1){ const u = fc_uniq(2, -4, 4, false); zs = fc_half() ? [[0, 1], [u[0], 1], [u[1], 1]] : [[0, 1], [u[0], 2]]; expanded = true; }
+      else if(fc_half()){ const u = fc_uniq(2, -5, 5, false); zs = [[0, 2], [u[0], 1], [u[1], 1]]; expanded = true; }
       else { const u = fc_uniq(3, -7, 7, false); zs = [[u[0], 2], [u[1], 1], [u[2], 1]]; }
     } else if(style === "rp"){
       if(t === 0){ const u = fc_uniq(2, -6, 6, false); zs = [[u[0], 2], [u[1], 1]]; }
-      else if(t === 1){ const u = fc_uniq(2, -6, 6, false); zs = fc_half() ? [[0, 1], [u[0], 2]] : [[u[0], 2]]; expanded = true; }
-      else { const u = fc_uniq(2, -8, 8, false); zs = fc_half() ? [[0, 2], [u[0], 1], [u[1], 1]] : [[u[0], 2], [u[1], 1], [fc_ri(-8, 8) === u[0] ? 9 : -9, 1]]; expanded = zs[0][0] === 0; }
+      else if(t === 1){ const u = fc_uniq(2, -4, 4, false); zs = fc_half() ? [[0, 1], [u[0], 2]] : [[u[0], 2]]; expanded = true; }
+      else { const u = fc_uniq(2, -5, 5, false); zs = fc_half() ? [[0, 2], [u[0], 1], [u[1], 1]] : [[u[0], 2], [u[1], 1], [fc_ri(-8, 8) === u[0] ? 9 : -9, 1]]; expanded = zs[0][0] === 0; }
     } else if(style === "yn"){
       const yes = fc_half();
-      if(yes){ const u = fc_uniq(2, -6, 6, t > 0); zs = t === 1 && fc_half() ? [[u[0], 2]] : [[u[0], 2], [u[1], 1]]; if(t === 2 && fc_half()) zs.push([fc_ri(7, 9) * (fc_half() ? 1 : -1), 1]); }
-      else { const u = fc_uniq(t === 0 ? 2 : 3, -6, 6, t > 0); zs = u.map(function(r){ return [r, 1]; }); }
       expanded = t > 0 && fc_half();
+      const lim = expanded ? 3 : 6;
+      if(yes){ const u = fc_uniq(2, -lim, lim, t > 0); zs = t === 1 && fc_half() ? [[u[0], 2]] : [[u[0], 2], [u[1], 1]]; if(t === 2 && !expanded && fc_half()) zs.push([fc_ri(7, 9) * (fc_half() ? 1 : -1), 1]); }
+      else { const u = fc_uniq(t === 0 ? 2 : 3, -lim, lim, t > 0); zs = u.map(function(r){ return [r, 1]; }); }
     } else {
       const u = fc_uniq(3, -8, 8, true); const nc = t === 0 ? 1 : fc_ri(1, 2);
       return fc_fzGraph(u[0], u.slice(1, 1 + nc));
@@ -479,7 +480,7 @@
       function(){ const k = fc_ri(1, 6), s = fc_half() ? 1 : -1, P = [1, 0, 0, s * k * k * k]; const it = fc_half() ? [[1, s * k], [1, -s * k, k * k]] : fc_pick([[[1, s * k], [1, s * k], [1, s * k]], [[1, s * k], [1, -s * k, -k * k]]]); const r = fc_ltExp(P, it); return { s: r.s, t: r.t, why: r.why }; },
       function(){ const m = fc_ri(2, 3), k = fc_ri(1, 4), v = fc_pick(["x", "y", "t"]), P = [m * m * m, 0, 0, -k * k * k]; const it = fc_half() ? [[m, -k], [m * m, m * k, k * k]] : [[m, -k], [m, m * k, k * k]]; const r = fc_ltExp(P, it, v); return { s: r.s, t: r.t, why: r.why }; },
       function(){ const k = fc_ri(1, 5), P = [1, 0, 0, k * k * k]; const it = fc_half() ? [[1, k], [1, k], [1, k]] : [[1, k], [1, -k, k * k]]; const r = fc_ltExp(P, it); return { s: r.s, t: r.t, why: r.why }; },
-      function(){ let a, k; do { a = fc_nzr(-9, 9); k = fc_ri(2, 6); } while(Math.abs(a) === k); const P = [1, a, -k * k, -a * k * k]; const it = fc_half() ? [[1, a], [1, -k], [1, k]] : fc_pick([[[1, -a], [1, -k], [1, k]], [[1, a], [1, -k], [1, -k]]]); const r = fc_ltExp(P, it); return { s: r.s, t: r.t, why: r.why }; },
+      function(){ let a, k; do { a = fc_nzr(-5, 5); k = fc_ri(2, 4); } while(Math.abs(a) === k); const P = [1, a, -k * k, -a * k * k]; const it = fc_half() ? [[1, a], [1, -k], [1, k]] : fc_pick([[[1, -a], [1, -k], [1, k]], [[1, a], [1, -k], [1, -k]]]); const r = fc_ltExp(P, it); return { s: r.s, t: r.t, why: r.why }; },
       function(){ const a = fc_nzr(-9, 9), m = fc_pick([2, 3, 4, 5, 7, 9, 16, 25]); const sq = Math.round(Math.sqrt(m)) * Math.round(Math.sqrt(m)) === m; return { s: "(x " + (a < 0 ? FC_M + " " + (-a) : "+ " + a) + ")(x² " + FC_M + " " + m + ") is completely factored", t: !sq, why: sq ? "x² − " + m + " is a difference of squares, so it splits more." : "x² − " + m + " does not split into whole-number factors." }; },
       function(){ const p = fc_ri(2, 4), q = fc_nzr(-5, 5), r = fc_ri(1, 6), P = [p, q, p * r, q * r]; const it = fc_half() ? [[p, q], [1, 0, r]] : fc_pick([[[p, q], [1, 0, -r]], [[p, -q], [1, 0, r]]]); const x = fc_ltExp(P, it, "y"); return { s: x.s, t: x.t, why: x.why }; }
     ]
