@@ -199,6 +199,8 @@ body.fok{background:var(--goodbg)}body.fbad{background:var(--badbg)}
 .ldots button:disabled{opacity:.35}
 .hwtag{display:inline-block;font-size:12px;font-weight:700;color:var(--root);border:1px solid var(--root);border-radius:99px;padding:2px 9px;margin-bottom:8px}
 .g53{display:block;width:100%;height:auto;margin:8px 0 2px;border-radius:12px;background:var(--bg)}#ex .g53{max-height:34vh;width:auto;max-width:100%;margin:8px auto 2px}
+/* Dec 13: long math fits one line (fitMath) */
+#ex.fit1,#opts .opt.fit1{white-space:nowrap;word-spacing:-.18em}
 /* Finals walkthrough pictures (fin/visual.js): area-model box and synthetic division table */
 .fbox{border-collapse:separate;border-spacing:4px;margin:6px 0;font-size:15px}.fbox th{color:var(--mute);font-weight:700;padding:4px 8px;text-align:center}
 .fbox td{border-radius:8px;padding:8px 10px;color:#fff;font-weight:700;text-align:center;min-width:44px}.fbox td small{display:block;font-size:10.5px;font-weight:600;opacity:.95;margin-top:2px}
@@ -3844,6 +3846,15 @@ async function updateCheck(){if(Date.now()-upLast<20000||location.protocol==="fi
     if(typeof curScreen!=="undefined"&&curScreen!=="home")return;sessionStorage.setItem("rrUpd",String(lm));location.replace(location.pathname+"?v="+lm)}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(updateCheck,1500)});
 setInterval(updateCheck,UPDATE_CHECK_MS);setTimeout(updateCheck,3000);
+// Dec 13 (student: long expressions wrapped onto a second line): shrink the question's math box and each
+// answer button until it fits on one line, down to FIT_MIN_* px; only if it still can't fit does it wrap.
+const FIT_MIN_EX=15,FIT_MIN_OPT=13;
+function fitOne(el,min){if(!el||el.querySelector("svg,table,img")||/words/.test(el.className))return;el.style.fontSize="";el.classList.add("fit1");
+  let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&fs>min){fs-=1;el.style.fontSize=fs+"px"}
+  if(el.scrollWidth>el.clientWidth+1){el.classList.remove("fit1");el.style.fontSize=min+"px"}}
+function fitMath(){fitOne($("ex"),FIT_MIN_EX);document.querySelectorAll("#opts .opt").forEach(b=>fitOne(b,FIT_MIN_OPT))}
+let fitRaf=0;const fitObs=new MutationObserver(()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitMath)});
+fitObs.observe($("ex"),{childList:true,characterData:true,subtree:true});fitObs.observe($("opts"),{childList:true});addEventListener("resize",fitMath);
 const SYNC_EVERY_MS=30000;let syncAt=0;
 function syncAgo(){const s=Math.round((Date.now()-syncAt)/1000);return s<60?"just now":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
 setInterval(()=>{if(acct&&document.visibilityState==="visible"&&typeof curScreen!=="undefined"&&curScreen==="home")acPull(true);else if(syncState==="cloud")setSync("cloud")},SYNC_EVERY_MS);
