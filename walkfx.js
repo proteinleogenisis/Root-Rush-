@@ -5,10 +5,11 @@
 // A side drawer lists the steps as text; tapping one replays that step. Soft sounds follow the app's Sound setting.
 // Window.RRWalkFx.play({p, pk, steps, here, sound(), ac(), onDone}).
 (function(){
-  const WFX_STEP_MS = 2300;        // time per step (move + read)
+  const WFX_STEP_MS = 3400;        // time per step (move + read)
   const WFX_SLIP_EXTRA_MS = 1400;  // extra pause on the step where you slipped
-  const WFX_MOVE_MS = 900;         // slide / morph time
+  const WFX_MOVE_MS = 1000;        // slide / morph time
   const WFX_FONT_MAX = 30, WFX_FONT_MIN = 15;
+  const WFX_SWIPE_PX = 45;        // how far a swipe must go to skip
   const WFX_VOL = 0.06;            // sound loudness (soft)
   const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "−": "⁻", "n": "ⁿ" };
   const OPS = new Set(["+", "−", "-", "=", "×", "·", "÷", "→", "±", "≥", "≤", ">", "<", "or", "and", "≠", "⇒"]);
@@ -28,7 +29,7 @@
   #wfx .mis .tr{display:block;font-size:14px;margin-top:4px}
   #wfx .stg{position:relative;flex:0 0 auto;margin-top:18px;transition:height .5s}
   #wfx .wtk{position:absolute;left:0;top:0;white-space:pre;font-family:ui-monospace,Menlo,monospace;line-height:1.2;
-    transition:transform ${WFX_MOVE_MS}ms cubic-bezier(.65,0,.35,1),opacity .55s ease,color .9s ease,font-size ${WFX_MOVE_MS}ms ease;will-change:transform}
+    font-size:${WFX_FONT_MAX}px;transform-origin:0 0;transition:transform ${WFX_MOVE_MS}ms cubic-bezier(.4,0,.2,1),opacity ${Math.round(WFX_MOVE_MS*.7)}ms ease,color 1.2s ease;will-change:transform,opacity}
   #wfx .wtk .win{display:inline-block}
   #wfx .wtk.nw{color:var(--hot)}#wfx .wtk.ans{color:var(--good)}
   @media (prefers-reduced-motion:no-preference){#wfx .wtk.wpop .win{animation:wfxpop .7s ease}
@@ -40,6 +41,8 @@
   #wfx .dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
   #wfx .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .4s}
   #wfx .dots i.on{background:var(--hot)}
+  #wfx .hint{text-align:center;font-size:12px;color:var(--mute);margin:-4px 0 10px}
+  #wfx{touch-action:pan-y}
   #wfx .end{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;pointer-events:none}
   #wfx .end.on{opacity:1;transform:none;pointer-events:auto}
   #wfx .rem{font-size:14px;color:var(--mute);text-align:center}
@@ -63,7 +66,9 @@
     d.querySelectorAll("sup").forEach(s => { s.textContent = [...s.textContent].map(c => SUP[c] || c).join(""); });
     d.querySelectorAll("br").forEach(b => b.replaceWith(" "));
     return { text: d.textContent.replace(/\s+/g, " ").trim(), block }; }
-  function tokens(text){ return (text.match(/\d+(?:\.\d+)?|[a-zA-Z]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+|\S/g) || []); }
+  // tokens keep whether a space came before them, so word lines keep their spaces
+  function tokens(text){ const out = []; const re = /(\s*)(\d+(?:\.\d+)?|[a-zA-Z]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+|\S)/g; let m;
+    while ((m = re.exec(text))) out.push({ t: m[2], sp: m[1].length > 0 }); return out; }
   // Longest common subsequence: which tokens stay (slide) between two lines.
   function lcs(a, b){ const n = a.length, m = b.length, T = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
     for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = a[i] === b[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
@@ -89,38 +94,42 @@
   } catch (e) {} }
 
   // ---------- the token stage ----------
-  let toks = [], stage, meas, seq = 0;
-  function layout(list){ const W = stage.clientWidth || 340; let fs = WFX_FONT_MAX, lines;
-    const pad = i => isOp(list, i) ? 0.55 : list[i] === "," ? 0.3 : 0;
-    const wOf = (i, f) => { meas.style.fontSize = f + "px"; meas.textContent = list[i]; return meas.offsetWidth + pad(i) * f; };
-    for (;;) { lines = [[]]; let x = 0; list.forEach((t, i) => { const w = wOf(i, fs); if (x + w > W && lines[lines.length - 1].length) { lines.push([]); x = 0; } lines[lines.length - 1].push([i, w]); x += w; });
+  // Every token is drawn at one base size and only moved with transform (translate + scale), so phones animate it
+  // on the GPU without re-laying out text. A changed token crossfades: the old one fades out on its way to the new
+  // spot while the new one fades in from the old spot.
+  let toks = [], stage, meas, seq = 0; const wCache = new Map();
+  function wBase(t){ if (!wCache.has(t)) { meas.style.fontSize = WFX_FONT_MAX + "px"; meas.textContent = t; wCache.set(t, meas.offsetWidth); } return wCache.get(t); }
+  function layout(list){ const W = stage.clientWidth || 340, L = list.map(o => o.t); let fs = WFX_FONT_MAX, lines;
+    const pad = i => isOp(L, i) ? 0.55 : 0, gap = i => (list[i].sp && i > 0 && !isOp(L, i) && !isOp(L, i - 1)) ? 0.32 : 0;
+    const wOf = (i, f) => wBase(L[i]) * f / WFX_FONT_MAX + (pad(i) + gap(i)) * f;
+    for (;;) { lines = [[]]; let x = 0; L.forEach((t, i) => { const w = wOf(i, fs); if (x + w > W && lines[lines.length - 1].length) { lines.push([]); x = 0; } lines[lines.length - 1].push([i, w]); x += w; });
       if (lines.length === 1 || fs <= WFX_FONT_MIN) break; fs = Math.max(WFX_FONT_MIN, fs - 2); if (lines.length <= 2 && fs <= 22) break; }
     const P = [], lh = fs * 1.5;
-    lines.forEach((L, r) => { const tot = L.reduce((a, [, w]) => a + w, 0); let x = (W - tot) / 2;
-      L.forEach(([i, w]) => { const op = isOp(list, i); P[i] = { x: x + (op ? fs * 0.275 : 0), y: r * lh, fs }; x += w; }); });
+    lines.forEach((Ln, r) => { const first = Ln[0] ? Ln[0][0] : 0, tot = Ln.reduce((a, [i, w]) => a + w, 0) - gap(first) * fs; let x = (W - tot) / 2 - gap(first) * fs;
+      Ln.forEach(([i, w]) => { P[i] = { x: x + (gap(i) + (isOp(L, i) ? 0.275 : 0)) * fs, y: r * lh, s: fs / WFX_FONT_MAX }; x += w; }); });
     return { P, h: lines.length * lh }; }
   // a minus right after "(", "=", a comma or another operator is a negative sign: no spaces around it
   function isOp(list, i){ const t = list[i]; if (!OPS.has(t)) return false;
     if ((t === "−" || t === "-") && (i === 0 || OPS.has(list[i - 1]) || /^[(,\[]$/.test(list[i - 1]))) return false; return true; }
-  function setLine(text, opts = {}){ const next = tokens(text); const prev = toks.map(t => t.t); const pairs = lcs(prev, next);
+  const tf = (p, dy = 0) => `translate(${p.x}px,${p.y + dy}px) scale(${p.s})`;
+  function mk(t, at, cls){ const e = el("span", "wtk" + (cls ? " " + cls : "")); e.appendChild(el("span", "win")); e.firstChild.textContent = t;
+    e.style.opacity = 0; e.style.transform = at; stage.appendChild(e); e.getBoundingClientRect(); return e; }
+  function fadeOut(e, to){ e.style.opacity = 0; if (to) e.style.transform = to; setTimeout(() => e.remove(), WFX_MOVE_MS + 100); }
+  function setLine(text, opts = {}){ const next = tokens(text), nT = next.map(o => o.t), prev = toks.map(o => o.t), pairs = lcs(prev, nT);
     const { P, h } = layout(next); stage.style.height = Math.max(h, 40) + "px";
-    const keep = new Map(pairs.map(([i, j]) => [j, i])), usedPrev = new Set(pairs.map(p => p[0])), nt = [];
-    // morph: unmatched old tokens between two kept anchors become the unmatched new tokens in the same gap
-    const gaps = []; let pi = 0, pj = 0; [...pairs, [prev.length, next.length]].forEach(([a, b]) => { gaps.push([pi, a, pj, b]); pi = a + 1; pj = b + 1; });
+    const keep = new Map(pairs.map(([i, j]) => [j, i])), used = new Set(pairs.map(p => p[0])), nt = [];
+    const gaps = []; let pi = 0, pj = 0; [...pairs, [prev.length, nT.length]].forEach(([a, b]) => { gaps.push([pi, a, pj, b]); pi = a + 1; pj = b + 1; });
     const morph = new Map(); gaps.forEach(([a0, a1, b0, b1]) => { for (let k = 0; k < Math.min(a1 - a0, b1 - b0); k++) morph.set(b0 + k, a0 + k); });
-    next.forEach((t, j) => { const p = P[j]; let o = null, isNew = false;
-      if (keep.has(j)) o = toks[keep.get(j)];
-      else if (morph.has(j) && !usedPrev.has(morph.get(j))) { o = toks[morph.get(j)]; usedPrev.add(morph.get(j)); isNew = true;
-        o.e.style.opacity = 0.1; const ins = o.e.firstChild; setTimeout(() => { ins.textContent = t; o.e.style.opacity = 1; }, WFX_MOVE_MS * 0.45); }
-      if (!o) { const e = el("span", "wtk nw"); e.appendChild(el("span", "win")); e.firstChild.textContent = t; e.style.opacity = 0; e.style.fontSize = p.fs + "px";
-        e.style.transform = `translate(${p.x}px,${p.y + 16}px)`; stage.appendChild(e); e.getBoundingClientRect(); o = { e }; isNew = true; }
-      o.t = t; o.e.style.fontSize = p.fs + "px"; o.e.style.transform = `translate(${p.x}px,${p.y}px)`;
-      if (!(morph.has(j) && isNew)) o.e.style.opacity = 1;
-      o.e.classList.toggle("nw", isNew && !opts.quiet); o.e.classList.toggle("ans", !!opts.ans);
-      if (isNew || opts.ans) { o.e.classList.remove("wpop"); void o.e.offsetWidth; o.e.classList.add("wpop"); }
-      nt.push(o); });
-    toks.forEach((o, i) => { if (!usedPrev.has(i)) { o.e.style.opacity = 0; o.e.style.transform += " translateY(-14px)"; setTimeout(() => o.e.remove(), 700); } });
-    const my = ++seq; setTimeout(() => { if (my === seq) nt.forEach(o => o.e.classList.remove("nw")); }, WFX_MOVE_MS + 900);
+    nT.forEach((t, j) => { const p = P[j]; let e, isNew = true;
+      if (keep.has(j)) { e = toks[keep.get(j)].e; isNew = false; }
+      else if (morph.has(j)) { const old = toks[morph.get(j)]; used.add(morph.get(j)); e = mk(t, old.e.style.transform, opts.quiet ? "" : "nw"); fadeOut(old.e, tf(p)); }
+      else e = mk(t, tf(p, 14), opts.quiet ? "" : "nw");
+      e.style.transform = tf(p); e.style.opacity = 1; e.classList.toggle("ans", !!opts.ans);
+      if (!isNew) e.classList.remove("nw");
+      if (opts.ans) { e.classList.remove("wpop"); void e.offsetWidth; e.classList.add("wpop"); }
+      nt.push({ t, e }); });
+    toks.forEach((o, i) => { if (!used.has(i)) fadeOut(o.e, o.e.style.transform + " translateY(-12px)"); });
+    const my = ++seq; setTimeout(() => { if (my === seq) nt.forEach(o => o.e.classList.remove("nw")); }, WFX_MOVE_MS + 1400);
     toks = nt; }
   function clearLine(){ toks.forEach(o => o.e.remove()); toks = []; }
 
@@ -143,7 +152,7 @@
       timers.push(setTimeout(() => step(i, S, here), at));
       t += WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0); }
     timers.push(setTimeout(onEnd, t)); }
-  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1;
+  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1; O.cur = i;
     if (s.text) { setLine(s.text, { ans: last }); snd(last ? "chime" : "whoosh"); } else if (last) snd("chime");
     if (s.block) showBlock(s.block); else if (i === 0) showBlock(null);
     O.cap.style.opacity = 0; setTimeout(() => { if (!O) return; O.cap.innerHTML = (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
@@ -159,7 +168,7 @@
     const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
       <div class="mis">${mine}${trap}</div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
-      <div class="dots">${S.map(() => "<i></i>").join("")}</div>
+      <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div>
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
       <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
     document.body.appendChild(root); root.getBoundingClientRect(); root.classList.add("on");
@@ -175,12 +184,19 @@
       timers = [setTimeout(() => step(i, S, here), 700), setTimeout(finish, 700 + WFX_STEP_MS)]; });
     root.querySelector(".go").onclick = close;
     root.querySelector(".rp").onclick = () => { end.classList.remove("on"); clearLine(); start(); };
-    function start(){ const q0 = parse(p.ex || "").text; if (q0) setLine(q0, { quiet: true }); showBlock(parse(p.ex || "").block);
+    // swipe left = next step now, swipe right = step back (WFX_SWIPE_PX); not while the text drawer is open
+    let x0 = null, y0 = 0;
+    root.addEventListener("pointerdown", e => { if (e.target.closest("button")) { x0 = null; return; } x0 = e.clientX; y0 = e.clientY; });
+    root.addEventListener("pointerup", e => { if (x0 == null || !O || side.classList.contains("on")) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (Math.abs(dx) < WFX_SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return; jump(dx < 0 ? 1 : -1); });
+    function jump(d){ timers.forEach(clearTimeout); timers = []; const k = (O.cur == null ? -1 : O.cur) + d;
+      if (k >= S.length) { finish(); return; } end.classList.remove("on"); snd("pop"); runFrom(Math.max(0, k), S, here, finish); }
+    function start(){ O.cur = null; const q0 = parse(p.ex || "").text; if (q0) setLine(q0, { quiet: true }); showBlock(parse(p.ex || "").block);
       O.cap.textContent = "The problem"; timers.forEach(clearTimeout); timers = [setTimeout(() => runFrom(0, S, here, finish), 1300)]; }
     // your pick first: red, then struck out, then it lifts away
     snd(pk.idk ? "pop" : "miss");
     if (!pk.idk) { timers.push(setTimeout(() => mis.classList.add("x"), 700)); }
     timers.push(setTimeout(() => { if (O) start(); }, pk.idk ? 300 : 900)); }
 
-  window.RRWalkFx = { play, close, _parse: parse, _tokens: tokens, _setLine: (t) => { setLine(t); return { h: stage.offsetHeight, fs: toks.length ? parseFloat(toks[0].e.style.fontSize) : 0, n: toks.length }; }, WFX_STEP_MS };
+  window.RRWalkFx = { play, close, _parse: parse, _tokens: tokens, _setLine: (t) => { setLine(t); return { h: stage.offsetHeight, fs: toks.length ? WFX_FONT_MAX * parseFloat((toks[0].e.style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]) : 0, n: toks.length }; }, WFX_STEP_MS };
 })();
