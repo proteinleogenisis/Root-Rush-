@@ -175,23 +175,26 @@
     if (cut >= 0 && line.slice(cut + 1).trim() === "0") { const pre = line.slice(0, cut); return slipPart(line, pre).map(x => x + line.slice(cut)).filter(x => x !== line); }
     if (cut < 0) return slipPart(line, line);
     const head = line.slice(0, cut + 1); return slipPart(line, line.slice(cut + 1)).map(x => head + x).filter(x => x !== line); }
-  // Dec 14 (student: "the answers aren't steps"): the choices are the step itself, in words (the walkthrough
-  // captions). Wrong choices are this problem's other steps (already done, or done too early).
-  const NEXT_STEP_SKIP = /^(start|start here|look at every term)$/i;
-  // Wrong choices: steps already done, or steps two or more ahead (the very next one after the answer is left out,
-  // since doing two steps in the other order is often fine). Picture steps are never used. If that leaves fewer
-  // than 3, moves that are wrong for every Finals skill fill in.
-  const NEXT_STEP_FILL = ["Square both sides", "Multiply both sides by x", "Take the cube root of both sides", "Add x to both sides"];
-  function nextStep(p){ if (Math.random() >= NEXT_STEP_SHARE || !Array.isArray(p.walk) || p.words || p.type) return;
-    const W = p.walk.filter(s => typeof s[0] === "string" && !/[<>]/.test(s[0]) && s[0].length <= 60), cap = j => String(W[j] && W[j][1] || "").trim(), cand = [];
-    for (let j = 1; j < W.length; j++) { const c = cap(j); if (!c || NEXT_STEP_SKIP.test(c) || mn(W[j][0]) === mn(W[j - 1][0])) continue;
-      const pool = [...new Set(W.map((_, i) => i).filter(i => i < j || i >= j + 2).map(cap).filter(x => x && x !== c && !NEXT_STEP_SKIP.test(x)))];
-      NEXT_STEP_FILL.forEach(f => { if (pool.length < 3 && f !== c) pool.push(f); }); cand.push([j, pool]); }
-    if (!cand.length) return; const [j, pool] = cand[Math.floor(Math.random() * cand.length)], right = cap(j);
-    const before = W.slice(0, j).map(s => s[0]).slice(-NEXT_STEP_MAX_SHOWN);
+  // Dec 14 (student: "multiple steps and I need to choose the one that gets the answer"): each choice is a whole
+  // worked solution (the last NEXT_STEP_LINES lines of the work, ending in the answer). One is right all the way;
+  // each other one has exactly one wrong line: a slipped middle line, or a wrong final answer from the question's
+  // own wrong choices. After answering, a wrong pick says which line was wrong and what it should be.
+  const NEXT_STEP_LINES = 3;
+  function nextStep(p){ if (Math.random() >= NEXT_STEP_SHARE || !Array.isArray(p.walk) || p.words || p.type || !Array.isArray(p.w)) return;
+    let L = p.walk.map(s => s[0]).filter(x => plainStep(x) && mn(x) !== mn(p.ex));
+    L = L.filter((x, i) => i === 0 || x !== L[i - 1]); const endIs = x => mn(x).replace(/^=\s*/, "") === mn(p.c) || mn(x).endsWith("= " + mn(p.c)); if (!L.length || !endIs(L[L.length - 1])) L.push(p.c);
+    L = L.slice(-NEXT_STEP_LINES); if (L.length < 2) return;
+    const last = L.length - 1, made = new Map(), key = a => a.join("\n");
+    const asLast = w => L[last].endsWith(p.c) ? L[last].slice(0, L[last].length - p.c.length) + w : w;
+    const tryAdd = (k, bad) => { if (!bad || bad === L[k]) return; const a = L.slice(); a[k] = bad; if (!made.has(key(a))) made.set(key(a), [a, k]); };
+    shuffle(p.w.slice()).slice(0, 1).forEach(w => tryAdd(last, asLast(w)));
+    for (let k = 0; k < last && made.size < 3; k++) shuffle(slips(L[k])).slice(0, 2).forEach(b => made.size < 3 && tryAdd(k, b));
+    shuffle(p.w.slice()).forEach(w => made.size < 3 && tryAdd(last, asLast(w)));
+    if (made.size < 3) return;
+    const show = a => a.join("<br>"), wrong = [...made.values()].slice(0, 3), trap = {};
+    wrong.forEach(([a, k]) => { trap[show(a)] = `Line ${k + 1} is wrong: it should be <b>${L[k]}</b>.`; });
     const stem = p.q.replace(/<div class="fml">[\s\S]*$/, ""), fml = (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
-    return { ...p, q: `<span class="nxq">Next step</span> ${stem}<div class="nxh">Work so far is below. What do you do next?</div>` + fml,
-      ex: before.join("<br>"), c: right, w: shuffle(pool).slice(0, 3), words: 1, trap: null,
-      why: `Next: ${right.charAt(0).toLowerCase() + right.slice(1)}.`, walk: p.walk, _next: j }; }
+    return { ...p, q: `<span class="nxq">Pick the work</span> ${stem}<div class="nxh">Only one is right all the way. The others each have one wrong line.</div>` + fml,
+      c: show(L), w: wrong.map(([a]) => show(a)), trap, why: "Check each line against the one before it.", _next: 1 }; }
   NEXT_STEP_SKILLS.forEach(k => wrap(k, nextStep));
 })();
