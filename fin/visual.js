@@ -39,6 +39,7 @@
     return h + "</table>";
   }
   const addStep = (p, i, step) => { if (!p || !Array.isArray(p.walk)) return p; const w = p.walk.slice(); w.splice(i, 0, step); return { ...p, walk: w }; };
+  const tierOf = k => { try { return typeof finTier === "function" ? finTier(k) : 2; } catch (e) { return 2; } };
   const wrap = (k, f) => { const g = GEN[k]; if (!g) return; GEN[k] = () => { const p = g(); try { return f(p) || p; } catch (e) { return p; } }; };
   // ---- graphs ----
   function fit(f, xa, xb, ya, yb, extra){
@@ -127,6 +128,25 @@
   wrap("ffac", factorTraps); wrap("fcube", factorTraps);
   // Dec 14 (student: "we're getting the formulas for the test, so on the side include it"): a small formula card
   // under the question, before answering, for questions whose method is a given formula.
+  // Dec 14 (student: "I don't understand the math itself", wants "a short rule card"): a 1-2 line rule for the
+  // question's type, shown under the question while learning (tiers 0 and 1). Words, not symbols, where possible.
+  const RULE_TIERS = window.FIN_RULE_TIERS = 1;
+  const RULE = window.FIN_RULE = {
+    fpar: () => "Six shapes: line (x), U (x²), V (|x|), half U on its side (√x), S (x³), sideways S (∛x).",
+    fvert: p => /\)²/.test(mn(p.ex)) ? "a(x − h)² + k: vertex is (h, k). Flip the sign you see next to x." : "Axis: x = −b ÷ 2a. Put that x back in to get y.",
+    ftrans: () => "x − h moves RIGHT h, x + h moves LEFT. + k moves up. A minus in front flips it.",
+    fcpx: () => "√−n = i√n (pull the minus out as i). Add the plain numbers, add the i numbers.",
+    fcmul: () => "Multiply everything (FOIL), then every i² becomes −1. Combine.",
+    fdisc: () => "Make it = 0. b² − 4ac: positive = 2 real, zero = 1 real, negative = 2 imaginary.",
+    fqf: () => "Make it = 0, read a, b, c, plug them into the formula.",
+    ffac: p => /^(ds)$/.test(p._fam) ? "Square minus square: x² − 9 = (x + 3)(x − 3)." : /^g/.test(p._fam) ? "First pull out what every term shares. Then factor what's left." : p._fam === "lead" ? "a·c: multiply a and c, find two numbers (times a·c, plus b), split the middle, group." : "Find two numbers: they multiply to c and add to b.",
+    fqsol: p => /^(sq|sqr|az|hk|ah)$/.test(p._fam) ? "Get the square alone, then take ± the square root." : p._fam === "gx" ? "Every term has x: pull it out, then each factor = 0." : "Get 0 on one side, factor, then each factor = 0.",
+    fcube: p => p._fam === "cu" ? "Find a and b (the cube roots). Put them in the formula. Signs: Same, Opposite, Always +." : "Split it in half. Pull out what each half shares. Write the matching bracket once.",
+    fzero: () => "Each factor = 0 gives a zero. A squared factor touches the x-axis and turns.",
+    fpev: () => "Put the number in for x, in ( ). Powers first. A minus to an even power turns +.",
+    fend: () => "Only the biggest power matters. Even: both ends the same. Odd: opposite. Positive: right end up.",
+    fpops: p => p._st === "mul" ? "Every term times every term, then combine same powers." : p._st === "sub" ? "Flip every sign in the second ( ), then add same powers." : "Add the numbers in front of the same power.",
+    fdiv: p => p._st === "long" ? "Divide the first terms, multiply back, subtract, repeat." : "Box number = what makes the divisor 0. Drop, times, add. Last number = remainder." };
   const F = {
     cubes: ["a³ + b³ = (a + b)(a² − ab + b²)", "a³ − b³ = (a − b)(a² + ab + b²)"],
     squares: ["a² − b² = (a + b)(a − b)"],
@@ -196,7 +216,6 @@
     const stem = p.q.replace(/<div class="fml">[\s\S]*$/, ""), fml = (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
     return { ...p, q: `<span class="nxq">Pick the work</span> ${stem}<div class="nxh">Only one is right all the way. The others each have one wrong line.</div>` + fml,
       c: show(L), w: wrong.map(([a]) => show(a)), trap, why: "Check each line against the one before it.", _next: 1 }; }
-  const tierOf = k => { try { return typeof finTier === "function" ? finTier(k) : 2; } catch (e) { return 2; } };
   NEXT_STEP_SKILLS.forEach(k => wrap(k, p => tierOf(k) >= 1 ? nextStep(p) : undefined));
 
   // Dec 14 (student: "cubes and grouping is so hard, I want to use little brain power but know enough to execute
@@ -204,7 +223,7 @@
   // decision of the recipe (b = ?, what do the last two share?, which signs?, b² − 4ac = ?, swap i², which k).
   // Early on (tier 0) most questions are recipe questions; by the top tier only full test problems remain, so
   // mastering a skill still means doing the whole problem.
-  const RECIPE_SHARE_BY_TIER = [0.7, 0.3, 0];
+  const RECIPE_SHARE_BY_TIER = [0.5, 0.25, 0];
   const nf = n => (n < 0 ? "−" : "") + Math.abs(n);
   const flipS = x => x[0] === "−" ? x.slice(1) : "−" + x;
   const fmlOf = p => (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
@@ -258,4 +277,34 @@
   wrap("fcube", p => { if (tierOf("fcube") !== 1 || Math.random() >= GROUP_PREVIEW_SHARE) return; let U; try { U = FIN_UNITS.fcube; } catch (e) { return; }
     if (!U || !U.gen) return; for (let i = 0; i < 20; i++) { const q = U.gen(2); if (q._fam !== "cu") { const r = rGroup({ ...p, ...q }); if (r) return r; } } });
   Object.keys(RECIPES).forEach(k => wrap(k, p => { if (p._next != null || Math.random() >= (RECIPE_SHARE_BY_TIER[tierOf(k)] || 0)) return; return RECIPES[k](p) || undefined; }));
+
+  // Dec 14 (student: Unit 5's "what do you do" questions worked best): pick the METHOD for the whole problem.
+  // Wrong choices are methods that do not work on this problem. Applied to what is left after the other modes.
+  const METHOD_SHARE_BY_TIER = [0.5, 0.3, 0];
+  const FM = { gcf: "Pull out what every term shares (GCF) first", ds: "Square minus square: (a + b)(a − b)", two: "Two numbers: times = c, plus = b",
+    ac: "a·c method: find the pair, split the middle, group", cubeS: "Sum of cubes formula", cubeD: "Difference of cubes formula", group: "Group in pairs, pull out the matching bracket" };
+  const FW = { two: ["ds", "group", "cubeS", "cubeD"], ds: ["group", "cubeS", "cubeD", "ac"], gcf: ["group", "cubeS", "cubeD", "ac"], ac: ["ds", "cubeS", "cubeD", "two"],
+    cubeS: ["cubeD", "ds", "group", "two"], cubeD: ["cubeS", "ds", "group", "two"], group: ["cubeS", "cubeD", "two", "ds"] };
+  const methodQ = (p, right, wrong, why) => { const w = [...new Set(wrong)].filter(x => x !== right); if (w.length < 3) return;
+    return { ...p, q: `<span class="nxq">What do you do?</span> ${p.q.replace(/<div class="fml[^"]*">[\s\S]*$/, "")}`, c: right, w: shuffle(w).slice(0, 3), words: 1, trap: null, why, _method: 1 }; };
+  const famKey = p => ({ pp: "two", mix: "two", ds: "ds", gcf: "gcf", gcfds: "gcf", gx3: "gcf", gxds: "gcf", gxtri: "gcf", lead: "ac" })[p._fam];
+  const METHODS = {
+    ffac: p => { const k = famKey(p); if (!k) return; return methodQ(p, FM[k], FW[k].map(x => FM[x]), FM[k] + "."); },
+    fcube: p => { const k = p._fam === "cu" ? (/ \+ /.test(p.ex) ? "cubeS" : "cubeD") : "group"; return methodQ(p, FM[k], FW[k].map(x => FM[x]), FM[k] + "."); },
+    fqsol: p => p._fam === "gx" ? methodQ(p, "Pull out x, then each factor = 0", ["Square root both sides right away", "Divide both sides by x", "Square both sides"], "Every term has an x: pull it out. Never divide by x, you'd lose x = 0.")
+      : /^(sq|sqr|az|hk|ah)$/.test(p._fam)
+      ? methodQ(p, "Get the square alone, then ± square root", ["Square both sides", "Pull out x, then each factor = 0", "Cube root both sides"], "The square is the only x part, so undo it with ±√.")
+      : methodQ(p, "Get 0 on one side, factor, each factor = 0", ["Square root both sides right away", "Divide both sides by x", "Square both sides"], "There's an x² and an x term: factor it."),
+    fpops: p => { const L = { add: "Add the numbers in front of the same power", sub: "Flip every sign in the second ( ), then combine", mul: "Every term times every term, then combine" }[p._st]; if (!L) return;
+      return methodQ(p, L, [p._st !== "add" ? "Add the numbers in front of the same power, signs as they are" : "Flip every sign in the second ( ), then combine", "Multiply the exponents", p._st === "mul" ? "Multiply the first terms and the last terms only" : "Every term times every term, then combine"], L + "."); },
+    fdiv: p => { if (p._st === "long") return methodQ(p, "Long division (the divisor is 2x ± 1)", ["Synthetic division with 1 in the box", "Multiply the two polynomials", "Cancel the x's top and bottom"], "A divisor like 2x − 1 needs long division.");
+      const m = mn(p.ex).match(/÷ \(x ([+-]) (\d+)\)$/); if (!m) return; const k = m[1] === "-" ? +m[2] : -m[2];
+      return methodQ(p, `Synthetic division with ${nf(k)} in the box`, [`Synthetic division with ${nf(-k)} in the box`, "Multiply the two polynomials", "Cancel the x's top and bottom"], `x ${m[1] === "-" ? "−" : "+"} ${m[2]} = 0 when x = ${nf(k)}.`); },
+    fcmul: p => { const e = mn(p.ex); if (/\)²$/.test(e)) return methodQ(p, "Write it twice and FOIL, then i² = −1", ["Square each part: a² + (bi)²", "Add the real parts and the i parts", "FOIL, and leave i² as it is"], "A square of a sum has a middle term.");
+      if (/^\(.+\)\(.+\)$/.test(e)) return methodQ(p, "FOIL, then every i² becomes −1", ["Multiply the first parts and the last parts only", "Add the real parts and the i parts", "FOIL, and leave i² as it is"], "Every term times every term, then i² = −1.");
+      return methodQ(p, "Distribute to both parts, then i² = −1", ["Multiply only the first part", "Add the real parts and the i parts", "Distribute, and leave i² as it is"], "The outside number multiplies both parts."); } };
+  Object.keys(METHODS).forEach(k => wrap(k, p => { if (p._next != null || p._recipe || Math.random() >= (METHOD_SHARE_BY_TIER[tierOf(k)] || 0)) return; return METHODS[k](p) || undefined; }));
+  Object.keys(window.FIN_RULE).forEach(k => wrap(k, p => { if (tierOf(k) > window.FIN_RULE_TIERS || p._method || /<div class="fml">/.test(p.q)) return; const r = window.FIN_RULE[k](p); if (!r) return;
+    const card = `<div class="fml rule"><span>Rule</span>${r}</div>`, at = p.q.indexOf('<div class="fml">');
+    return { ...p, q: at < 0 ? p.q + card : p.q.slice(0, at) + card + p.q.slice(at) }; }));
 })();
