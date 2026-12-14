@@ -196,5 +196,66 @@
     const stem = p.q.replace(/<div class="fml">[\s\S]*$/, ""), fml = (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
     return { ...p, q: `<span class="nxq">Pick the work</span> ${stem}<div class="nxh">Only one is right all the way. The others each have one wrong line.</div>` + fml,
       c: show(L), w: wrong.map(([a]) => show(a)), trap, why: "Check each line against the one before it.", _next: 1 }; }
-  NEXT_STEP_SKILLS.forEach(k => wrap(k, nextStep));
+  const tierOf = k => { try { return typeof finTier === "function" ? finTier(k) : 2; } catch (e) { return 2; } };
+  NEXT_STEP_SKILLS.forEach(k => wrap(k, p => tierOf(k) >= 1 ? nextStep(p) : undefined));
+
+  // Dec 14 (student: "cubes and grouping is so hard, I want to use little brain power but know enough to execute
+  // on the test", then "do that for calculate heavy too"): one-thought recipe questions. Each asks the single
+  // decision of the recipe (b = ?, what do the last two share?, which signs?, b² − 4ac = ?, swap i², which k).
+  // Early on (tier 0) most questions are recipe questions; by the top tier only full test problems remain, so
+  // mastering a skill still means doing the whole problem.
+  const RECIPE_SHARE_BY_TIER = [0.7, 0.3, 0];
+  const nf = n => (n < 0 ? "−" : "") + Math.abs(n);
+  const flipS = x => x[0] === "−" ? x.slice(1) : "−" + x;
+  const fmlOf = p => (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
+  function micro(p, kind, q, ex, c, pool, why, walk){ const w = [...new Set(pool.map(String))].filter(x => x && x !== String(c) && !/NaN|undefined|Infinity/.test(x));
+    if (w.length < 3) return null; return { ...p, q: `<span class="nxq">Recipe</span> ${q}` + (kind.fml ? fmlOf(p) : ""), ex, c: String(c), w: shuffle(w).slice(0, 3),
+      why, walk: walk || p.walk, trap: null, words: kind.words ? 1 : undefined, _recipe: kind.k }; }
+  function rCubes(p){ const m = mn(p.ex).match(/^(\d*)([a-z])³ ([+-]) (\d+)$/); if (!m) return null;
+    const co = m[1] ? +m[1] : 1, v = m[2], sg = m[3] === "+" ? "+" : "−", op = sg === "+" ? "−" : "+", N = +m[4];
+    const ac = Math.round(Math.cbrt(co)), k = Math.round(Math.cbrt(N)); if (ac ** 3 !== co || k ** 3 !== N) return null;
+    const A = ac === 1 ? v : ac + v, A2 = (ac * ac === 1 ? "" : ac * ac) + v + "²", AK = (ac * k === 1 ? "" : ac * k) + v;
+    const form = (s1, s2, s3) => `(${A} ${s1} ${k})(${A2} ${s2} ${AK} ${s3} ${k * k})`;
+    if (form(sg, op, "+") !== p.c) return null;
+    const ex = mn(p.ex).replace(/-/g, "−"), walk = [[`${A}³ ${sg} ${k}³`, `a = ${A}, b = ${k}`], [form(sg, op, "+"), "SOAP: Same, Opposite, Always Positive"]];
+    const pick = shuffle([ac > 1 ? "a" : "b", "b", "signs", "signs"])[0];
+    if (pick === "b") return micro(p, { k: "b" }, `What is b? (b³ = ${N})`, ex, k, [k * k, N / 3, k + 1, k - 1 || 5, 3 * k], `${k}³ = ${N}, so b = ${k}.`, walk);
+    if (pick === "a") return micro(p, { k: "a" }, `What is a? (a³ = ${co}${v}³)`, ex, A, [co + v, ac * ac + v, (ac + 1) + v, v], `${ac}³ = ${co}, so a = ${A}.`, walk);
+    return micro(p, { k: "signs", fml: 1 }, `a = ${A}, b = ${k}. Pick the right signs.`, ex, form(sg, op, "+"),
+      [form(sg, sg, "+"), form(op, op, "+"), form(sg, op, "−"), form(op, sg, "+")], "Same, Opposite, Always Positive.", walk); }
+  function rGroup(p){ const i = p.walk.findIndex(s => /each pair/i.test(s[1])); if (i < 0 || !p.walk[i + 1]) return null;
+    const L1 = p.walk[i][0], L2 = p.walk[i + 1][0], m = mn(L1).match(/^(.+?)\((.+?)\) ([+-]) (.+?)\((.+?)\)$/); if (!m || m[2] !== m[5]) return null;
+    const v = (mn(p.ex).match(/[a-z]/) || ["x"])[0], T = mn(p.ex).replace(/-/g, "−").split(/ (?=[+−] )/); if (T.length !== 4) return null;
+    const lead = t => t.replace(/^\+ /, "").replace(/^− /, "−"), h1 = lead(T[0]) + " " + T[1], h2 = lead(T[2]) + " " + T[3], g1 = m[1].replace(/-/g, "−"), g2 = (m[3] === "-" ? "−" : "") + m[4].replace(/-/g, "−");
+    const ex = mn(p.ex).replace(/-/g, "−"), pick = shuffle(["first", "second", "second", "join"])[0];
+    if (pick === "first") return micro(p, { k: "first" }, `Group: (${h1}) and (${h2}). What do the first two share?`, ex, g1, [v, v + "³", flipS(g1), g1 + v], `Both have ${g1}: ${L1.split(/ [+−] (?=[^)]*\()/)[0]}.`);
+    if (pick === "second") { const pool = /[a-z]/.test(g2) ? [flipS(g2), g2.replace(v, "") || "1", flipS(g2).replace(v, "") || "−1"] : [flipS(g2), g2 + v, flipS(g2) + v];
+      return micro(p, { k: "second" }, `Group: (${h1}) and (${h2}). What do the last two share? Take the sign with it.`, ex, g2, pool, `Pull out ${g2} so the bracket matches: ${L1}.`); }
+    return micro(p, { k: "join" }, `${L1}. Write the bracket once:`, ex, L2, slips(L2), `Same bracket twice: write it once, leftovers in the other bracket.`); }
+  function rQuad(p, disc){ const I = p._in; if (!I || !I.a) return null; const { a, b, c } = I, D = b * b - 4 * a * c;
+    const std = (p.walk.find(s => / = 0$/.test(mn(s[0]))) || [p.ex])[0], abc = (A, B, C) => `a = ${nf(A)}, b = ${nf(B)}, c = ${nf(C)}`;
+    const picks = disc ? ["abc", "D", "D", "count"] : ["abc", "D", "D", "plug"], pick = shuffle(picks)[0];
+    if (pick === "abc") return micro(p, { k: "abc", words: 1 }, "Read a, b, c (equation = 0 first).", std, abc(a, b, c), [abc(a, -b, c), abc(a, b, -c), abc(a, c, b), abc(-a, b, c)], "a goes with x², b with x, c is the plain number. Signs come along.");
+    if (pick === "D") return micro(p, { k: "D", fml: 1 }, `${abc(a, b, c)}. What is b² − 4ac?`, `(${nf(b)})² − 4(${nf(a)})(${nf(c)})`, nf(D), [nf(b * b + 4 * a * c), nf(-b * b - 4 * a * c), nf(b * b - 2 * a * c), nf(2 * b - 4 * a * c)], `${b * b} ${4 * a * c >= 0 ? "−" : "+"} ${Math.abs(4 * a * c)} = ${nf(D)}. (−b)² is always positive.`);
+    if (pick === "count") { const r = D > 0 ? "Two real solutions" : D === 0 ? "One real solution" : "Two imaginary solutions";
+      return micro(p, { k: "count", words: 1, fml: 1 }, `b² − 4ac = ${nf(D)}. How many solutions?`, nf(D), r, ["Two real solutions", "One real solution", "Two imaginary solutions", "No solutions"], D > 0 ? "Positive: two real." : D === 0 ? "Zero: one real." : "Negative: two imaginary."); }
+    if (D < 0 || Math.round(Math.sqrt(D)) ** 2 !== D) return null; const r = Math.round(Math.sqrt(D));
+    return micro(p, { k: "plug", fml: 1 }, `${abc(a, b, c)}, b² − 4ac = ${D}. Plug in:`, "x = (−b ± √(b² − 4ac)) / 2a", `x = (${nf(-b)} ± ${r})/${nf(2 * a)}`,
+      [`x = (${nf(b)} ± ${r})/${nf(2 * a)}`, `x = (${nf(-b)} ± ${r})/${nf(a)}`, `x = (${nf(-b)} ± ${D})/${nf(2 * a)}`, `x = (${nf(b)} ± ${D})/${nf(2 * a)}`], "−b flips b's sign; the bottom is 2a; the root of " + D + " is " + r + "."); }
+  function rCmul(p){ const L = p.walk.map(s => mn(s[0])).find(x => /i²$/.test(x) && !/=/.test(x)); if (!L) return null;
+    const m = L.match(/(?:^|([+-]) )(\d*)i²$/); if (!m) return null; const n = (m[1] === "-" ? -1 : 1) * (m[2] ? +m[2] : 1);
+    return micro(p, { k: "i2", fml: 1 }, "Swap in i² = −1:", `${nf(n)}i² = ?`, nf(-n), [nf(n), nf(n) + "i", nf(-n) + "i", nf(n * n)], `${nf(n)} · (−1) = ${nf(-n)}.`); }
+  function rVert(p){ if (p._form !== "s" || p._a == null) return null; const a = p._a, h = p._h, b = -2 * a * h;
+    return micro(p, { k: "h", fml: 1 }, `a = ${nf(a)}, b = ${nf(b)}. Axis: x = −b / 2a = ?`, mn(p.ex).replace(/-/g, "−"), `x = ${nf(h)}`, [`x = ${nf(-h)}`, `x = ${nf(2 * h)}`, `x = ${nf(-2 * h)}`, `x = ${nf(h + 1)}`], `−(${nf(b)}) / (2 · ${nf(a)}) = ${nf(h)}.`); }
+  function rDiv(p){ const m = mn(p.ex).match(/÷ \(x ([+-]) (\d+)\)$/); if (!m) return null; const k = m[1] === "-" ? +m[2] : -m[2];
+    return micro(p, { k: "k" }, "Synthetic division: which number goes in the box?", `÷ (x ${m[1] === "-" ? "−" : "+"} ${m[2]})`, nf(k), [nf(-k), "1", nf(2 * k), "0"], `x ${m[1] === "-" ? "−" : "+"} ${m[2]} = 0 when x = ${nf(k)}.`); }
+  function rEv(p){ const m = mn((p.walk[0] || [""])[0]).match(/^f\((-?\d+)\)/); if (!m) return null; const x = +m[1], e = /³/.test(p.ex) ? 3 : 2, v = x ** e;
+    return micro(p, { k: "pow" }, "Do the power first:", `(${nf(x)})${e === 3 ? "³" : "²"}`, nf(v), [nf(-v), nf(x * e), nf(-x * e), nf(v + 1)], x < 0 ? (e === 3 ? "Odd power keeps the minus." : "Even power makes it positive.") : `${x} · ${x}${e === 3 ? " · " + x : ""} = ${v}.`); }
+  const RECIPES = { fcube: p => p._fam === "cu" ? rCubes(p) : rGroup(p), fqf: p => rQuad(p, false), fdisc: p => rQuad(p, true), fcmul: rCmul, fvert: rVert, fdiv: rDiv, fpev: rEv };
+  // Grouping problems only come at the top tier of "Cubes and grouping", so in the middle tier half the questions
+  // are grouping recipe questions, drawn from a top-tier problem: the recipe is learned before the full ones arrive.
+  const GROUP_PREVIEW_SHARE = 0.5;
+  wrap("fcube", p => { if (tierOf("fcube") !== 1 || Math.random() >= GROUP_PREVIEW_SHARE) return; let U; try { U = FIN_UNITS.fcube; } catch (e) { return; }
+    if (!U || !U.gen) return; for (let i = 0; i < 20; i++) { const q = U.gen(2); if (q._fam !== "cu") { const r = rGroup({ ...p, ...q }); if (r) return r; } } });
+  Object.keys(RECIPES).forEach(k => wrap(k, p => { if (p._next != null || Math.random() >= (RECIPE_SHARE_BY_TIER[tierOf(k)] || 0)) return; return RECIPES[k](p) || undefined; }));
 })();
