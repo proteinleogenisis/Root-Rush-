@@ -152,8 +152,18 @@
     if (kind === "num") walk = [[ex, "Start"], [fb_n(p * r) + " " + (p * s < 0 ? "−" : "+") + " " + fb_imS(p * s === 0 ? 1 : Math.abs(p * s)), "Multiply both parts by " + fb_n(p)], [cor.s, "Standard form"]];
     else if (kind === "i") walk = [[ex, "Start"], [fb_imS(r) + " + " + fb_n(s) + "i²", "Distribute i"], ["i² = −1", "Remember i squared"], [cor.s, "Standard form"]];
     else if (kind === "bi") walk = [[ex, "Start"], [fb_cx(0, q * r) + (q * s < 0 ? " − " : " + ") + Math.abs(q * s) + "i²", "Distribute " + fb_cx(0, q)], ["i² = −1", "Remember i squared"], [cor.s, "Real part first"]];
-    else if (kind === "sq") walk = [[fb_par(p, q) + fb_par(p, q), "A square is a product twice"], [fb_n(p * p) + " " + (p * q < 0 ? "−" : "+") + " " + Math.abs(p * q) + "i " + (p * q < 0 ? "−" : "+") + " " + Math.abs(p * q) + "i " + (q * q ? "+ " : "") + (q < 0 ? q * q : q * q) + "i²", "FOIL: four products"], ["i² = −1", "Remember i squared"], [cor.s, "Combine like terms"]];
-    else walk = [[ex, "Start"], [fb_n(p * r) + " + " + fb_n(p * s) + "i + " + fb_n(q * r) + "i + " + fb_n(q * s) + "i²", "FOIL: four products"], ["i² = −1", "Remember i squared"], [cor.s, "Combine like terms"]];
+    else {
+      // Dec 14 (student: show the steps for things with a lot of calculating): FOIL, swap i² for −1, then group
+      const R2 = kind === "sq" ? p : r, S2 = kind === "sq" ? q : s, A = p * R2, B = p * S2, C = q * R2, D = q * S2;
+      const sj = (n, suf) => (n < 0 ? " − " : " + ") + (Math.abs(n) === 1 && suf ? "" : Math.abs(n)) + suf;
+      const foil = fb_n(A) + sj(B, "i") + sj(C, "i") + sj(D, "i²");
+      walk = [];
+      if (kind === "sq") walk.push([fb_par(p, q) + fb_par(p, q), "A square is a product twice"]); else walk.push([ex, "Start"]);
+      walk.push([foil, "FOIL: first, outer, inner, last"]);
+      walk.push([fb_n(A) + sj(B, "i") + sj(C, "i") + sj(-D, ""), "i² = −1, so " + fb_n(D) + "i² becomes " + fb_n(-D)]);
+      walk.push(["(" + fb_n(A) + sj(-D, "") + ") + (" + fb_n(B) + sj(C, "") + ")i", "Plain numbers together, i terms together"]);
+      walk.push([cor.s, "Add each group"]);
+    }
     return Object.assign(o, {
       q: "Multiply. Write the answer in standard form.", ex,
       why: "Multiply every term, then use i² = −1 and combine.",
@@ -275,6 +285,7 @@
     if (form !== "std") walk.push([fb_poly(a, b, c) + " = 0", "Move everything to one side"]);
     walk.push([abc, "Read a, b, c"]);
     walk.push(["x = (−(" + fb_n(b) + ") ± √((" + fb_n(b) + ")² − 4(" + fb_n(a) + ")(" + fb_n(c) + ")))/(2(" + fb_n(a) + "))", "Plug into the formula"]);
+    const fac = 4 * a * c, rootWork = "√(" + (b * b) + (fac > 0 ? " − " : " + ") + Math.abs(fac) + ")";
     if (D >= 0 && Math.sqrt(D) === Math.round(Math.sqrt(D))) {
       const sd = Math.round(Math.sqrt(D));
       const R1 = [-b + sd, 2 * a], R2 = [-b - sd, 2 * a];
@@ -286,8 +297,10 @@
         fb_setR([[-b, 2 * a]])
       ];
       fill = j => fb_setR([[R1[0] + j * R1[1], R1[1]], R2]);
-      walk.push(["x = (" + fb_n(-b) + " ± " + sd + ")/" + fb_n(2 * a), "The root is " + sd]);
-      walk.push([cor.s, D === 0 ? "One answer only" : "Do the plus, then the minus"]);
+      walk.push([rootWork + " = √" + D + " = " + sd, "Work out under the root first"]);
+      walk.push(["x = (" + fb_n(-b) + " ± " + sd + ")/" + fb_n(2 * a), "Put it back in"]);
+      if (D !== 0) walk.push(["(" + fb_n(-b) + " + " + sd + ")/" + fb_n(2 * a) + " and (" + fb_n(-b) + " − " + sd + ")/" + fb_n(2 * a), "Do the plus, then the minus"]);
+      walk.push([cor.s, D === 0 ? "One answer only" : "Simplify each fraction"]);
       why = D === 0 ? "The root is 0, so there is just one answer." : "Use + and − on the root to get both answers.";
     } else {
       const im = D < 0, Dm = Math.abs(D), [s0, r0] = fb_simp(Dm);
@@ -300,8 +313,9 @@
       ];
       if (g > 1) cands.splice(2, 0, fb_rf(P0 / g, S0, r0, den0 / g, im, false));
       fill = j => fb_rf(P0 + j, S0, r0, den0, im, true);
-      walk.push(["x = (" + fb_n(-b) + " ± √" + "(" + fb_n(D) + "))/" + fb_n(2 * a), "Simplify under the root"]);
-      walk.push(["√" + fb_n(D) + " = " + (D < 0 ? "i" : "") + (s0 > 1 ? s0 : "") + (r0 > 1 ? "√" + r0 : ""), D < 0 ? "Negative root gives an i" : "Pull out the perfect square"]);
+      walk.push([rootWork + " = √(" + fb_n(D) + ")", "Work out under the root first"]);
+      walk.push(["x = (" + fb_n(-b) + " ± √" + "(" + fb_n(D) + "))/" + fb_n(2 * a), "Put it back in"]);
+      if (D < 0 || s0 > 1) walk.push(["√" + fb_n(D) + " = " + (D < 0 ? "i" : "") + (s0 > 1 ? s0 : "") + (r0 > 1 ? "√" + r0 : ""), D < 0 ? "Negative root gives an i" : "Pull out the perfect square"]);
       walk.push([cor.s, "Divide every term by the same number"]);
       why = "Use the formula, simplify the root, then divide every term.";
     }

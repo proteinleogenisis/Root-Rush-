@@ -125,6 +125,23 @@
         : `Multiply it back: it gives <b>${polyStr(E, v)}</b>, not <b>${mn(p.ex).replace(/-/g, "−")}</b>.`; }
     return { ...p, trap }; }
   wrap("ffac", factorTraps); wrap("fcube", factorTraps);
+  // Dec 14 (student: "we're getting the formulas for the test, so on the side include it"): a small formula card
+  // under the question, before answering, for questions whose method is a given formula.
+  const F = {
+    cubes: ["a³ + b³ = (a + b)(a² − ab + b²)", "a³ − b³ = (a − b)(a² + ab + b²)"],
+    squares: ["a² − b² = (a + b)(a − b)"],
+    qf: ["x = (−b ± √(b² − 4ac)) / 2a"],
+    disc: ["b² − 4ac > 0: two real", "b² − 4ac = 0: one real", "b² − 4ac < 0: two imaginary"],
+    vert: ["Axis: x = −b / 2a"],
+    i: ["i = √−1", "i² = −1"] };
+  const card = L => `<div class="fml"><span>Formula</span>${L.map(x => `<div>${x}</div>`).join("")}</div>`;
+  const withF = (k, pick) => wrap(k, p => { const L = pick(p); if (!L) return; return { ...p, q: p.q + card(L) }; });
+  withF("fcube", p => p._fam === "cu" ? F.cubes : null);
+  withF("ffac", p => /^(ds|gcfds|gxds)$/.test(p._fam) ? F.squares : null);
+  withF("fqf", () => F.qf);
+  withF("fdisc", () => F.disc);
+  withF("fvert", p => /\)²/.test(mn(p.ex)) ? null : F.vert);
+  withF("fcpx", () => F.i); withF("fcmul", () => F.i);
   // add / subtract: every term colored by its power, so like terms are easy to spot; subtracting flips the second group's signs
   const paint = T => T.map(t => `<span class="fpt" style="background:${COL[t.p % COL.length]}">${show(t)}</span>`).join(" ");
   wrap("fpops", p => { if (p._st === "add" || p._st === "sub") { const m = mn(p.ex).match(/^\(([^()]+)\)\s*([+-])\s*\(([^()]+)\)$/); if (!m) return;

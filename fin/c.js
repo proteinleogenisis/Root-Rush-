@@ -261,7 +261,9 @@
         fc_fo([[m, -sg * k], [m * m, -sg * m * k, k * k]], v), fc_fo([[m, sg * k], [m * m, -sg * 2 * m * k, k * k]], v), fc_fo([[m, -sg * k], [m * m, sg * m * k, k * k]], v)];
       const a = m === 1 ? v : m + v, A = m === 1 ? v : "(" + m + v + ")";
       walk = [[fc_poly(P, v), "Both terms are perfect cubes"], [A + "³ " + (sg > 0 ? "+" : FC_M) + " " + k + "³", "Write it as a³ " + (sg > 0 ? "+" : FC_M) + " b³"],
-        ["(a " + (sg > 0 ? "+" : FC_M) + " b)(a² " + (sg > 0 ? FC_M : "+") + " ab + b²)", "Same, Opposite, Always Positive"], [R.s, "Plug in a = " + a + ", b = " + k]];
+        ["(a " + (sg > 0 ? "+" : FC_M) + " b)(a² " + (sg > 0 ? FC_M : "+") + " ab + b²)", "Same, Opposite, Always Positive"],
+        ["(" + a + " " + (sg > 0 ? "+" : FC_M) + " " + k + ")(" + A + "² " + (sg > 0 ? FC_M : "+") + " " + A + "·" + k + " + " + k + "²)", "Plug in a = " + a + ", b = " + k],
+        [R.s, "Work out each piece"]];
       why = "a = " + a + ", b = " + k + ". " + (sg > 0 ? "Sum" : "Difference") + " of cubes: (a " + (sg > 0 ? "+" : FC_M) + " b)(a² " + (sg > 0 ? FC_M : "+") + " ab + b²).";
     } else if(fam === "g1"){
       let a, k; do { a = fc_nzr(-5, 5); k = fc_ri(2, 4); } while(Math.abs(a) === k);
