@@ -154,4 +154,35 @@
     if (m) { A = terms(m[1]); B = terms(m[2]); } else if ((m = s.match(/^([^()]+)\(([^()]+)\)$/))) { A = terms(m[1]); B = terms(m[2]); } else if ((m = s.match(/^\(([^()]+)\)²$/))) { A = B = terms(m[1]); } else return;
     if (!A || !B) return; return addStep(p, 1, [box(A, B, true), "Blue boxes: i² turns into −1"]); });
   // synthetic division: the walkthrough itself (fin/d.js) now builds the table one column at a time
+
+  // Dec 14 (student picked "mix in next-step"): for calculation-heavy skills, some questions show the work so far
+  // and ask which line comes next. Built from the question's own walkthrough; wrong choices are that same line
+  // with one sign flipped or one number changed (the usual slips). Final-answer questions stay the majority.
+  const NEXT_STEP_SHARE = 0.35, NEXT_STEP_MAX_SHOWN = 3;
+  const NEXT_STEP_SKILLS = ["fcube", "fqf", "fcmul", "fdiv", "fpev", "fqsol", "ffac", "fvert", "fdisc", "fpops"];
+  const plainStep = x => typeof x === "string" && !/[<>]/.test(x) && /\d/.test(x) && x.length <= 60;
+  // slips change only the part being worked out: after the last "=" or "→" (or before "= 0"), else the whole line
+  function slipPart(line, part){ const out = new Set(), sp = [...part.matchAll(/ ([+−]) /g)], nums = [...part.matchAll(/\d+/g)];
+    sp.forEach(m => out.add(part.slice(0, m.index) + " " + (m[1] === "+" ? "−" : "+") + " " + part.slice(m.index + 3)));
+    nums.forEach(m => { const n = +m[0], pre = part.slice(0, m.index), post = part.slice(m.index + m[0].length);
+      [n + 1, n - 1, n * 2, n + 2].forEach(v => { if (v > 0 && v !== n) out.add(pre + v + post); }); });
+    const t = part.trimStart(), pad = part.slice(0, part.length - t.length);
+    if (t[0] === "−") out.add(pad + t.slice(1)); else if (/\d/.test(t[0] || "")) out.add(pad + "−" + t);
+    out.delete(part); return [...out]; }
+  function slips(line){ let cut = Math.max(line.lastIndexOf("="), line.lastIndexOf("→"));
+    if (cut >= 0 && line.slice(cut + 1).trim() === "0") { const pre = line.slice(0, cut); return slipPart(line, pre).map(x => x + line.slice(cut)).filter(x => x !== line); }
+    if (cut < 0) return slipPart(line, line);
+    const head = line.slice(0, cut + 1); return slipPart(line, line.slice(cut + 1)).map(x => head + x).filter(x => x !== line); }
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function nextStep(p){ if (Math.random() >= NEXT_STEP_SHARE || !Array.isArray(p.walk) || p.words || p.type) return;
+    const W = p.walk, cand = [];
+    for (let j = 1; j < W.length; j++) { const L = W[j] && W[j][0]; if (!plainStep(L) || L === p.c || mn(L) === mn(p.ex)) continue;
+      if (!W.slice(0, j).some(s => plainStep(s[0]))) continue; cand.push(j); }
+    if (!cand.length) return; const j = cand[Math.floor(Math.random() * cand.length)], line = W[j][0];
+    const wrong = shuffle(slips(line)).slice(0, 3); if (wrong.length < 3) return;
+    const before = W.slice(0, j).filter(s => plainStep(s[0])).map(s => s[0]).slice(-NEXT_STEP_MAX_SHOWN);
+    const stem = p.q.replace(/<div class="fml">[\s\S]*$/, ""), fml = (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
+    return { ...p, q: `<span class="nxq">Next step</span> ${stem}<div class="nxh">${W[j][1]}</div>` + fml, ex: before.join("<br>"), c: line, w: wrong,
+      trap: null, why: `The next line is ${line}: ${W[j][1].toLowerCase()}.`, walk: W.slice(0, j + 1), _next: j }; }
+  NEXT_STEP_SKILLS.forEach(k => wrap(k, nextStep));
 })();
