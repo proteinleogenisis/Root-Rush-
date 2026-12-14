@@ -258,6 +258,19 @@
     }
     return { q, r: cur[0], st };
   }
+  // Synthetic division table, filled one column at a time (upto = bottom cells filled; the newest column is highlighted).
+  // Uses the .fsyn CSS from index.html. miss[i] marks a 0 written for a missing power (red).
+  const fd_p = (v) => v < 0 ? "(" + fd_n(v) + ")" : "" + v;
+  function fd_synRow(k, co) { const B = []; co.forEach((c, i) => B.push(i ? c + B[i - 1] * k : c)); return B; }
+  function fd_syn(k, co, upto, miss) {
+    const B = fd_synRow(k, co); const n = co.length; const cur = upto - 1;
+    const td = (v, cl) => "<td" + (cl ? ' class="' + cl + '"' : "") + ">" + v + "</td>";
+    const cls = (i, base) => [base, i === cur && upto > 0 ? "on" : ""].filter(Boolean).join(" ");
+    let h = '<table class="fsyn"><tr>' + td(fd_n(k), "k") + co.map((c, i) => td(fd_n(c), cls(i, miss && miss[i] ? "z" : ""))).join("") + "</tr>";
+    h += "<tr><td></td>" + co.map((_, i) => td(i >= 1 && i < upto ? fd_n(B[i - 1] * k) : "", cls(i, ""))).join("") + "</tr>";
+    h += '<tr class="b"><td></td>' + co.map((_, i) => td(i < upto ? fd_n(B[i]) : "", cls(i, i === n - 1 && i < upto ? "r" : ""))).join("") + "</tr></table>";
+    return h;
+  }
   const fd_dstr = (a, b) => fd_tl([{ d: 1, v: a }, { d: 0, v: b }].filter(t => t.v));
   function fd_dfmt(cd) {
     const q = cd.q; if (fd_isZero(q)) return null;
@@ -305,14 +318,15 @@
     const q = a === 1 ? "Divide. Write any remainder over the divisor." : "Divide using long division. Write any remainder over the divisor.";
     let walk;
     if (a === 1) {
-      const k = -b; const coefs = []; for (let d = arr.length - 1; d >= 0; d--) coefs.push(fd_n(arr[d]));
-      const row = []; for (let d = D.q.length - 1; d >= 0; d--) row.push(fd_n(D.q[d]));
-      walk = [
-        [dstr + "  →  k = " + fd_n(k), b < 0 ? "x − k means use k" : "x + k means use −k"],
-        ["Coefficients: " + coefs.join(FD_EM), arr.some(v => v === 0) ? "Write 0 for each missing term" : "Write every coefficient in order"],
-        [fd_n(k) + " | " + coefs.join(FD_EM) + "  →  " + row.join(FD_EM) + " | " + fd_n(D.r), "Bring down, multiply by k, add"],
-        ["Quotient: " + fd_pa(D.q) + ", remainder " + fd_n(D.r), "The last number is the remainder"]
-      ];
+      const k = -b; const co = []; for (let d = arr.length - 1; d >= 0; d--) co.push(arr[d]);
+      const miss = co.map((v, i) => v === 0 && i > 0);
+      const B = fd_synRow(k, co);
+      walk = [[dstr + " = 0  →  x = " + fd_n(k) + "<br>k = " + fd_n(k), "k is the number that makes the divisor 0"],
+        [fd_syn(k, co, 1, miss) + "Coefficients: " + co.map(fd_n).join(FD_EM), miss.some(Boolean) ? "Missing powers get a red 0. Drop the first" : "Write the coefficients. Drop the first one down"]];
+      for (let i = 1; i < co.length; i++)
+        walk.push([fd_syn(k, co, i + 1, miss) + fd_n(B[i - 1]) + " · " + fd_p(k) + " = " + fd_n(B[i - 1] * k) + ",  " + fd_n(co[i]) + " + " + fd_p(B[i - 1] * k) + " = " + fd_n(B[i]),
+          i === co.length - 1 ? "Times k, add. The last number is the remainder" : "Times k, then add down the column"]);
+      walk.push([B.slice(0, -1).map(fd_n).join(FD_EM) + " | " + fd_n(D.r) + "  →  " + fd_pa(D.q) + (D.r ? ", remainder " + fd_n(D.r) : ""), "Bottom row = answer, one power lower"]);
       walk.push([c, D.r ? "Write the remainder over the divisor" : "No remainder, so the answer is exact"]);
     } else {
       walk = [[ex, "Set up long division"]];
@@ -472,13 +486,29 @@
     },
     {
       key: "fdiv", tag: "Divide polynomials", hw: "#38-40",
-      rule: "Divide by <b>x − k</b> with synthetic division: use k (for x + 4, use −4), write 0 for missing terms. The last number is the remainder, written r/(divisor). For a divisor like <b>2x + 1</b>, use long division.",
+      rule: "Divide by <b>x − k</b> with synthetic division: k makes the divisor 0 (for x + 4, k = −4). Write 0 for missing terms, then drop, times k, add. The last number is the remainder, written r/(divisor). For a divisor like <b>2x + 1</b>, use long division.",
       ex: "(x² + 5x − 6) ÷ (x − 1)<br>k = 1: 1 6 | 0<br>= x + 6",
       gen: fd_genDiv,
       lessons: [
-        { hw: "Final #39-40 · Synthetic division", t: "Synthetic division", rule: "For x − k use k. For x + k use −k. Write 0 for every missing power. The last number is the remainder.",
+        { hw: "Final #39-40 · Synthetic division", t: "Synthetic division: drop, times, add", added: 1,
+          rule: "Find k, the number that makes the divisor 0. Then repeat three moves: <b>drop</b>, <b>times k</b>, <b>add</b>. The bottom row is the answer, one power lower.",
+          prob: "(x² + 5x + 6) ÷ (x + 2)",
+          steps: [["x + 2 = 0  →  x = −2<br>k = −2", "k makes the divisor 0. Flip the sign"],
+            [fd_syn(-2, [1, 5, 6], 0), "Write k, then the coefficients"],
+            [fd_syn(-2, [1, 5, 6], 1), "Drop: bring the first number straight down"],
+            [fd_syn(-2, [1, 5, 6], 2) + "1 · (−2) = −2,  5 + (−2) = 3", "Times k, write it under. Add down"],
+            [fd_syn(-2, [1, 5, 6], 3) + "3 · (−2) = −6,  6 + (−6) = 0", "Same two moves again. Last number = remainder"],
+            ["1  3 | 0  →  x + 3", "Bottom row = answer, one power lower"],
+            ["(x + 2)(x + 3) = x² + 5x + 6", "Check: multiply back to the start"]],
+          chk: fd_chk("Divide (x² + 7x + 10) ÷ (x + 5)", ["x + 2", "x + 12", "x − 2", "x + 2 + 20/(x + 5)"], 0, "k = −5: drop 1, 1 · (−5) = −5, 7 − 5 = 2, 2 · (−5) = −10, 10 − 10 = 0.") },
+        { hw: "Final #39-40 · Synthetic division", t: "Missing powers and remainders", rule: "Write 0 for every missing power, or the columns slip. A last number that is not 0 is the remainder: write it over the divisor.",
           prob: "(x³ − 4x + 5) ÷ (x + 2)",
-          steps: [["(x³ − 4x + 5) ÷ (x + 2)  →  k = −2", "Divisor x + 2 means k = −2"], ["Coefficients: 1 0 −4 5", "The missing x² needs a 0"], ["−2 | 1 0 −4 5  →  1 −2 0 | 5", "Bring down, multiply by k, add"], ["Quotient: x² − 2x + 0, remainder 5", "The last number is the remainder"], ["x² − 2x + 5/(x + 2)", "Write the remainder over the divisor"]],
+          steps: [["x + 2 = 0  →  k = −2", "Divisor x + 2 means k = −2"],
+            [fd_syn(-2, [1, 0, -4, 5], 0, [0, 1, 0, 0]) + "x³ + 0x² − 4x + 5", "No x² term, so write a red 0"],
+            [fd_syn(-2, [1, 0, -4, 5], 2, [0, 1, 0, 0]), "Drop the 1. Times −2, add: −2"],
+            [fd_syn(-2, [1, 0, -4, 5], 4, [0, 1, 0, 0]), "Keep going: times −2, add"],
+            ["1  −2  0 | 5  →  x² − 2x + 0, remainder 5", "Last number is the remainder"],
+            ["x² − 2x + 5/(x + 2)", "Write the remainder over the divisor"]],
           chk: fd_chk("Divide (x² + 2x − 3) ÷ (x + 3)", ["x − 1", "x + 5 + 12/(x + 3)", "x + 1", "x − 5"], 0, "k = −3: the row is 1, −1, 0. Quotient x − 1, no remainder.") },
         { hw: "Final #38 · Long division", t: "Long division by 2x + 1", rule: "Divide the first terms, multiply back, subtract, and repeat. The divisor 2x + 1 is not x − k, so synthetic division does not apply directly.",
           prob: "(4x³ − 8x² + 3x − 4) ÷ (2x + 1)",

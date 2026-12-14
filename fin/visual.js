@@ -109,13 +109,5 @@
   wrap("fcmul", p => { const s = mn(p.ex); let m = s.match(/^\(([^()]+)\)\(([^()]+)\)$/), A, B;
     if (m) { A = terms(m[1]); B = terms(m[2]); } else if ((m = s.match(/^([^()]+)\(([^()]+)\)$/))) { A = terms(m[1]); B = terms(m[2]); } else if ((m = s.match(/^\(([^()]+)\)²$/))) { A = B = terms(m[1]); } else return;
     if (!A || !B) return; return addStep(p, 1, [box(A, B, true), "Blue boxes: i² turns into −1"]); });
-  // synthetic division table (divisor x ± k)
-  wrap("fdiv", p => { const m = mn(p.ex).match(/^\(([^()]+)\)\s*÷\s*\(x\s*([+-])\s*(\d+)\)$/); if (!m) return;
-    const T = terms(m[1]); if (!T) return; const k = m[2] === "-" ? +m[3] : -m[3], deg = Math.max(...T.map(t => t.p));
-    const co = Array.from({ length: deg + 1 }, (_, i) => T.filter(t => t.p === deg - i).reduce((s, t) => s + t.c, 0));
-    const bot = [], mid = [""]; co.forEach((c, i) => { const v = i ? c + bot[i - 1] * k : c; bot.push(v); if (i < co.length - 1) mid.push(nice(v * k)); });
-    const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ""}>${v}</td>`;
-    const h = `<table class="fsyn"><tr><td class="k">${nice(k)}</td>${co.map((c, i) => cell(nice(c), c === 0 && T.every(t => t.p !== deg - i) ? "z" : "")).join("")}</tr>`
-      + `<tr><td></td>${mid.map(v => cell(v)).join("")}</tr><tr class="b"><td></td>${bot.map((v, i) => cell(nice(v), i === bot.length - 1 ? "r" : "")).join("")}</tr></table>`;
-    return addStep(p, 1, [h, `Use ${nice(k)}. Bring down, multiply, add. Last = remainder`]); });
+  // synthetic division: the walkthrough itself (fin/d.js) now builds the table one column at a time
 })();
