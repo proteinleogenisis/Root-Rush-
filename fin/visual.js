@@ -95,9 +95,36 @@
   wrap("fzero", p => { if (!p._zs || /<svg/.test(p.ex) || typeof finZeroGraph !== "function") return;
     return addStep(p, p.walk.length, [finZeroGraph(p._zs), "Touch and turn = repeated zero"]); });
   // area model: factoring (from the answer), multiplying polynomials, multiplying complex numbers
-  wrap("ffac", p => { const m = mn(p.c).match(/^([-\d]*x?)?\(([^()]+)\)(?:\(([^()]+)\)|²)$/); if (!m) return;
-    const A = terms(m[2]), B = terms(m[3] || m[2]); if (!A || !B || A.length !== 2 || B.length !== 2) return;
-    return addStep(p, 1, [box(A, B), (m[1] ? "After the GCF: " : "") + "the box multiplies back to the inside"]); });
+  // ffac: the box only for plain trinomials (no GCF, not a square minus a square); the student found it
+  // unnecessary elsewhere (Dec 14). Placed last, as the check that it multiplies back.
+  wrap("ffac", p => { const m = mn(p.c).match(/^\(([^()]+)\)(?:\(([^()]+)\)|²)$/); if (!m) return;
+    const A = terms(m[1]), B = terms(m[2] || m[1]); if (!A || !B || A.length !== 2 || B.length !== 2) return;
+    if (A[0].c * B[1].c + A[1].c * B[0].c === 0) return;
+    return addStep(p, p.walk.length, [box(A, B), "Check: the box multiplies back to the question"]); });
+  // "You picked X": multiply the picked factoring back out and show why it isn't the question (ffac, fcube).
+  // Any letter works as the variable; a factor may be squared.
+  const SUPN = s => +s.split("").map(ch => SUP[ch]).join("");
+  function pmul(a, b){ const r = Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return r; }
+  function polyOf(s, v){ // "x² − 3x + 2" -> coefficients low..high, or null
+    const out = []; for (const raw of mn(s).split(/\s(?=[+-]\s)/)) { const t = raw.replace(/\s+/g, "");
+      const m = t.match(new RegExp("^([+-]?)(\\d*)(" + v + "?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)$")); if (!m || (!m[2] && !m[3])) return null;
+      const c = (m[1] === "-" ? -1 : 1) * (m[2] ? +m[2] : 1), e = m[3] ? (m[4] ? SUPN(m[4]) : 1) : 0; out[e] = (out[e] || 0) + c; }
+    for (let i = 0; i < out.length; i++) out[i] = out[i] || 0; return out; }
+  function expand(s, v){ s = mn(s).replace(/\s+/g, " ").trim(); let acc = [1];
+    const lead = s.match(new RegExp("^([-\\d]*)(" + v + "?)(?=\\()")); if (lead && (lead[1] || lead[2])) { const c = lead[1] === "-" ? -1 : lead[1] ? +lead[1] : 1; acc = lead[2] ? [0, c] : [c]; s = s.slice(lead[0].length); }
+    const re = /\(([^()]+)\)([²³])?/g; let m, used = 0;
+    while ((m = re.exec(s))) { const q = polyOf(m[1], v); if (!q) return null; const n = m[2] === "³" ? 3 : m[2] ? 2 : 1; for (let i = 0; i < n; i++) acc = pmul(acc, q); used += m[0].length; }
+    return used === s.length ? acc : null; }
+  const same = (a, b) => { const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if (Math.abs((a[i] || 0) - (b[i] || 0)) > 1e-9) return false; return true; };
+  function polyStr(c, v){ const t = []; for (let e = c.length - 1; e >= 0; e--) if (c[e]) t.push({ c: c[e], v: e ? v : "", p: e });
+    return t.map((x, i) => { const sh = show({ ...x, v: x.v ? v : "" }); return i ? (x.c < 0 ? "− " + sh.slice(1) : "+ " + sh) : sh; }).join(" ") || "0"; }
+  function factorTraps(p){ const v = (mn(p.c).match(/[a-z]/) || ["x"])[0], Q = polyOf(mn(p.ex), v); if (!Q || !Array.isArray(p.w)) return;
+    const trap = { ...(p.trap || {}) };
+    for (const w of p.w) { const E = expand(w, v); if (!E) continue;
+      trap[w] = same(E, Q) ? "That multiplies back right, but a piece of it still factors. Factor completely."
+        : `Multiply it back: it gives <b>${polyStr(E, v)}</b>, not <b>${mn(p.ex).replace(/-/g, "−")}</b>.`; }
+    return { ...p, trap }; }
+  wrap("ffac", factorTraps); wrap("fcube", factorTraps);
   // add / subtract: every term colored by its power, so like terms are easy to spot; subtracting flips the second group's signs
   const paint = T => T.map(t => `<span class="fpt" style="background:${COL[t.p % COL.length]}">${show(t)}</span>`).join(" ");
   wrap("fpops", p => { if (p._st === "add" || p._st === "sub") { const m = mn(p.ex).match(/^\(([^()]+)\)\s*([+-])\s*\(([^()]+)\)$/); if (!m) return;

@@ -97,7 +97,7 @@
       const k = fc_ri(2, 10); P = [1, 0, -k * k];
       R = fc_fo([[1, k], [1, -k]]);
       cands = [fc_fo([[1, -k], [1, -k]]), fc_fo([[1, k], [1, k]]), fc_fo([[1, k * k], [1, -1]]), fc_fo([[1, -k * k], [1, 1]])];
-      walk = [[fc_poly(P), "Difference of two squares"], ["x² " + FC_M + " " + k + "²", "a = x and b = " + k], [R.s, "a² " + FC_M + " b² = (a + b)(a " + FC_M + " b)"]];
+      walk = [[fc_poly(P), "Two terms with a minus: check for squares"], ["x² " + FC_M + " " + k + "²", k * k + " is " + k + "², so a = x, b = " + k], [R.s, "a² " + FC_M + " b² = (a + b)(a " + FC_M + " b)"]];
       why = "x² " + FC_M + " " + k * k + " is a² " + FC_M + " b² with b = " + k + ".";
     } else if(fam === "mix"){
       let p, q; do { p = fc_nzr(-6, 6); q = fc_nzr(-6, 6); } while(Math.abs(p) === Math.abs(q) || (p > 0 && q > 0));
@@ -115,13 +115,15 @@
       const pq = fc_srt([1, p], [1, q]); const T = [1, p + q, p * q]; P = T.map(function(k){ return g * k; });
       R = fc_fo([fc_mon(g, 0)].concat(pq));
       cands = [fc_fo(pq), fc_fo([fc_mon(g, 0), [1, -p], [1, -q]]), fc_fo([[g, p], [1, q]]), fc_fo([[1, g * p], [1, q]]), fc_fo([fc_mon(g, 0), [1, p], [1, -q]])];
-      walk = [[fc_poly(P), "Pull out the GCF first"], [g + "(" + fc_poly(T) + ")", "Divide every term by " + g], [g + "(" + fc_fo(pq).s + ")", "Factor the trinomial"], [R.s, "Keep the " + g + " in front"]];
+      walk = [[fc_poly(P), "Every term divides by " + g], [g + "(" + fc_poly(T) + ")", "Pull the " + g + " out front"],
+        [fc_n(p) + " · " + fc_n(q) + " = " + fc_n(p * q) + ", " + fc_n(p) + " + " + fc_n(q) + " = " + fc_n(p + q), "Inside: two numbers, times and plus"], [R.s, "Write the factors; the " + g + " stays in front"]];
       why = "Pull out " + g + ", then " + fc_n(p) + " · " + fc_n(q) + " = " + fc_n(p * q) + " and " + fc_n(p) + " + " + fc_n(q) + " = " + fc_n(p + q) + ".";
     } else if(fam === "gcfds"){
       const g = fc_ri(2, 4), k = fc_ri(2, 5); P = [g, 0, -g * k * k];
       R = fc_fo([fc_mon(g, 0), [1, k], [1, -k]]);
       cands = [fc_fo([[1, k], [1, -k]]), fc_fo([fc_mon(g, 0), [1, -k], [1, -k]]), fc_fo([fc_mon(g, 0), [1, k], [1, k]]), fc_fo([[g, k], [1, -k]])];
-      walk = [[fc_poly(P), "Pull out the GCF first"], [g + "(x² " + FC_M + " " + k * k + ")", "Divide every term by " + g], [R.s, "x² " + FC_M + " " + k * k + " is a difference of squares"]];
+      walk = [[fc_poly(P), "Both terms divide by " + g], [g + "(x² " + FC_M + " " + k * k + ")", "Pull the " + g + " out front"], [g + "(x² " + FC_M + " " + k + "²)", k * k + " is " + k + "², so square minus square"],
+        [g + "(x + " + k + ")(x " + FC_M + " " + k + ")", "a² − b² splits into (a + b)(a − b)"], [R.s, "The " + g + " stays in front, untouched"]];
       why = "Pull out " + g + ", then x² " + FC_M + " " + k * k + " = (x + " + k + ")(x " + FC_M + " " + k + ").";
     } else if(fam === "lead"){
       const L = fc_lead(), p = L[0], q = L[1], r = L[2], s = L[3];
@@ -142,7 +144,8 @@
       const g = fc_ri(2, 4), k = fc_ri(2, 5); P = [g, 0, -g * k * k, 0];
       R = fc_fo([fc_mon(g, 1), [1, k], [1, -k]]);
       cands = [fc_fo([fc_mon(g, 1), [1, -k], [1, -k]]), fc_fo([fc_mon(g, 0), [1, k], [1, -k]]), fc_fo([fc_mon(1, 1), [1, k], [1, -k]]), fc_fo([fc_mon(g, 1), [1, k], [1, k]])];
-      walk = [[fc_poly(P), "Pull out the GCF " + g + "x"], [g + "x(x² " + FC_M + " " + k * k + ")", "Divide each term by " + g + "x"], [R.s, "x² " + FC_M + " " + k * k + " is a difference of squares"]];
+      walk = [[fc_poly(P), "Both terms divide by " + g + "x"], [g + "x(x² " + FC_M + " " + k * k + ")", "Pull " + g + "x out front"], [g + "x(x² " + FC_M + " " + k + "²)", k * k + " is " + k + "², so square minus square"],
+        [R.s, "Split into (x + " + k + ")(x − " + k + "); keep " + g + "x"]];
       why = "Pull out " + g + "x, then factor the difference of squares x² " + FC_M + " " + k * k + ".";
     } else {
       const g = fc_ri(2, 4); let p = fc_nzr(-5, 5), q = fc_half() ? p : fc_nzr(-5, 5);
