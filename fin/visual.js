@@ -175,15 +175,23 @@
     if (cut >= 0 && line.slice(cut + 1).trim() === "0") { const pre = line.slice(0, cut); return slipPart(line, pre).map(x => x + line.slice(cut)).filter(x => x !== line); }
     if (cut < 0) return slipPart(line, line);
     const head = line.slice(0, cut + 1); return slipPart(line, line.slice(cut + 1)).map(x => head + x).filter(x => x !== line); }
+  // Dec 14 (student: "the answers aren't steps"): the choices are the step itself, in words (the walkthrough
+  // captions). Wrong choices are this problem's other steps (already done, or done too early).
+  const NEXT_STEP_SKIP = /^(start|start here|look at every term)$/i;
+  // Wrong choices: steps already done, or steps two or more ahead (the very next one after the answer is left out,
+  // since doing two steps in the other order is often fine). Picture steps are never used. If that leaves fewer
+  // than 3, moves that are wrong for every Finals skill fill in.
+  const NEXT_STEP_FILL = ["Square both sides", "Multiply both sides by x", "Take the cube root of both sides", "Add x to both sides"];
   function nextStep(p){ if (Math.random() >= NEXT_STEP_SHARE || !Array.isArray(p.walk) || p.words || p.type) return;
-    const W = p.walk, cand = [];
-    for (let j = 1; j < W.length; j++) { const L = W[j] && W[j][0]; if (!plainStep(L) || L === p.c || mn(L) === mn(p.ex)) continue;
-      if (!W.slice(0, j).some(s => plainStep(s[0]))) continue; cand.push(j); }
-    if (!cand.length) return; const j = cand[Math.floor(Math.random() * cand.length)], line = W[j][0];
-    const wrong = shuffle(slips(line).slice(0, 3)); if (wrong.length < 3) return;
-    const before = W.slice(0, j).filter(s => plainStep(s[0])).map(s => s[0]).slice(-NEXT_STEP_MAX_SHOWN);
+    const W = p.walk.filter(s => typeof s[0] === "string" && !/[<>]/.test(s[0]) && s[0].length <= 60), cap = j => String(W[j] && W[j][1] || "").trim(), cand = [];
+    for (let j = 1; j < W.length; j++) { const c = cap(j); if (!c || NEXT_STEP_SKIP.test(c) || mn(W[j][0]) === mn(W[j - 1][0])) continue;
+      const pool = [...new Set(W.map((_, i) => i).filter(i => i < j || i >= j + 2).map(cap).filter(x => x && x !== c && !NEXT_STEP_SKIP.test(x)))];
+      NEXT_STEP_FILL.forEach(f => { if (pool.length < 3 && f !== c) pool.push(f); }); cand.push([j, pool]); }
+    if (!cand.length) return; const [j, pool] = cand[Math.floor(Math.random() * cand.length)], right = cap(j);
+    const before = W.slice(0, j).map(s => s[0]).slice(-NEXT_STEP_MAX_SHOWN);
     const stem = p.q.replace(/<div class="fml">[\s\S]*$/, ""), fml = (p.q.match(/<div class="fml">[\s\S]*$/) || [""])[0];
-    return { ...p, q: `<span class="nxq">Next step</span> ${stem}<div class="nxh">${W[j][1]}</div>` + fml, ex: before.join("<br>"), c: line, w: wrong,
-      trap: null, why: `The next line is ${line}: ${W[j][1].toLowerCase()}.`, walk: W.slice(0, j + 1), _next: j }; }
+    return { ...p, q: `<span class="nxq">Next step</span> ${stem}<div class="nxh">Work so far is below. What do you do next?</div>` + fml,
+      ex: before.join("<br>"), c: right, w: shuffle(pool).slice(0, 3), words: 1, trap: null,
+      why: `Next: ${right.charAt(0).toLowerCase() + right.slice(1)}.`, walk: p.walk, _next: j }; }
   NEXT_STEP_SKILLS.forEach(k => wrap(k, nextStep));
 })();
