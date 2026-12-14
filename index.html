@@ -4206,9 +4206,15 @@ function resolve(ok){
     hudCombo();popup(note,"var(--bad)",POP_MISS_MS);beep(140,.28,"square",.08);buzz([60,40,60]);flash("fbad");
     st.paused=true;showWalk();
     $("why").classList.remove("hidden");$("go").classList.remove("hidden");
+    walkFx();
     setTimeout(()=>$("go").scrollIntoView({behavior:"smooth",block:"nearest"}),60);
   }
 }
+// Dec 14 (student loved the smooth factoring animation): a wrong answer opens a full-screen animated walkthrough
+// (walkfx.js) that plays to the end before "Got it" appears; the text steps stay on the page and in its side drawer.
+const WALK_FX=true;
+function walkFx(){const p=st.cur;if(!WALK_FX||!window.RRWalkFx||!p||p.type||!(st.wkAll||[]).length)return;
+  RRWalkFx.play({p,pk:st.pk||{},steps:st.wkAll,here:st.wkHere,sound:()=>sound,ac:()=>ac,onDone:()=>$("go").click()})}
 $("go").onclick=()=>{st.paused=false;st.wkAll=null;if(st.time<=0)return finish();window.scrollTo({top:0,behavior:"smooth"});next()};
 
 function startLightning(){$("idk").classList.add("hidden");
@@ -4492,5 +4498,6 @@ const TICK_MS=420,TICK_ARM_MS=1500;
   watch("hCoins",true);watch("gCoins",true);watch("sc",true);watch("cb",false)})();
 </script>
 <script src="fin/visual.js"></script>
+<script src="walkfx.js"></script>
 </body>
 </html>

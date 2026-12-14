@@ -1,0 +1,186 @@
+// Dec 14 (student: "include that for the answers when I get something wrong ... it covers my whole screen until I'm
+// finished watching"): a full-screen animated walkthrough. Each walkthrough line is split into tokens; tokens that
+// stay the same slide to their new place, changed ones morph or fade in (new ones arrive in the accent color), graphs
+// draw themselves. Your wrong pick shows first in red and is struck out; the step where you slipped pauses longer.
+// A side drawer lists the steps as text; tapping one replays that step. Soft sounds follow the app's Sound setting.
+// Window.RRWalkFx.play({p, pk, steps, here, sound(), ac(), onDone}).
+(function(){
+  const WFX_STEP_MS = 2300;        // time per step (move + read)
+  const WFX_SLIP_EXTRA_MS = 1400;  // extra pause on the step where you slipped
+  const WFX_MOVE_MS = 900;         // slide / morph time
+  const WFX_FONT_MAX = 30, WFX_FONT_MIN = 15;
+  const WFX_VOL = 0.06;            // sound loudness (soft)
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "−": "⁻", "n": "ⁿ" };
+  const OPS = new Set(["+", "−", "-", "=", "×", "·", "÷", "→", "±", "≥", "≤", ">", "<", "or", "and", "≠", "⇒"]);
+  let O = null, timers = [], audio = null;
+
+  const css = `#wfx{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 16px);opacity:0;transition:opacity .35s;overflow:hidden}
+  #wfx.on{opacity:1}
+  #wfx .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #wfx .lbl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--hot)}
+  #wfx .txtb{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  #wfx .mis{margin-top:14px;min-height:54px;text-align:center;font-size:15px;color:var(--mute);transition:opacity .4s,transform .6s}
+  #wfx .mis{font-size:17px}
+  #wfx .mis b{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:28px;color:var(--bad);position:relative;padding:0 4px}
+  #wfx .mis b:after{content:"";position:absolute;left:0;right:0;top:52%;height:2px;background:var(--bad);transform:scaleX(0);transform-origin:left;transition:transform .5s}
+  #wfx .mis.x b:after{transform:scaleX(1)}
+  #wfx .mis .tr{display:block;font-size:14px;margin-top:4px}
+  #wfx .stg{position:relative;flex:0 0 auto;margin-top:18px;transition:height .5s}
+  #wfx .wtk{position:absolute;left:0;top:0;white-space:pre;font-family:ui-monospace,Menlo,monospace;line-height:1.2;
+    transition:transform ${WFX_MOVE_MS}ms cubic-bezier(.65,0,.35,1),opacity .55s ease,color .9s ease,font-size ${WFX_MOVE_MS}ms ease;will-change:transform}
+  #wfx .wtk .win{display:inline-block}
+  #wfx .wtk.nw{color:var(--hot)}#wfx .wtk.ans{color:var(--good)}
+  @media (prefers-reduced-motion:no-preference){#wfx .wtk.wpop .win{animation:wfxpop .7s ease}
+    @keyframes wfxpop{0%{transform:scale(1)}45%{transform:scale(1.3)}100%{transform:scale(1)}}}
+  #wfx .cap{margin-top:14px;text-align:center;font-size:17px;min-height:26px;transition:opacity .35s}
+  #wfx .cap .slip{display:block;color:var(--hot);font-size:14px;margin-top:4px}
+  #wfx .gr{margin:14px auto 0;width:100%;max-width:420px;flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;justify-content:center;transition:opacity .5s}
+  #wfx .gr svg{width:100%;height:auto;max-height:34vh}
+  #wfx .dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
+  #wfx .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .4s}
+  #wfx .dots i.on{background:var(--hot)}
+  #wfx .end{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;pointer-events:none}
+  #wfx .end.on{opacity:1;transform:none;pointer-events:auto}
+  #wfx .rem{font-size:14px;color:var(--mute);text-align:center}
+  #wfx .go{font:inherit;font-size:17px;padding:14px;border-radius:14px;border:0;background:var(--ink);color:var(--bg)}
+  #wfx .rp{font:inherit;font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+  #wfx .side{position:absolute;top:0;right:0;bottom:0;width:min(86%,360px);background:var(--card);border-left:1px solid var(--line);
+    transform:translateX(102%);transition:transform .4s cubic-bezier(.65,0,.35,1);padding:calc(env(safe-area-inset-top) + 16px) 16px 16px;overflow:auto;z-index:2}
+  #wfx .side.on{transform:none}
+  #wfx .side h3{margin:0 0 10px;font-size:16px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+  #wfx .side .st{display:block;width:100%;text-align:left;font:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;color:var(--ink)}
+  #wfx .side .st small{display:block;color:var(--mute);margin-top:4px}
+  #wfx .side .st.here{border-color:var(--hot)}
+  #wfx .side .st .m{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+  #wfx .side .st svg{max-width:100%;height:auto}
+  #wfx .ms{position:absolute;visibility:hidden;white-space:pre;font-family:ui-monospace,Menlo,monospace}`;
+
+  function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  // HTML math → plain text (sup digits become superscript characters) + the first picture block (svg/table), if any.
+  function parse(html){ const d = el("div", null, String(html == null ? "" : html)); let block = null;
+    d.querySelectorAll("svg,table").forEach(b => { if (!block) block = b.outerHTML; b.remove(); });
+    d.querySelectorAll("sup").forEach(s => { s.textContent = [...s.textContent].map(c => SUP[c] || c).join(""); });
+    d.querySelectorAll("br").forEach(b => b.replaceWith(" "));
+    return { text: d.textContent.replace(/\s+/g, " ").trim(), block }; }
+  function tokens(text){ return (text.match(/\d+(?:\.\d+)?|[a-zA-Z]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+|\S/g) || []); }
+  // Longest common subsequence: which tokens stay (slide) between two lines.
+  function lcs(a, b){ const n = a.length, m = b.length, T = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = a[i] === b[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+    const pairs = []; let i = 0, j = 0; while (i < n && j < m) { if (a[i] === b[j]) { pairs.push([i, j]); i++; j++; } else if (T[i + 1][j] >= T[i][j + 1]) i++; else j++; }
+    return pairs; }
+
+  // ---------- sound (Web Audio, soft) ----------
+  function snd(kind){ if (!O || !O.sound()) return; const ac = O.ac(); if (!ac) return; try {
+    const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+    if (kind === "whoosh") { const len = 0.32, buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length);
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = buf; f.type = "bandpass"; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2400, t + len); g.gain.value = WFX_VOL * 1.4; s.connect(f).connect(g); s.start(t); return; }
+    const o = ac.createOscillator(); o.connect(g);
+    const tone = (f, f2, d, type, v) => { o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.start(t); o.stop(t + d + 0.02); };
+    if (kind === "pop") tone(520, 880, 0.12, "sine", WFX_VOL);
+    else if (kind === "miss") tone(260, 170, 0.35, "triangle", WFX_VOL * 1.2);
+    else if (kind === "slip") tone(330, 300, 0.4, "triangle", WFX_VOL);
+    else if (kind === "chime") { tone(660, 0, 0.5, "sine", WFX_VOL); const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = "sine";
+      o2.frequency.value = 990; g2.gain.setValueAtTime(0.0008, t); g2.gain.linearRampToValueAtTime(WFX_VOL, t + 0.14); g2.gain.exponentialRampToValueAtTime(0.0008, t + 0.8);
+      o2.connect(g2).connect(ac.destination); o2.start(t + 0.12); o2.stop(t + 0.85); }
+  } catch (e) {} }
+
+  // ---------- the token stage ----------
+  let toks = [], stage, meas, seq = 0;
+  function layout(list){ const W = stage.clientWidth || 340; let fs = WFX_FONT_MAX, lines;
+    const pad = i => isOp(list, i) ? 0.55 : list[i] === "," ? 0.3 : 0;
+    const wOf = (i, f) => { meas.style.fontSize = f + "px"; meas.textContent = list[i]; return meas.offsetWidth + pad(i) * f; };
+    for (;;) { lines = [[]]; let x = 0; list.forEach((t, i) => { const w = wOf(i, fs); if (x + w > W && lines[lines.length - 1].length) { lines.push([]); x = 0; } lines[lines.length - 1].push([i, w]); x += w; });
+      if (lines.length === 1 || fs <= WFX_FONT_MIN) break; fs = Math.max(WFX_FONT_MIN, fs - 2); if (lines.length <= 2 && fs <= 22) break; }
+    const P = [], lh = fs * 1.5;
+    lines.forEach((L, r) => { const tot = L.reduce((a, [, w]) => a + w, 0); let x = (W - tot) / 2;
+      L.forEach(([i, w]) => { const op = isOp(list, i); P[i] = { x: x + (op ? fs * 0.275 : 0), y: r * lh, fs }; x += w; }); });
+    return { P, h: lines.length * lh }; }
+  // a minus right after "(", "=", a comma or another operator is a negative sign: no spaces around it
+  function isOp(list, i){ const t = list[i]; if (!OPS.has(t)) return false;
+    if ((t === "−" || t === "-") && (i === 0 || OPS.has(list[i - 1]) || /^[(,\[]$/.test(list[i - 1]))) return false; return true; }
+  function setLine(text, opts = {}){ const next = tokens(text); const prev = toks.map(t => t.t); const pairs = lcs(prev, next);
+    const { P, h } = layout(next); stage.style.height = Math.max(h, 40) + "px";
+    const keep = new Map(pairs.map(([i, j]) => [j, i])), usedPrev = new Set(pairs.map(p => p[0])), nt = [];
+    // morph: unmatched old tokens between two kept anchors become the unmatched new tokens in the same gap
+    const gaps = []; let pi = 0, pj = 0; [...pairs, [prev.length, next.length]].forEach(([a, b]) => { gaps.push([pi, a, pj, b]); pi = a + 1; pj = b + 1; });
+    const morph = new Map(); gaps.forEach(([a0, a1, b0, b1]) => { for (let k = 0; k < Math.min(a1 - a0, b1 - b0); k++) morph.set(b0 + k, a0 + k); });
+    next.forEach((t, j) => { const p = P[j]; let o = null, isNew = false;
+      if (keep.has(j)) o = toks[keep.get(j)];
+      else if (morph.has(j) && !usedPrev.has(morph.get(j))) { o = toks[morph.get(j)]; usedPrev.add(morph.get(j)); isNew = true;
+        o.e.style.opacity = 0.1; const ins = o.e.firstChild; setTimeout(() => { ins.textContent = t; o.e.style.opacity = 1; }, WFX_MOVE_MS * 0.45); }
+      if (!o) { const e = el("span", "wtk nw"); e.appendChild(el("span", "win")); e.firstChild.textContent = t; e.style.opacity = 0; e.style.fontSize = p.fs + "px";
+        e.style.transform = `translate(${p.x}px,${p.y + 16}px)`; stage.appendChild(e); e.getBoundingClientRect(); o = { e }; isNew = true; }
+      o.t = t; o.e.style.fontSize = p.fs + "px"; o.e.style.transform = `translate(${p.x}px,${p.y}px)`;
+      if (!(morph.has(j) && isNew)) o.e.style.opacity = 1;
+      o.e.classList.toggle("nw", isNew && !opts.quiet); o.e.classList.toggle("ans", !!opts.ans);
+      if (isNew || opts.ans) { o.e.classList.remove("wpop"); void o.e.offsetWidth; o.e.classList.add("wpop"); }
+      nt.push(o); });
+    toks.forEach((o, i) => { if (!usedPrev.has(i)) { o.e.style.opacity = 0; o.e.style.transform += " translateY(-14px)"; setTimeout(() => o.e.remove(), 700); } });
+    const my = ++seq; setTimeout(() => { if (my === seq) nt.forEach(o => o.e.classList.remove("nw")); }, WFX_MOVE_MS + 900);
+    toks = nt; }
+  function clearLine(){ toks.forEach(o => o.e.remove()); toks = []; }
+
+  // ---------- pictures: graphs draw themselves ----------
+  let gr;
+  function showBlock(html){ if (!html) { gr.style.opacity = 0; return; } gr.style.opacity = 0;
+    setTimeout(() => { gr.innerHTML = html; gr.style.opacity = 1;
+      gr.querySelectorAll("path,polyline,line,circle,ellipse").forEach((s, i) => { try {
+        const st = getComputedStyle(s); if (!st.stroke || st.stroke === "none") return; const L = s.getTotalLength(); if (!L || L < 12) return;
+        s.style.strokeDasharray = L; s.style.strokeDashoffset = L; s.getBoundingClientRect();
+        s.style.transition = `stroke-dashoffset ${Math.min(1600, 500 + L * 2)}ms ease ${Math.min(i * 40, 400)}ms`; s.style.strokeDashoffset = 0; } catch (e) {} });
+      snd("whoosh"); }, 250); }
+
+  // ---------- the player ----------
+  function close(){ if (!O) return; timers.forEach(clearTimeout); timers = []; const root = O.root, done = O.onDone; root.classList.remove("on");
+    setTimeout(() => root.remove(), 380); O = null; toks = []; done && done(); }
+  function plan(steps){ return steps.map(s => ({ ...parse(s[0]), cap: s[1] || "" })); }
+  function runFrom(k, S, here, onEnd){ timers.forEach(clearTimeout); timers = []; let t = 0;
+    for (let i = k; i < S.length; i++) { const s = S[i], at = t;
+      timers.push(setTimeout(() => step(i, S, here), at));
+      t += WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0); }
+    timers.push(setTimeout(onEnd, t)); }
+  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1;
+    if (s.text) { setLine(s.text, { ans: last }); snd(last ? "chime" : "whoosh"); } else if (last) snd("chime");
+    if (s.block) showBlock(s.block); else if (i === 0) showBlock(null);
+    O.cap.style.opacity = 0; setTimeout(() => { if (!O) return; O.cap.innerHTML = (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
+    [...O.dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
+    O.side.querySelectorAll(".st").forEach((b, j) => b.style.opacity = j <= i ? 1 : 0.5); }
+
+  function play(cfg){ if (O) close(); if (!document.getElementById("wfxcss")) { const s = el("style"); s.id = "wfxcss"; s.textContent = css; document.head.appendChild(s); }
+    const { p, pk = {}, steps = [], here = -1 } = cfg; const S = plan(steps.length ? steps : [[p.c, "The answer"]]);
+    // the last line should be the answer itself
+    if (S.length && parse(p.c).text && S[S.length - 1].text !== parse(p.c).text && !S[S.length - 1].text.endsWith(parse(p.c).text)) S.push({ text: parse(p.c).text, block: null, cap: "The answer" });
+    const root = el("div"); root.id = "wfx";
+    const mine = pk.idk ? `Let's see how to get it` : `You picked <b>${parse(pk.text).text || "?"}</b>`;
+    const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
+    root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
+      <div class="mis">${mine}${trap}</div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
+      <div class="dots">${S.map(() => "<i></i>").join("")}</div>
+      <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
+      <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
+    document.body.appendChild(root); root.getBoundingClientRect(); root.classList.add("on");
+    O = { root, onDone: cfg.onDone, sound: cfg.sound || (() => true), ac: cfg.ac || (() => null), cap: root.querySelector(".cap"), dots: root.querySelector(".dots"), side: root.querySelector(".side") };
+    stage = root.querySelector(".stg"); meas = root.querySelector(".ms"); gr = root.querySelector(".gr"); toks = [];
+    const side = O.side, end = root.querySelector(".end"), mis = root.querySelector(".mis");
+    root.querySelector(".top .txtb").onclick = () => side.classList.add("on"); side.querySelector(".cl").onclick = () => side.classList.remove("on");
+    const finish = () => { end.classList.add("on"); };
+    side.querySelectorAll(".st").forEach((b, i) => b.onclick = () => { side.classList.remove("on"); end.classList.remove("on");
+      // replay just this step: show the line before it, then animate into it
+      const prevText = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : parse(p.ex || "").text;
+      clearLine(); if (prevText) setLine(prevText, { quiet: true }); timers.forEach(clearTimeout);
+      timers = [setTimeout(() => step(i, S, here), 700), setTimeout(finish, 700 + WFX_STEP_MS)]; });
+    root.querySelector(".go").onclick = close;
+    root.querySelector(".rp").onclick = () => { end.classList.remove("on"); clearLine(); start(); };
+    function start(){ const q0 = parse(p.ex || "").text; if (q0) setLine(q0, { quiet: true }); showBlock(parse(p.ex || "").block);
+      O.cap.textContent = "The problem"; timers.forEach(clearTimeout); timers = [setTimeout(() => runFrom(0, S, here, finish), 1300)]; }
+    // your pick first: red, then struck out, then it lifts away
+    snd(pk.idk ? "pop" : "miss");
+    if (!pk.idk) { timers.push(setTimeout(() => mis.classList.add("x"), 700)); }
+    timers.push(setTimeout(() => { if (O) start(); }, pk.idk ? 300 : 900)); }
+
+  window.RRWalkFx = { play, close, _parse: parse, _tokens: tokens, _setLine: (t) => { setLine(t); return { h: stage.offsetHeight, fs: toks.length ? parseFloat(toks[0].e.style.fontSize) : 0, n: toks.length }; }, WFX_STEP_MS };
+})();
