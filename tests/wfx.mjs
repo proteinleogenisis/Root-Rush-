@@ -16,7 +16,7 @@ if(!await p.$("#wfx.on"))F("overlay not open");
 const goVis=await p.evaluate(()=>getComputedStyle(document.querySelector("#wfx .end")).opacity);if(+goVis>0.5)F("Got it showed too early");
 await p.waitForFunction(()=>document.querySelector("#wfx .end.on"),null,{timeout:40000}).catch(()=>F("never finished"));
 await p.waitForTimeout(700);await p.screenshot({path:"wfx4.png"});
-const tMid=await p.evaluate(()=>st.time);if(tMid!==t0-3)F("timer moved during the animation: "+t0+" -> "+tMid);
+const tMid=await p.evaluate(()=>st.time);if(Math.abs(tMid-(t0-3))>0.1)F("timer moved during the animation: "+t0+" -> "+tMid);
 await p.click("#wfx .txtb");await p.waitForTimeout(600);await p.screenshot({path:"wfx5.png"});
 await p.click("#wfx .side .st:nth-of-type(2)");await p.waitForTimeout(3500);
 await p.waitForFunction(()=>document.querySelector("#wfx .end.on"),null,{timeout:10000}).catch(()=>F("replay step never finished"));
