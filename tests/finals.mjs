@@ -15,7 +15,7 @@ console.log(JSON.stringify(h));
 ok(h.units===15,"all four unit files loaded (15 new skills, got "+h.units+")");
 ok(h.day==="F1"&&/Section 1 of 6/.test(h.eye),"opens on Finals section 1 ("+h.eye+")");
 ok(h.btns.length===6&&!h.btns.some(t=>/Day/.test(t)),"top row = 6 Finals sections, no old days ("+h.btns.join(" | ")+")");
-ok(h.all.length===19&&new Set(h.all).size===19,"19 skills across the sections");
+ok(h.all.length===17&&new Set(h.all).size===17&&!h.all.includes("fcube")&&!h.all.includes("fdiv"),"17 skills across the sections, cubes and dividing removed");
 ok(h.cur==="fpar"&&/Now: Parent functions/.test(h.mTxt),"section 1 starts with the easiest skill: parent functions");
 ok(h.les,"every section's lessons map to its skills");
 const gr=await p.evaluate(()=>{let a=0,z=0;for(let i=0;i<200;i++){sk.fpar={r:1,t:1,xp:50,rec:[1]};if(/<svg/.test(GEN.fpar().ex))a++;sk.fzero={r:1,t:1,xp:90,rec:[1]};const q=GEN.fzero();if(/Crosses|Touches/.test(q.ex))z=-999;if(/<svg/.test(q.ex))z++}delete sk.fpar;delete sk.fzero;return{a,z}});

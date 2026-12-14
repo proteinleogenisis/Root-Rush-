@@ -3687,6 +3687,9 @@ const FIN_REUSE={
   rule:`Swap x and y, then solve for y. Two functions are inverses when f(g(x)) = x and g(f(x)) = x.`,ex:`f(x) = ¼x − 5<br>x = ¼y − 5 → y = 4x + 20`}};
 // Dec 11 later (student): the top shows only Finals sections, not Day 1-5. Each section is its own "day" (F1..F6), all open,
 // skills inside a section open one at a time. The old days stay in the data (progress kept) but are hidden from Home.
+// Dec 14 (student: "completely remove cubes and grouping and dividing polynomials"): these skills stay in the
+// section lists only so old finished-lesson positions can be translated (FIN_OLD_LS, finRm1); nothing of them is played.
+const FIN_REMOVED=["fcube","fdiv"];
 const FIN_SECTIONS=[["F1","Graphs","Functions and graphs","#1-8, 47-48",["fpar","fvert","ftrans"]],["F2","Complex","Complex numbers","#17-25",["fcpx","fcmul"]],
   ["F3","Polynomials","Polynomials","#31-40",["fpev","fend","fpops","fdiv"]],["F4","Factoring","Factoring","#9-12, 41-46",["ffac","fcube","fzero"]],
   ["F5","Quadratics","Solving quadratics","#13-16, 26-30",["fqsol","fdisc","fqf"]],["F6","Radicals","Radicals and inverses","#49-70",["froot","fprop","frad","finv"]]];
@@ -3698,11 +3701,14 @@ FIN_ORDER.forEach(k=>{const R=FIN_REUSE[k],S=FIN_UNITS[k];if(!R&&!S)return;
   const lessons=R?R.lessons.filter(([L,i])=>L[i]).map(([L,i])=>({...L[i],hw:"Final "+R.hw+" · "+String(L[i].hw||"").replace(/^[\d.]+\s*·\s*/,"")})):S.lessons.map(L=>({...L,hw:L.hw||"Final "+S.hw}));
   lessons.forEach((L,n)=>{if(!L.added)FIN_OLD_LESSON.push([k,n])});   // lessons added later (added:1) were not in the old list
   const sec=FIN_SECTIONS.find(x=>x[4].includes(k))[0];
+  FIN_LESSONS[k]=lessons;if(FIN_REMOVED.includes(k))return;
   if(R){TAGS[k]=R.tag;GEN[k]=()=>GEN[pick(R.tiers[finTier(k)])]();SKILLS.push({k,L:sec,n:R.tag,rule:R.rule,ex:R.ex});
     const src=new Set(R.tiers.flat()),[L,T]=FIN_LT_SRC[k];L.forEach((f,i)=>{if([].concat(T[i]).some(x=>src.has(x))){LTF.push(f);LTF_SK.push([k])}})}
   else{TAGS[k]=S.tag;GEN[k]=()=>S.gen(finTier(k));SKILLS.push({k,L:sec,n:S.tag,rule:S.rule,ex:S.ex});S.lt.forEach(f=>{LTF.push(f);LTF_SK.push([k])})}
-  FIN_LESSONS[k]=lessons});
-FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{const ks=keys.filter(k=>FIN_LESSONS[k]);LESSONS[id]=ks;
+  });
+const FIN_OLD_LS={};
+FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{FIN_OLD_LS[id]=keys.filter(k=>FIN_LESSONS[k]).flatMap(k=>FIN_LESSONS[k].map((_,i)=>[k,i]));
+  const ks=keys.filter(k=>FIN_LESSONS[k]&&!FIN_REMOVED.includes(k));LESSONS[id]=ks;
   LEARNS[id]=ks.flatMap(k=>FIN_LESSONS[k]);LESSON_SKILL[id]=ks.flatMap(k=>FIN_LESSONS[k].map(()=>[k]));
   DAYS[id]={n:n+1,short,t:title,mix:"Rush uses only "+title.toLowerCase()+" questions",
     rules:`<div class="mono" style="text-align:center;line-height:1.6">Review sheet ${hw}<br>${ks.length} skills, easy first</div>`};
@@ -3750,13 +3756,19 @@ function learned53v2(L){if(!L||L["5.3v2"])return L;if(Array.isArray(L["5.3"]))L[
 learned53v2(learnedBy);LS.set("learnedBy",learnedBy);
 // Lessons finished in the first one-list Finals version ("F") move to their section.
 function finLearnMove(L){if(!L||!Array.isArray(L.F))return L;L.F.forEach(i=>{const m=FIN_OLD_LESSON[i];if(!m)return;const sec=FIN_SECTIONS.find(x=>x[4].includes(m[0]))[0];
-  const j=LESSON_SKILL[sec].findIndex(a=>a[0]===m[0])+m[1];L[sec]=[...new Set([...(L[sec]||[]),j])]});delete L.F;return L}
+  const j=FIN_OLD_LS[sec].findIndex(a=>a[0]===m[0]&&a[1]===m[1]);if(j<0)return;L[sec]=[...new Set([...(L[sec]||[]),j])]});delete L.F;return L}
 finLearnMove(learnedBy);LS.set("learnedBy",learnedBy);
 // Dec 13: a new first lesson for dividing polynomials (drop, times, add) went in front of the two old ones, so lessons
 // already finished at those spots move up by one (once per save, marker "F3div2").
-function learnedDiv2(L){if(!L||L.F3div2)return L;const s=LESSON_SKILL.F3.findIndex(a=>a[0]==="fdiv");
+function learnedDiv2(L){if(!L||L.F3div2)return L;const s=FIN_OLD_LS.F3.findIndex(a=>a[0]==="fdiv");
   if(Array.isArray(L.F3)&&s>=0)L.F3=L.F3.map(i=>i===s?s+1:i===s+1?s+2:i);L.F3div2=[1];return L}
 learnedDiv2(learnedBy);LS.set("learnedBy",learnedBy);
+// Dec 14: cubes/grouping and dividing were removed, so finished-lesson positions move from the old layout (FIN_OLD_LS)
+// to the new one; lessons of removed skills are dropped (once per save, marker "finRm1").
+function finRm1(L){if(!L||L.finRm1)return L;FIN_IDS.forEach(id=>{if(!Array.isArray(L[id]))return;
+  L[id]=[...new Set(L[id].map(i=>{const m=FIN_OLD_LS[id][i];if(!m||FIN_REMOVED.includes(m[0]))return -1;
+    const s=LESSON_SKILL[id].findIndex(a=>a[0]===m[0]);return s<0?-1:s+m[1]}).filter(i=>i>=0))]});L.finRm1=[1];return L}
+finRm1(learnedBy);LS.set("learnedBy",learnedBy);
 function LRN(){return LEARNS[selDay]}function LD(){return learnedBy[selDay]||(learnedBy[selDay]=[])}
 let li=0,lStep=0,lState=null;
 function openLearn(i){li=i==null?Math.max(0,LRN().findIndex((_,j)=>!LD().includes(j))):i;if(li<0)li=0;lStep=0;lState=null;renderLearn();show("learn");window.scrollTo(0,0)}
@@ -3826,6 +3838,7 @@ function mergeSave(c){
   if(!old)for(const d in (c.passed||{}))if(c.passed[d])passed[d]=true;
   if(!old)learned53v2(c.learnedBy);
   if(!old)learnedDiv2(c.learnedBy);
+  if(!old)finRm1(c.learnedBy);
   if(!old)for(const d in (c.learnedBy||{}))learnedBy[d]=[...new Set([...(learnedBy[d]||[]),...(c.learnedBy[d]||[])])];
   finLearnMove(learnedBy);
   if(c.econ&&typeof c.econ==="object")econMerge(c.econ);
