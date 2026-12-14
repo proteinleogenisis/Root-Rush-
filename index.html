@@ -3888,10 +3888,10 @@ async function acSubmit(e){e&&e.preventDefault();if(acBusy)return;
   const user=$("acUser").value.trim(),pass=$("acPass").value;if(!user||!pass){$("acErr").textContent="Type a username and a password";return}
   acBusy=true;$("acGo").disabled=true;$("acErr").textContent="";
   try{const r=await acApi(acMode==="new"?{action:"signup",user,pass,save:packSave()}:{action:"login",user,pass});
-    if(!r.ok){$("acErr").textContent=r.error||"Couldn't reach the server. Try again";return}
+    if(!r.ok){$("acErr").textContent=r.error||("The account server had a problem (code "+r.status+"). Try again in a minute");return}
     acct={user:r.user,token:r.token};LS.set("acct",acct);$("acPass").value="";prstCheck();grantCheck();
     if(acMode==="in"&&r.save)mergeSave(r.save);cloud=acAdapter();await pushCloud();acOpen(false);home();popup(acMode==="new"?"Account made":"Signed in","var(--good)")}
-  catch(err){$("acErr").textContent="Couldn't reach the server. Check your internet and try again"}
+  catch(err){$("acErr").textContent="No connection to the account server. On school Wi-Fi? Try cellular data"}
   finally{acBusy=false;$("acGo").disabled=false}}
 (function(){$("acctBtn").onclick=()=>acOpen(true);$("acClose").onclick=()=>acOpen(false);$("acForm").onsubmit=acSubmit;
   $("acShow").onclick=()=>{const i=$("acPass"),show=i.type==="password";i.type=show?"text":"password";$("acShow").textContent=show?"Hide":"Show";$("acShow").setAttribute("aria-label",show?"Hide password":"Show password");i.focus()};
