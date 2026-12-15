@@ -153,7 +153,7 @@
       const A = p * r, B = p * s, C = q * r, D = q * s;
       const o4 = [itm(A, 0), itm(B, 1), itm(C, 1), itm(D, 2)];
       walk = [[ex, "Start"]];
-      if (_n === 25) walk.push([cpar(p, q) + cpar(p, q), "A square means the bracket twice", { t: "plug", parts: [{ s: cpar(p, q) + "²", to: cpar(p, q) + cpar(p, q) }] }]);
+      if (_n === 25) walk.push([cpar(p, q) + cpar(p, q), "A square means the bracket twice", { t: "plug", parts: [{ s: cpar(p, q) + "²", to: cpar(p, q) + cpar(p, q) }], key: [] }]);
       walk.push([seq(o4), "Multiply each part by each part", { t: "arrows", a: [N(p), imT(q)], b: [N(r), imT(s)], out: o4 }]);
       walk.push([seq([N(A), imT(B), imT(C), N(-D)]), "i² is −1, so " + itm(D, 2) + " becomes " + N(-D), { t: "calc", rows: [["i²", "−1"], [itm(D, 2), N(-D)]] }]);
       const realT = [N(A), N(-D)], imagT = [imT(B), imT(C)];

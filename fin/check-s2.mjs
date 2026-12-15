@@ -127,7 +127,7 @@ function viz(sk, step, k, Q, ctx) {
     } else if (t === "plug") {
       const joined = v.parts.map(p => p.to || p.s).join("").replace(/\s/g, "");
       if (joined !== line.replace(/\s/g, "")) bad(sk, "plug join != line: " + joined + " vs " + line);
-      v.parts.forEach(p => { if (p.to && !v.key) { const b = p.s.slice(0, -1); if (!p.s.endsWith("²") || p.to !== b + b) bad(sk, "square not written twice " + p.s); } else if (p.to) { const kv = v.key.find(e => e[0] === p.s); if (!kv || p.to.replace(/[()]/g, "") !== kv[1]) bad(sk, "plug key mismatch " + p.s + "->" + p.to); } });
+      v.parts.forEach(p => { if (p.to && !v.key.length) { const b = p.s.slice(0, -1); if (!p.s.endsWith("²") || p.to !== b + b) bad(sk, "square not written twice " + p.s); } else if (p.to) { const kv = v.key.find(e => e[0] === p.s); if (!kv || p.to.replace(/[()]/g, "") !== kv[1]) bad(sk, "plug key mismatch " + p.s + "->" + p.to); } });
       if (ctx.plugVals) { const rhs = line.replace(/^x\s*=/, ""); const got = ctx.isEq ? pmOf(rhs).map(s => ev(s)) : [ev(line)]; if (!ctx.plugVals(got)) bad(sk, "plug value wrong: " + line); }
       if (ctx.keyExpect) { const e = ctx.keyExpect; v.key.forEach(([l, val]) => { if (e[l] !== undefined && Number(val.replace("−", "-")) !== e[l]) bad(sk, "plug key value " + l + "=" + val + " vs " + e[l]); }); }
     } else if (t === "disc") {

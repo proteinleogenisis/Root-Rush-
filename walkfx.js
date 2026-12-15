@@ -12,6 +12,9 @@
   const WFX_OUT_FRAC = 0.25;       // a changing piece: old one fades in the first 25% of the move (so it never sits on top of other text)
   const WFX_LEFT_FRAC = 0.3;       // a leftover piece fades over the first 30% while it heads into its target
   const WFX_IN_AT = 0.6;           // new pieces fade in over the last 40%, once they are nearly in place
+  const WFX_VIZ_READ_MS = 1800;    // a step with a picture lasts the picture's animation plus this reading pause
+  const WFX_VZ_FONT_MAX = 26;      // the line under the caption is a little smaller when a picture shares the screen
+  const WFX_VIZ_SWAP_MS = 320;     // the old picture fades out under the new one over this long
   const WFX_TRAIL = 3;             // how many past steps the side card lists
   const WFX_SWIPE_PX = 45;        // how far a swipe must go to skip
   const WFX_VOL = 0.06;            // sound loudness (soft)
@@ -95,7 +98,18 @@
   #wfx .side .st.here{border-color:var(--hot)}
   #wfx .side .st .m{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
   #wfx .side .st svg{max-width:100%;height:auto}
-  #wfx .ms{position:absolute;visibility:hidden;white-space:pre;font-family:ui-monospace,Menlo,monospace}`;
+  #wfx .ms{position:absolute;visibility:hidden;white-space:pre;font-family:ui-monospace,Menlo,monospace}
+  #wfx .gr .vzc{position:absolute;inset:0}
+  #wfx.vzw .gr{position:relative;margin-top:6px;min-height:0;align-items:stretch}
+  #wfx.vzw .og .tr2,#wfx.vzw .bef,#wfx.vzw .aft,#wfx.vzw .hint,#wfx.vzw .og .h{display:none}
+  #wfx.vzw .og{margin-top:6px;padding:6px 12px}
+  #wfx.vzw .og .qq{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #wfx.vzw .og .q{font-size:17px;margin-top:0}
+  #wfx.vzw .mis{margin-top:4px;font-size:13px}#wfx.vzw .mis b.pk{font-size:16px}#wfx.vzw .mis .tr{font-size:13px;margin-top:2px}
+  #wfx.vzw .cap{margin-top:8px;font-size:21px;line-height:1.2;min-height:0}
+  #wfx.vzw .cap .sn{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  #wfx.vzw .stg{margin-top:8px}
+  #wfx.vzw .dots{margin:6px 0}`;
 
   function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   // HTML math → plain text (sup digits become superscript characters) + the first picture block (svg/table), if any.
@@ -137,7 +151,7 @@
   // spot while the new one fades in from the old spot.
   let toks = [], stage, meas, seq = 0; const wCache = new Map();
   function wBase(t){ if (!wCache.has(t)) { meas.style.fontSize = WFX_FONT_MAX + "px"; meas.textContent = t; wCache.set(t, meas.offsetWidth); } return wCache.get(t); }
-  function layout(list){ const W = stage.clientWidth || 340, L = list.map(o => o.t); let fs = WFX_FONT_MAX, lines;
+  function layout(list){ const W = stage.clientWidth || 340, L = list.map(o => o.t); let fs = O && O.vz ? WFX_VZ_FONT_MAX : WFX_FONT_MAX, lines;
     const pad = i => isOp(L, i) ? 0.55 : 0, gap = i => (list[i].sp && i > 0 && !isOp(L, i) && !isOp(L, i - 1)) ? 0.32 : 0;
     const wOf = (i, f) => wBase(L[i]) * f / WFX_FONT_MAX + (pad(i) + gap(i)) * f;
     for (;;) { lines = [[]]; let x = 0; L.forEach((t, i) => { const w = wOf(i, fs); if (x + w > W && lines[lines.length - 1].length) { lines.push([]); x = 0; } lines[lines.length - 1].push([i, w]); x += w; });
@@ -199,8 +213,9 @@
         // still too tall: drop the footnote, then the rows that only say "stays" / wrong pairs
         for (const sel of [".hf", ".hr.no"]) if (tall()) hw.querySelectorAll(sel).forEach(x => x.style.display = "none"); }
   }
-  function showBlock(html){ if (!html) { gr.style.opacity = 0; return; } gr.style.opacity = 0;
-    setTimeout(() => { gr.innerHTML = html; gr.style.opacity = 1;
+  let gseq = 0;
+  function showBlock(html){ const mine = ++gseq; if (!html) { gr.style.opacity = 0; return; } gr.style.opacity = 0;
+    setTimeout(() => { if (mine !== gseq || !O) return; gr.innerHTML = html; gr.style.opacity = 1;
       // a How panel that is taller than the space left shrinks its text until it fits (never below WFX_HOW_MIN_FONT)
       fitHow(); setTimeout(fitHow, 700); setTimeout(fitHow, 1300);   // again once the line above has finished growing
       gr.querySelectorAll("path,polyline,line,circle,ellipse").forEach((s, i) => { try {
@@ -210,7 +225,7 @@
       snd("whoosh"); }, 250); }
 
   // ---------- the player ----------
-  function close(){ if (!O) return; timers.forEach(clearTimeout); timers = []; const root = O.root, done = O.onDone; root.classList.remove("on");
+  function close(){ if (!O) return; if (O.vzc && window.RRViz) RRViz.clear(O.vzc); timers.forEach(clearTimeout); timers = []; const root = O.root, done = O.onDone; root.classList.remove("on");
     setTimeout(() => root.remove(), 380); O = null; toks = []; done && done(); }
   // ---- "How" panels (Dec 14, student: "explain the second step, like pull out the GCF or factor the trinomial") ----
   // Worked out from the walk lines themselves: a GCF pull-out shows each term divided by the GCF, a trinomial
@@ -252,8 +267,8 @@
     let rows = out.slice(0, WFX_HOW_MAX_ROWS); if (k >= WFX_HOW_MAX_ROWS) rows = out.slice(k - WFX_HOW_MAX_ROWS + 1, k + 1); return rows; }
   const H = (title, rows, foot) => `<div class="how"><div class="hh">${title}</div>${rows.map((r, i) => `<div class="hr${r.ok ? " ok" : ""}${r.no ? " no" : ""}" style="animation-delay:${i * WFX_HOW_ROW_MS}ms">${r.h}</div>`).join("")}${foot ? `<div class="hf" style="animation-delay:${rows.length * WFX_HOW_ROW_MS}ms">${foot}</div>` : ""}</div>`;
   const o = s => `<b class="o">${s}</b>`, gd = s => `<b class="g">${s}</b>`;
-  function addHow(S, q0){ const texts = S.map(s => s.text || ""); const prevText = j => { for (let k = j - 1; k >= 0; k--) if (texts[k]) return texts[k]; return q0 || ""; };
-    const put = (i, h) => { if (i >= 0 && S[i] && !S[i].block && !S[i].how) S[i].how = h; };
+  function addHow(S, q0, p){ if (p && p._n) return; const texts = S.map(s => s.text || ""); const prevText = j => { for (let k = j - 1; k >= 0; k--) if (texts[k]) return texts[k]; return q0 || ""; };
+    const put = (i, h) => { if (i >= 0 && S[i] && !S[i].block && !S[i].viz && !S[i].how) S[i].how = h; };
     moreHow(S, q0, texts, prevText, put);
     for (let j = 0; j < S.length; j++) { const L = texts[j]; if (!L) continue; const P = prevText(j);
       // 1) pull out the GCF: P = G·(inner)
@@ -372,24 +387,33 @@
       // divide both sides
       if ((m = P.match(/^(\d+)(.+) = (\d+)$/)) && L === `${m[2]} = ${m[3] / m[1]}`) { put(j, H(`Divide both sides by ${o(m[1])}`, [{ h: `${m[1]}${m[2]} ÷ ${m[1]} = ${m[2]}` }, { h: `${m[3]} ÷ ${m[1]} = ${gd(m[3] / m[1])}` }], `Do the same to both sides`)); continue; }
     } }
-  function plan(steps){ return steps.map(s => ({ ...parse(s[0]), cap: s[1] || "" })); }
+  function plan(steps){ return steps.map(s => ({ ...parse(s[0]), cap: s[1] || "", viz: s[2] || null })); }
+  // the picture of a step (viz.js): the new one is drawn over the old one, which fades out under it; never an empty moment
+  function showViz(viz){ const mine = ++gseq; gr.style.opacity = 1; const olds = [...gr.querySelectorAll(".vzc")];
+    olds.slice(0, -1).forEach(o => { RRViz.clear(o); o.remove(); }); [...gr.children].forEach(c => { if (!c.classList.contains("vzc")) c.remove(); });
+    const old = olds[olds.length - 1], c = el("div", "vzc"); gr.appendChild(c); const r = RRViz.render(c, viz, { prev: O.lastViz });
+    if (!r) { c.remove(); return; }
+    O.vzc = c; O.lastViz = viz; if (O.paused) RRViz.settle(c);
+    if (old) { const a = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: WFX_VIZ_SWAP_MS, fill: "forwards" }); a.onfinish = () => { RRViz.clear(old); old.remove(); }; }
+    snd("whoosh"); }
   function runFrom(k, S, here, onEnd){ timers.forEach(clearTimeout); timers = []; let t = 0;
     for (let i = k; i < S.length; i++) { const s = S[i], at = t;
       timers.push(setTimeout(() => step(i, S, here), at));
-      t += durOf(s, i, here); }
+      t += durOf2(s, i, here); }
     timers.push(setTimeout(onEnd, t)); }
   // Before row: the line this step starts from, with the pieces that change marked, so before and after sit together
-  function showBefore(i, S){ const prev = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : O.q0, cur = S[i].text;
+  function showBefore(i, S){ if (S[i].viz) { O.bef.classList.remove("on"); O.aft.classList.remove("on"); return; } const prev = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : O.q0, cur = S[i].text;
     const words = t => /[A-Za-z]{3,}/.test(t);   // a sentence step ("Look for a squared factor") has no before/after to compare
     const on = !!(prev && cur && prev !== cur && !words(prev) && !words(cur)); O.bef.classList.toggle("on", on); O.aft.classList.toggle("on", on); if (!on) { O.bef.querySelector(".bm").innerHTML = ""; return; }
     const a = tokens(prev), b = tokens(cur).map(o => o.t), keep = new Set(lcs(a.map(o => o.t), b).map(([x]) => x));
     O.bef.querySelector(".bm").innerHTML = a.map((o, k) => (o.sp && k ? " " : "") + (keep.has(k) ? o.t : `<span class="chg">${o.t}</span>`)).join(""); }
   const durOf = (s, i, here) => WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0) + (s.how ? WFX_HOW_EXTRA_MS : 0);
-  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1; O.cur = i; O.t0 = Date.now(); O.dur = durOf(s, i, here);
+  const durOf2 = (s, i, here) => s.viz && s.vms ? Math.max(durOf(s, i, here), s.vms + WFX_VIZ_READ_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0)) : durOf(s, i, here);
+  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1; O.cur = i; O.t0 = Date.now(); O.dur = durOf2(s, i, here);
     if (s.text) { setLine(s.text, { ans: last }); snd(last ? "chime" : "whoosh"); } else if (last) snd("chime");
-    if (s.block) showBlock(s.block); else if (s.how) showBlock(s.how); else if (i === 0 || (i > 0 && S[i - 1].how)) showBlock(null);
+    if (s.viz) showViz(s.viz); else if (s.block) showBlock(s.block); else if (s.how) showBlock(s.how); else if (i === 0 || (i > 0 && S[i - 1].how)) showBlock(null);
     const capSeq = O.capSeq = (O.capSeq || 0) + 1; showBefore(i, S);
-    O.cap.style.opacity = 0; setTimeout(() => { if (!O || O.capSeq !== capSeq) return; O.cap.innerHTML = (i > 0 || O.bef.classList.contains("on") ? "↓ " : "") + (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
+    O.cap.style.opacity = 0; setTimeout(() => { if (!O || O.capSeq !== capSeq) return; O.cap.innerHTML = (O.vz ? `<span class="sn">Step ${i + 1} of ${S.length}</span>` : (i > 0 || O.bef.classList.contains("on") ? "↓ " : "")) + (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
     [...O.dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
     // side card: the original problem stays put; under it, what has happened to it so far (last WFX_TRAIL steps)
     const tr = O.root.querySelector(".og .tr2"), done = S.slice(0, i + 1).map((x, j) => [x, j]).filter(([x]) => x.cap || x.text).slice(-WFX_TRAIL);
@@ -404,8 +428,9 @@
     const { p, pk = {}, steps = [], here = -1 } = cfg; const S = plan(steps.length ? steps : [[p.c, "The answer"]]);
     // the last line should be the answer itself
     if (S.length && parse(p.c).text && S[S.length - 1].text !== parse(p.c).text && !S[S.length - 1].text.endsWith(parse(p.c).text)) S.push({ text: parse(p.c).text, block: null, cap: "The answer" });
-    try { addHow(S, parse(p.ex || "").text); } catch (e) {}
-    const root = el("div"); root.id = "wfx";
+    S.forEach(s => { if (s.viz) { s.vms = window.RRViz ? RRViz.ms(s.viz) : 0; if (!s.vms) s.viz = null; } }); const hasViz = S.some(s => s.viz);
+    try { addHow(S, parse(p.ex || "").text, p); } catch (e) {}
+    const root = el("div", hasViz ? "vzw" : ""); root.id = "wfx";
     const mine = pk.idk ? `Let's see how to get it` : `You picked <b class="pk">${parse(pk.text).text || "?"}</b>`;
     const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
@@ -416,13 +441,13 @@
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
       <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
     document.body.appendChild(root); root.getBoundingClientRect(); root.classList.add("on");
-    O = { root, q0: parse(p.ex || "").text, bef: root.querySelector(".bef"), aft: root.querySelector(".aft"), onDone: cfg.onDone, sound: cfg.sound || (() => true), ac: cfg.ac || (() => null), cap: root.querySelector(".cap"), dots: root.querySelector(".dots"), side: root.querySelector(".side") };
+    O = { vz: hasViz, root, q0: parse(p.ex || "").text, bef: root.querySelector(".bef"), aft: root.querySelector(".aft"), onDone: cfg.onDone, sound: cfg.sound || (() => true), ac: cfg.ac || (() => null), cap: root.querySelector(".cap"), dots: root.querySelector(".dots"), side: root.querySelector(".side") };
     stage = root.querySelector(".stg"); meas = root.querySelector(".ms"); gr = root.querySelector(".gr"); toks = [];
     const side = O.side, end = root.querySelector(".end"), mis = root.querySelector(".mis");
     root.querySelector(".top .txtb").onclick = () => side.classList.add("on"); side.querySelector(".cl").onclick = () => side.classList.remove("on");
     const pz = root.querySelector(".pz"), PAUSE_IC = `<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>Pause`,
       PLAY_IC = `<svg viewBox="0 0 16 16"><path d="M4 2.2v11.6c0 .6.7 1 1.2.6l8.4-5.8c.4-.3.4-1 0-1.3L5.2 1.6C4.7 1.2 4 1.6 4 2.2z"/></svg>Play`;
-    const setPaused = v => { O.paused = v; root.classList.toggle("paused", v); pz.innerHTML = v ? PLAY_IC : PAUSE_IC; };
+    const setPaused = v => { O.paused = v; if (O.vzc && window.RRViz) { if (v) RRViz.pause(O.vzc); else RRViz.play(O.vzc); } root.classList.toggle("paused", v); pz.innerHTML = v ? PLAY_IC : PAUSE_IC; };
     const finish = () => { end.classList.add("on"); pz.classList.add("hide"); setPaused(false); };
     // pause: stop the step clock (a move already on its way finishes); play: carry on with what was left of this step
     pz.onclick = () => { if (!O) return; if (!O.paused) { timers.forEach(clearTimeout); timers = []; O.left = O.cur == null ? 0 : Math.max(0, O.dur - (Date.now() - O.t0)); setPaused(true); snd("pop"); return; }
@@ -433,7 +458,7 @@
       // replay just this step: show the line before it, then animate into it
       const prevText = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : parse(p.ex || "").text;
       clearLine(); if (prevText) setLine(prevText, { quiet: true }); timers.forEach(clearTimeout); pz.classList.remove("hide"); setPaused(false);
-      timers = [setTimeout(() => step(i, S, here), 700), setTimeout(finish, 700 + WFX_STEP_MS)]; });
+      timers = [setTimeout(() => step(i, S, here), 700), setTimeout(finish, 700 + durOf2(S[i], i, here))]; });
     root.querySelector(".go").onclick = close;
     root.querySelector(".rp").onclick = () => { end.classList.remove("on"); pz.classList.remove("hide"); clearLine(); start(); };
     // swipe left = next step now, swipe right = step back (WFX_SWIPE_PX); not while the text drawer is open
