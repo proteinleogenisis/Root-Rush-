@@ -398,18 +398,31 @@
   B.graph = (X, d) => { X.vh(284); if (d.zeros) return gZeros(X, d); if (d.end) return gEnd(X, d); return gFunc(X, d); };
 
   function gFunc(X, d) { const fn = FN[d.f]; if (!fn) throw new Error("graph f"); const a = +d.a, h = +d.h || 0, k = +d.k || 0; if (!isFinite(a) || a === 0) throw new Error("graph a");
-    const pts = (d.pts || []).map(p => [+p[0], +p[1]]), fin = x => a * fn(x - h) + k, g = X.g(), cl = v => Math.max(-9, Math.min(9, v));
-    const KP = [[0, 0], [h, k], ...pts]; if (!pts.length) [2, 4].forEach(dx => { const y = fin(h + dx); if (isFinite(y)) KP.push([h + dx, cl(y)]); });
+    const pts = (d.pts || []).map(p => [+p[0], +p[1]]), fin = x => a * fn(x - h) + k, g = X.g(), was = Array.isArray(d.from) ? d.from.map(Number) : null, cl = v => Math.max(-9, Math.min(9, v));
+    if (was && (was.length !== 3 || was.some(v => !isFinite(v)) || !was[0])) throw new Error("graph from");
+    const KP = [[0, 0], [h, k], ...pts]; if (was) KP.push([was[1], was[2]], [was[1] - 1, was[0] * fn(-1) + was[2]], [was[1] + 1, was[0] * fn(1) + was[2]]); if (!pts.length) [2, 4].forEach(dx => { const y = fin(h + dx); if (isFinite(y)) KP.push([h + dx, cl(y)]); });
     let xmin = Math.floor(Math.min(...KP.map(p => p[0]))) - 1, xmax = Math.ceil(Math.max(...KP.map(p => p[0]))) + 1, ymin = Math.floor(Math.min(...KP.map(p => p[1]))) - 1, ymax = Math.ceil(Math.max(...KP.map(p => p[1]))) + 1;
     const ex = (lo, hi, m) => { const c = (lo + hi) / 2, s = Math.max(hi - lo, m); return [Math.floor(c - s / 2), Math.ceil(c + s / 2)]; };
     [xmin, xmax] = ex(xmin, xmax, 8); [ymin, ymax] = ex(ymin, ymax, 6); xmin = Math.min(xmin, 0); xmax = Math.max(xmax, 0); ymin = Math.min(ymin, 0); ymax = Math.max(ymax, 0);
     const F = frame(X, g, xmin, xmax, ymin, ymax); F.X = X; const solid = C.hot;
     const par_ = lpath(F, fn, xmin - Math.abs(h) - 1, xmax + Math.abs(h) + 1), avoid = dens(F, lpath(F, fin, xmin, xmax).pts.map(p => [F.px(p[0]), F.py(p[1])]));
-    if (d.from) dens(F, par_.pts.map(p => [F.px(p[0]), F.py(a === 1 ? p[1] : p[1])])).forEach(q => avoid.push(q));
+    if (d.from && !was) dens(F, par_.pts.map(p => [F.px(p[0]), F.py(a === 1 ? p[1] : p[1])])).forEach(q => avoid.push(q));
     if (+d.axis) for (let yy = F.y0; yy <= F.y0 + F.h; yy += 4) avoid.push([F.px(h), yy]);
     for (let xx = F.x0; xx <= F.x0 + F.w; xx += 4) avoid.push([xx, F.py(0)]); for (let yy = F.y0; yy <= F.y0 + F.h; yy += 4) avoid.push([F.px(0), yy]);
     let t = 500;
-    if (d.from) {
+    if (was) { // one move, from the curve of the step before (dashed) to the new one
+      const [a0, h0, k0] = was, old = x => a0 * fn(x - h0) + k0, isPar = a0 === 1 && !h0 && !k0, od = lpath(F, old, xmin - 1, xmax + 1);
+      dens(F, od.pts.map(p => [F.px(p[0]), F.py(p[1])])).forEach(q => avoid.push(q));
+      const ghost = X.add(F.og, "path", { d: od.d }, strokeCss(C.mute, 3, "stroke-dasharray:8 7")); X.in(ghost, t, { d: 500 });
+      const r = Math.abs(h) + Math.abs(h0) + 1, base = lpath(F, fn, xmin - r, xmax + r), gT = X.g(F.og), cur = X.add(gT, "path", { d: base.d }, strokeCss(solid, 4.5, "vector-effect:non-scaling-stroke;transform-origin:0 0;transform-box:view-box"));
+      const tr = (hh, kk) => `translate(${hh * F.ux}px,${-kk * F.uy}px)`; cur.style.transform = `scale(1,${a})`; gT.style.transform = tr(h, k);
+      X.A(cur, [{ opacity: 0 }, { opacity: 1 }], t, 500); t += 1300; topLabel(X, g, isPar ? "start with the parent" : "start with the last graph", C.mute, 400, t - 200);
+      const q = a / a0, mv = a !== a0 ? (q === -1 ? "flip over the x-axis" : `${q < 0 ? "flip and " : ""}${Math.abs(q) > 1 ? "stretch" : "shrink"} by ${fmtA(q)}`) : h !== h0 ? `${h > h0 ? "right" : "left"} ${fmtA(h - h0)}` : `${k > k0 ? "up" : "down"} ${fmtA(k - k0)}`;
+      topLabel(X, g, mv, a !== a0 ? C.hot : h !== h0 ? C.root : C.pow, t, t + 2400);
+      // a and k change together, so a stretch multiplies every height, the way the algebra does
+      if (a !== a0) X.A(cur, [{ transform: `scale(1,${a0})` }, { transform: `scale(1,${a})` }], t + 300, 1400);
+      if (h !== h0 || k !== k0) X.A(gT, [{ transform: tr(h0, k0) }, { transform: tr(h, k) }], t + 300, 1400); t += 2000;
+    } else if (d.from) {
       const parent = X.add(F.og, "path", { d: par_.d }, strokeCss(C.mute, 3, "stroke-dasharray:8 7")); X.in(parent, t, { d: 500 });
       const gH = X.g(F.og), gK = X.g(gH), cur = X.add(gK, "path", { d: par_.d }, strokeCss(solid, 4.5, "vector-effect:non-scaling-stroke;transform-origin:0 0;transform-box:view-box"));
       cur.style.transform = `scale(1,${a})`; X.A(cur, [{ opacity: 0 }, { opacity: 1 }], t, 500); t += 1300;

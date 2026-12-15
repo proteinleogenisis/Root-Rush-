@@ -147,6 +147,10 @@ function checkViz(v, c){ // c: {sk, p, fit, X, Y, f (question function), zeros, 
         if(v.pts.length !== 3) throw new Error("graph pts count");
         v.pts.forEach(p => { if(!near(y(p[0]), p[1])) throw new Error("graph pt " + p + " off the curve"); });
         if(!(v.pts[0][0] === v.h && v.pts[0][1] === v.k && v.pts[1][0] === v.h - 1 && v.pts[2][0] === v.h + 1)) throw new Error("graph: pts are not vertex + one each side");
+        if(Array.isArray(v.from)){ const g = c.p.walk.slice(0, c.step).map(s => s[2]).filter(q => q && q.t === "graph" && !q.zeros).pop(), w = g ? [g.a, g.h, g.k] : [1, 0, 0];
+          if(v.from.join() !== w.join()) throw new Error("graph starts at " + v.from + ", the step before shows " + w);
+          if(v.from.join() === [v.a, v.h, v.k].join()) throw new Error("graph does not move");
+          if((v.a !== v.from[0]) + (v.h !== v.from[1]) + (v.a === v.from[0] && v.k !== v.from[2]) !== 1) throw new Error("graph makes more than one move"); }
         if(c.graph) c.graph(v, y, c);
       } break; }
     default: throw new Error("unknown viz " + v.t);

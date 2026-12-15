@@ -106,7 +106,7 @@
   #wfx.vzw .og .qq{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #wfx.vzw .og .q{font-size:17px;margin-top:0}
   #wfx.vzw .mis{margin-top:4px;font-size:13px}#wfx.vzw .mis b.pk{font-size:16px}#wfx.vzw .mis .tr{font-size:13px;margin-top:2px}
-  #wfx.vzw .cap{margin-top:8px;font-size:21px;line-height:1.2;min-height:0}
+  #wfx.vzw .cap{text-wrap:balance;margin-top:8px;font-size:21px;line-height:1.2;min-height:0}
   #wfx.vzw .cap .sn{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
   #wfx.vzw .stg{margin-top:8px}
   #wfx.vzw .dots{margin:6px 0}`;
@@ -154,12 +154,21 @@
   function layout(list){ const W = stage.clientWidth || 340, L = list.map(o => o.t); let fs = O && O.vz ? WFX_VZ_FONT_MAX : WFX_FONT_MAX, lines;
     const pad = i => isOp(L, i) ? 0.55 : 0, gap = i => (list[i].sp && i > 0 && !isOp(L, i) && !isOp(L, i - 1)) ? 0.32 : 0;
     const wOf = (i, f) => wBase(L[i]) * f / WFX_FONT_MAX + (pad(i) + gap(i)) * f;
-    for (;;) { lines = [[]]; let x = 0; L.forEach((t, i) => { const w = wOf(i, fs); if (x + w > W && lines[lines.length - 1].length) { lines.push([]); x = 0; } lines[lines.length - 1].push([i, w]); x += w; });
-      if (lines.length === 1 || fs <= WFX_FONT_MIN) break; fs = Math.max(WFX_FONT_MIN, fs - 2); if (lines.length <= 2 && fs <= 22) break; }
+    const dep = []; let dd = 0, alt = null; L.forEach((t, i) => { if (/[)\]]/.test(t)) dd--; dep[i] = dd; if (/[(\[]/.test(t)) dd++; });
+    for (;;) { lines = [[]]; let x = 0; L.forEach((t, i) => { const w = wOf(i, fs); let cur = lines[lines.length - 1]; if (x + w > W && cur.length) { const b = breakAt(list, dep, cur[0][0], i), mv = b < i ? cur.splice(cur.findIndex(q => q[0] === b)) : []; cur = mv; lines.push(cur); x = cur.reduce((a, q) => a + q[1], 0); } cur.push([i, w]); x += w; });
+      const cut = lines.some((Ln, r) => r && dep[Ln[0][0]] > 0);   // a bracket is split: keep shrinking, it may fit whole
+      if (lines.length === 1) break; if (lines.length <= 2 && fs <= 22) { if (!cut) break; if (!alt) alt = [lines, fs]; }
+      if (fs <= WFX_FONT_MIN) { if (cut && alt) [lines, fs] = alt; break; } fs = Math.max(WFX_FONT_MIN, fs - (fs <= 22 ? 1 : 2)); }
     const P = [], lh = fs * 1.5;
     lines.forEach((Ln, r) => { const first = Ln[0] ? Ln[0][0] : 0, tot = Ln.reduce((a, [i, w]) => a + w, 0) - gap(first) * fs; let x = (W - tot) / 2 - gap(first) * fs;
       Ln.forEach(([i, w]) => { P[i] = { x: x + (gap(i) + (isOp(L, i) ? 0.275 : 0)) * fs, y: r * lh, s: fs / WFX_FONT_MAX }; x += w; }); });
     return { P, h: lines.length * lh }; }
+  // where a line that is too long may split: before =, "and", "or" first, then before a top-level + or −, then at any
+  // space; a bracket or a term is cut only when nothing else fits
+  function breakAt(list, dep, from, i){ const L = list.map(o => o.t), word = t => /^(=|≈|and|or)$/.test(t), op = j => (isOp(L, j) || L[j] === "±") && L[j] !== "/" && !(L[j] === "-" && !list[j].sp);
+    const ok = [j => dep[j] === 0 && /^(and|or)$/.test(L[j]), j => dep[j] === 0 && word(L[j]), j => dep[j] === 0 && op(j), j => dep[j] === 0 && list[j].sp, j => dep[j] === 0 && L[j] === "(" && L[j - 1] === ")", j => dep[j] === 1 && op(j), op, j => list[j].sp];
+    for (const f of ok) for (let j = i; j > from; j--) if (f(j) && !word(L[j - 1]) && !(j === from + 1 && L[from] === "−")) return j;
+    return i; }
   // a minus right after "(", "=", a comma or another operator is a negative sign: no spaces around it
   function isOp(list, i){ const t = list[i]; if (!OPS.has(t)) return false;
     if ((t === "−" || t === "-") && (i === 0 || OPS.has(list[i - 1]) || /^[(,\[]$/.test(list[i - 1]))) return false; return true; }
@@ -477,5 +486,5 @@
     if (!pk.idk) { timers.push(setTimeout(() => mis.classList.add("x"), 700)); }
     timers.push(setTimeout(() => { if (O) start(); }, pk.idk ? 300 : 900)); }
 
-  window.RRWalkFx = { play, close, _parse: parse, _tokens: tokens, _setLine: (t) => { setLine(t); return { h: stage.offsetHeight, fs: toks.length ? WFX_FONT_MAX * parseFloat((toks[0].e.style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]) : 0, n: toks.length }; }, WFX_STEP_MS };
+  window.RRWalkFx = { play, close, _parse: parse, _pos: () => toks.map(o => { const n = (/translate\(([^)]*)\)/.exec(o.e.style.transform) || [0, ""])[1].split(",").map(parseFloat); return { t: o.t, x: n[0] || 0, y: n[1] || 0 }; }), _tokens: tokens, _setLine: (t) => { setLine(t); return { h: stage.offsetHeight, fs: toks.length ? WFX_FONT_MAX * parseFloat((toks[0].e.style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]) : 0, n: toks.length }; }, WFX_STEP_MS };
 })();

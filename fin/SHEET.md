@@ -89,6 +89,7 @@ Domain/range in the teacher's notation everywhere: `−∞ < x < ∞`, `−∞ <
 {t:"check", rows:[{x:"10", l:"√25 = 5", r:"10 − 5 = 5", ok:1},{x:"3", l:"√4 = 2", r:"3 − 5 = −2", ok:0}]}
 {t:"graph", f:"sq"|"abs"|"lin"|"sqrt"|"cube"|"cbrt", a:-2, h:4, k:0, pts:[[4,0],[3,-2],[5,-2]], axis:1?, from:1?}
       from:1 = start at the parent (dashed) and move: stretch/flip, slide sideways, slide up/down. axis:1 = dashed axis of symmetry.
+      from:[a,h,k] = start at the curve of the step before (dashed) and make the ONE move of this step.
 {t:"graph", zeros:[[0,2],[3,1],[6,1]], lead:1}      crosses at odd, bounces at even multiplicity
 {t:"graph", end:[4,1]}                              degree, sign of the leading coefficient: arrows on both ends
 {t:"disc", v:52}                                    positive / zero / negative: parabola crossing 2, 1, 0 times with the meaning

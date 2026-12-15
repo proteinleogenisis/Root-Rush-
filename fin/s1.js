@@ -58,7 +58,7 @@
   function graphViz(P, a, h, k, o){
     o = o || {}; const y = gv(P, a, h, k);
     const v = { t: "graph", f: P, a: a, h: h, k: k, pts: [[h, k], [h - 1, y(h - 1)], [h + 1, y(h + 1)]] };
-    if(o.from) v.from = 1; if(o.axis) v.axis = 1; return v;
+    if(o.from) v.from = o.from; if(o.axis) v.axis = 1; return v;
   }
   // factor pairs the student tries first: product = top, sum is not bot, never the answer
   function xtries(top, bot, ans){
@@ -166,10 +166,10 @@
       walk.push([ex, "Compare " + nm + " with the parent " + par]);
       if(a !== 1){
         const ph = a < 0 ? (Math.abs(a) > 1 ? "reflected over the x-axis, stretched by " + Math.abs(a) : "reflected over the x-axis") : "stretched by " + a;
-        walk.push(["a = " + N(a) + ": " + ph, a === -1 ? "A minus in front flips it over" : a < 0 ? "Minus flips it; the size stretches it" : "The number in front stretches it", graphViz(P, a, 0, 0, { from: 1 })]);
+        walk.push(["a = " + N(a) + ": " + ph, a === -1 ? "A minus in front flips it over" : a < 0 ? "Minus flips it; the size stretches it" : "The number in front stretches it", graphViz(P, a, 0, 0, { from: [1, 0, 0] })]);
       }
-      if(h) walk.push([inner(h) + ": " + (h > 0 ? "right " : "left ") + Math.abs(h), "Inside, the move is opposite the sign", graphViz(P, a, h, 0, { from: 1 })]);
-      if(k) walk.push([(k > 0 ? "+ " : M + " ") + Math.abs(k) + ": " + (k > 0 ? "up " : "down ") + Math.abs(k), "The number at the end moves it up or down", graphViz(P, a, h, k, { from: 1 })]);
+      if(h) walk.push([inner(h) + ": " + (h > 0 ? "right " : "left ") + Math.abs(h), "Inside, the move is opposite the sign", graphViz(P, a, h, 0, { from: [a, 0, 0] })]);
+      if(k) walk.push([(k > 0 ? "+ " : M + " ") + Math.abs(k) + ": " + (k > 0 ? "up " : "down ") + Math.abs(k), "The number at the end moves it up or down", graphViz(P, a, h, k, { from: [a, h, 0] })]);
       walk.push([R, "Put the moves together", graphViz(P, a, h, k, {})]);
       return { _n: n, q: "Describe the transformation of " + nm + " from its parent function.", ex: ex, c: R, w: choose(cd(R), cands, () => cd(descr(pick([-3, -2, -1, 1, 2, 3]), ri(-5, 5), ri(-5, 5)))), why: "Number in front: flip and stretch. Inside the bracket: left or right. Number at the end: up or down.", walk: walk, words: 1 };
     }
@@ -203,9 +203,9 @@
     const part = fmtF(P, 1, h0, 0), out0 = fmtF(P, m, h0, 0), up = kk > 0;
     const walk = [
       ["f(x) = " + f0, "The function f we start with", graphViz(P, 1, h0, k0, {})],
-      [m + "f(x) = " + m + "(" + f0 + ")", "Stretch by " + m + ": multiply all of f(x) by " + m, graphViz(P, m, h0, m * k0, { from: 1 })],
+      [m + "f(x) = " + m + "(" + f0 + ")", "Stretch by " + m + ": multiply all of f(x) by " + m, graphViz(P, m, h0, m * k0, { from: [1, h0, k0] })],
       [m + "f(x) = " + out0 + SG(m * k0), "Multiply " + m + " by each part inside", { t: "arrows", a: ["" + m], b: [part, N(k0)], out: [out0, N(m * k0)] }],
-      [m + "f(x) " + (up ? "+" : M) + " " + Math.abs(kk) + " = " + out0 + SG(m * k0) + SG(kk), (up ? "Up " : "Down ") + Math.abs(kk) + ": " + (up ? "add " : "subtract ") + Math.abs(kk) + " at the end", graphViz(P, m, h0, K, { from: 1 })],
+      [m + "f(x) " + (up ? "+" : M) + " " + Math.abs(kk) + " = " + out0 + SG(m * k0) + SG(kk), (up ? "Up " : "Down ") + Math.abs(kk) + ": " + (up ? "add " : "subtract ") + Math.abs(kk) + " at the end", graphViz(P, m, h0, K, { from: [m, h0, m * k0] })],
       [out0 + SG(m * k0) + SG(kk) + " = " + out0 + SG(K), "Add the plain numbers", { t: "calc", rows: [[N(m * k0) + SG(kk), N(K)]] }],
       [R, "Write it as g(x)", graphViz(P, m, h0, K, {})]
     ];
@@ -216,14 +216,14 @@
     const f0 = fmtF(P, a0, h0, k0);
     const walk = [["f(x) = " + f0, "The function f we start with", graphViz(P, a0, h0, k0, {})]];
     mv.forEach(function(m){
-      let cap2;
+      let cap2; const was = [st.a, st.h, st.k];
       if(m.t === "reflect"){ st = { a: -st.a, h: st.h, k: -st.k }; head = "−f"; cap2 = "Reflect over the x-axis: a minus in front"; }
       else if(m.t === "stretch"){ st = { a: m.m * st.a, h: st.h, k: m.m * st.k }; head = m.m + "f"; cap2 = "Stretch by " + m.m + ": multiply f(x) by " + m.m; }
       else if(m.t === "right"){ st = { a: st.a, h: st.h + m.d, k: st.k }; arg = "x − " + m.d; cap2 = "Right " + m.d + ": replace x with x − " + m.d; }
       else if(m.t === "left"){ st = { a: st.a, h: st.h - m.d, k: st.k }; arg = "x + " + m.d; cap2 = "Left " + m.d + ": replace x with x + " + m.d; }
       else if(m.t === "up"){ st = { a: st.a, h: st.h, k: st.k + m.d }; tail = " + " + m.d; cap2 = "Up " + m.d + ": add " + m.d + " at the end"; }
       else { st = { a: st.a, h: st.h, k: st.k - m.d }; tail = " " + M + " " + m.d; cap2 = "Down " + m.d + ": subtract " + m.d + " at the end"; }
-      walk.push([head + "(" + arg + ")" + tail + " = " + fmtF(P, st.a, st.h, st.k), cap2, graphViz(P, st.a, st.h, st.k, { from: 1 })]);
+      walk.push([head + "(" + arg + ")" + tail + " = " + fmtF(P, st.a, st.h, st.k), cap2, graphViz(P, st.a, st.h, st.k, { from: was })]);
     });
     const A = st.a, H = st.h, K = st.k, R = "g(x) = " + fmtF(P, A, H, K);
     walk.push([R, "Write it as g(x)", graphViz(P, A, H, K, {})]);
