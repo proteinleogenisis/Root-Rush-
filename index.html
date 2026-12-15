@@ -3675,7 +3675,10 @@ const LEARNS={"5.1":LEARN51,"5.2":LEARN52,"5.3":LEARN53,"5.4":LEARN54,"5.7":LEAR
 const FIN="F",FIN_TIER1_XP=40,FIN_TIER2_XP=80;
 const FIN_LESSONS={};
 const FIN_ORDER=["fpar","fcpx","fpev","fpops","fend","fcmul","froot","fprop","ffac","fqsol","fvert","ftrans","fdisc","fqf","fcube","fdiv","fzero","frad","finv"];
-function finTier(k){const x=xpOf(k);return x>=FIN_TIER2_XP?2:x>=FIN_TIER1_XP?1:0}
+// Dec 14 (student: "just include questions that would be on the test, like the study guide"): every Finals question is
+// review-sheet level from the start; no easy warm-up tiers, recipe, method or pick-the-work questions. false = old ramp.
+let FIN_TEST_ONLY=true;   // let: tests of the old ramp switch it off
+function finTier(k){if(FIN_TEST_ONLY)return 2;const x=xpOf(k);return x>=FIN_TIER2_XP?2:x>=FIN_TIER1_XP?1:0}
 const FIN_REUSE={
  froot:{tag:"Roots and exponents",hw:"#49-55",tiers:[["bottom"],["neg","bottom"],["sols","neg"]],lessons:[[LEARN51,1],[LEARN51,2],[LEARN51,5]],
   rule:`The bottom of a fraction exponent is the root, the top is the power. An odd root of a negative is negative. x<sup>n</sup> = k: an even n gives ±.`,ex:`8<sup>5/3</sup> = (∛8)⁵ = 2⁵ = 32<br>x⁴ = 16 → x = ±2`},

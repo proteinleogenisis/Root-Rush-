@@ -200,7 +200,7 @@
   // each other one has exactly one wrong line: a slipped middle line, or a wrong final answer from the question's
   // own wrong choices. After answering, a wrong pick says which line was wrong and what it should be.
   const NEXT_STEP_LINES = 3;
-  function nextStep(p){ if (Math.random() >= NEXT_STEP_SHARE || !Array.isArray(p.walk) || p.words || p.type || !Array.isArray(p.w)) return;
+  function nextStep(p){ if (typeof FIN_TEST_ONLY !== "undefined" && FIN_TEST_ONLY) return; if (Math.random() >= NEXT_STEP_SHARE || !Array.isArray(p.walk) || p.words || p.type || !Array.isArray(p.w)) return;
     let L = p.walk.map(s => s[0]).filter(x => plainStep(x) && mn(x) !== mn(p.ex));
     L = L.filter((x, i) => i === 0 || x !== L[i - 1]); const endIs = x => mn(x).replace(/^=\s*/, "") === mn(p.c) || mn(x).endsWith("= " + mn(p.c)); if (!L.length || !endIs(L[L.length - 1])) L.push(p.c);
     L = L.slice(-NEXT_STEP_LINES); if (L.length < 2) return;

@@ -18,7 +18,7 @@ ok(h.btns.length===6&&!h.btns.some(t=>/Day/.test(t)),"top row = 6 Finals section
 ok(h.all.length===17&&new Set(h.all).size===17&&!h.all.includes("fcube")&&!h.all.includes("fdiv"),"17 skills across the sections, cubes and dividing removed");
 ok(h.cur==="fpar"&&/Now: Parent functions/.test(h.mTxt),"section 1 starts with the easiest skill: parent functions");
 ok(h.les,"every section's lessons map to its skills");
-const gr=await p.evaluate(()=>{let a=0,z=0;for(let i=0;i<200;i++){sk.fpar={r:1,t:1,xp:50,rec:[1]};if(/<svg/.test(GEN.fpar().ex))a++;sk.fzero={r:1,t:1,xp:90,rec:[1]};const q=GEN.fzero();if(/Crosses|Touches/.test(q.ex))z=-999;if(/<svg/.test(q.ex))z++}delete sk.fpar;delete sk.fzero;return{a,z}});
+const gr=await p.evaluate(()=>{FIN_TEST_ONLY=false;let a=0,z=0;for(let i=0;i<200;i++){sk.fpar={r:1,t:1,xp:50,rec:[1]};if(/<svg/.test(GEN.fpar().ex))a++;sk.fzero={r:1,t:1,xp:90,rec:[1]};const q=GEN.fzero();if(/Crosses|Touches/.test(q.ex))z=-999;if(/<svg/.test(q.ex))z++}delete sk.fpar;delete sk.fzero;return{a,z}});
 ok(gr.a===200&&gr.z>0,"graph questions draw the graph, never describe it in words ("+JSON.stringify(gr)+")");
 // every skill at every tier: 150 questions each, 4 distinct choices, nothing broken
 const g=await p.evaluate(()=>{const out=[];FIN_IDS.flatMap(d=>LESSONS[d]).forEach(k=>{[0,45,85].forEach(xp=>{sk[k]={r:1,t:1,xp,rec:[1]};let bad="";
@@ -29,10 +29,13 @@ const g=await p.evaluate(()=>{const out=[];FIN_IDS.flatMap(d=>LESSONS[d]).forEac
   if(bad)out.push(k+"@"+xp+": "+bad)})});FIN_IDS.flatMap(d=>LESSONS[d]).forEach(k=>delete sk[k]);return out});
 ok(!g.length,"every Finals skill makes good questions at all 3 tiers "+g.slice(0,5).join(" ; "));
 // tiers follow mastery: spy on the unit generator
-const t=await p.evaluate(()=>{const S=FIN_UNITS.ffac,seen=[],o=S.gen;S.gen=x=>{seen.push(x);return o(x)};
+const t=await p.evaluate(()=>{FIN_TEST_ONLY=false;const S=FIN_UNITS.ffac,seen=[],o=S.gen;S.gen=x=>{seen.push(x);return o(x)};
   [0,39,40,79,80,100].forEach(xp=>{sk.ffac={r:1,t:1,xp,rec:[1]};GEN.ffac()});S.gen=o;delete sk.ffac;return seen});
 ok(JSON.stringify(t)==="[0,0,1,1,2,2]","questions get harder as mastery grows (tiers "+t+")");
-const tr=await p.evaluate(()=>{const seen=new Set();sk.froot={r:1,t:1,xp:0,rec:[1]};const o=GEN.bottom;let n=0;GEN.bottom=()=>{n++;return o()};for(let i=0;i<20;i++)GEN.froot();GEN.bottom=o;delete sk.froot;return n});
+// Dec 14: test-only mode (student: "just questions that would be on the test"): every question review-sheet level, no warm-up types
+const to=await p.evaluate(()=>{FIN_TEST_ONLY=true;let low=0,extra=0,n=0;const keys=FIN_IDS.flatMap(d=>LESSONS[d]);for(const k of keys)for(const xp of [0,30,60,95])for(let i=0;i<15;i++){sk[k]={r:1,t:1,xp,rec:[1]};if(finTier(k)!==2)low++;const q=GEN[k]();n++;if(q._recipe||q._method||q._next||/RECIPE|NEXT STEP|PICK THE WORK|What do you do/i.test(String(q.q)))extra++;delete sk[k]}return{low,extra,n}});
+ok(to.low===0&&to.extra===0&&to.n>500,"test-only: every Finals question is review-sheet level, no recipe/method/pick-the-work ("+JSON.stringify(to)+")");
+const tr=await p.evaluate(()=>{FIN_TEST_ONLY=false;const seen=new Set();sk.froot={r:1,t:1,xp:0,rec:[1]};const o=GEN.bottom;let n=0;GEN.bottom=()=>{n++;return o()};for(let i=0;i<20;i++)GEN.froot();GEN.bottom=o;delete sk.froot;return n});
 ok(tr===20,"a chapter 5 review skill starts with its easiest question type ("+tr+"/20)");
 // lightning: at least 5 per skill
 const lt=await p.evaluate(()=>FIN_IDS.flatMap(d=>LESSONS[d]).map(k=>[k,LTF_SK.filter(s=>s.includes(k)).length]).filter(([k,n])=>n<5));

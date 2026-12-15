@@ -1,7 +1,7 @@
 // Independent check of the recipe questions: the right answer is right and every wrong choice is wrong.
 import { chromium } from "playwright";
 const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on("pageerror",e=>errs.push(String(e)));await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);
-const qs=await p.evaluate(()=>{const out=[];for(const k of ["fcube","fqf","fdisc","fcmul","fvert","fdiv","fpev"])for(let i=0;i<500;i++){sk[k]={r:1,t:1,xp:(i%2)*45,rec:[1]};const q=GEN[k]();if(q._recipe)out.push({k,kind:q._recipe,q:q.q.replace(/<[^>]+>/g," "),ex:q.ex,c:q.c,w:q.w,in:q._in,walk:q.walk.map(s=>s[0])});delete sk[k]}return out});
+const qs=await p.evaluate(()=>{FIN_TEST_ONLY=false;const out=[];for(const k of ["fcube","fqf","fdisc","fcmul","fvert","fdiv","fpev"].filter(k=>typeof GEN[k]==="function"))for(let i=0;i<500;i++){sk[k]={r:1,t:1,xp:(i%2)*45,rec:[1]};const q=GEN[k]();if(q._recipe)out.push({k,kind:q._recipe,q:q.q.replace(/<[^>]+>/g," "),ex:q.ex,c:q.c,w:q.w,in:q._in,walk:q.walk.map(s=>s[0])});delete sk[k]}return out});
 const js=s=>s.replace(/−/g,"-").replace(/([a-z]|\d+)²/g,"($1**2)").replace(/([a-z]|\d+)³/g,"($1**3)").replace(/²/g,"**2").replace(/³/g,"**3").replace(/(\d)([a-z(])/g,"$1*$2").replace(/\)([a-z(\d])/g,")*$1").replace(/([a-z])\(/g,"$1*(").replace(/·/g,"*");
 const ev=(s,v,x)=>Function(v,"return "+js(s))(x);
 const num=s=>+s.replace(/−/g,"-");

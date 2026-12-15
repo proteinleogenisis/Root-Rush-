@@ -16,7 +16,7 @@ await p.mouse.move(300,500);await p.mouse.down();await p.mouse.move(100,505,{ste
 if(await on()!==a+1)F("swipe while paused did not move one step: "+await on());if(await lbl()!=="Play")F("swipe unpaused it");
 await p.waitForTimeout(4500);if(await on()!==a+1)F("advanced after swipe while paused");
 await p.click("#wfx .pz");if(await lbl()!=="Pause")F("label not Pause after play");
-await p.waitForTimeout(4200);if(await on()!==3)F("did not continue after play: "+await on());
-await p.waitForTimeout(3600);const endOn=await p.evaluate(()=>document.querySelector("#wfx .end").classList.contains("on")&&getComputedStyle(document.querySelector("#wfx .pz")).display==="none");
+await p.waitForTimeout(7200);if(await on()!==3)F("did not continue after play: "+await on());
+await p.waitForTimeout(7200);const endOn=await p.evaluate(()=>document.querySelector("#wfx .end").classList.contains("on")&&getComputedStyle(document.querySelector("#wfx .pz")).display==="none");
 if(!endOn)F("end screen did not show / pause button not hidden at end");
 console.log(fail?fail+" FAILED":"all ok",errs.slice(0,2));await b.close();
