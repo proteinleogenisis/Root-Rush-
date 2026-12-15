@@ -22,9 +22,9 @@
   #wfx .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
   #wfx .lbl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--hot)}
   #wfx .txtb{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-  #wfx .mis{margin-top:14px;min-height:54px;text-align:center;font-size:15px;color:var(--mute);transition:opacity .4s,transform .6s}
-  #wfx .mis{font-size:17px}
-  #wfx .mis b.pk{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:28px;color:var(--bad);position:relative;padding:0 4px}
+  #wfx .mis{margin-top:10px;min-height:0;text-align:center;font-size:15px;color:var(--mute);transition:opacity .4s,transform .6s}
+  #wfx .mis{font-size:15px}
+  #wfx .mis b.pk{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:20px;color:var(--bad);position:relative;padding:0 4px}
   #wfx .mis b.pk:after{content:"";position:absolute;left:0;right:0;top:52%;height:2px;background:var(--bad);transform:scaleX(0);transform-origin:left;transition:transform .5s}
   #wfx .mis.x b.pk:after{transform:scaleX(1)}
   #wfx .mis .tr{display:block;font-size:14px;margin-top:4px}
@@ -43,9 +43,11 @@
   #wfx .dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
   #wfx .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .4s}
   #wfx .dots i.on{background:var(--hot)}
-  #wfx .og{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+  #wfx .og{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
   #wfx .og .h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-  #wfx .og .q{font-family:ui-monospace,Menlo,monospace;font-size:15px;overflow-wrap:anywhere}
+  #wfx .og .qq{font-size:16px;line-height:1.35;margin-top:2px}
+  #wfx .og .q{font-family:ui-monospace,Menlo,monospace;font-size:20px;overflow-wrap:anywhere;margin-top:2px}
+  #wfx .og .q:empty{display:none}
   #wfx .og .tr2{display:flex;flex-direction:column;gap:2px;margin-top:4px}
   #wfx .og .ogr{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:baseline;opacity:0;transform:translateY(-4px);transition:opacity .5s,transform .5s}
   #wfx .og .ogr.on{opacity:1;transform:none}
@@ -191,6 +193,9 @@
     requestAnimationFrame(() => tr.querySelectorAll(".ogr").forEach(r => r.classList.add("on")));
     O.side.querySelectorAll(".st").forEach((b, j) => b.style.opacity = j <= i ? 1 : 0.5); }
 
+  // the question as asked (words), without the Rule / Formula cards and mode tags; the math line shows under it
+  function qWords(p){ const d = el("div", null, String(p.q || "")); d.querySelectorAll(".fml,.nxq,.nxh,svg,table").forEach(x => x.remove());
+    let t = d.textContent.replace(/\s+/g, " ").trim(); const ex = parse(p.ex || "").text; if (ex && t.endsWith(ex)) t = t.slice(0, -ex.length).replace(/[:\s]+$/, ""); return t; }
   function play(cfg){ if (O) close(); if (!document.getElementById("wfxcss")) { const s = el("style"); s.id = "wfxcss"; s.textContent = css; document.head.appendChild(s); }
     const { p, pk = {}, steps = [], here = -1 } = cfg; const S = plan(steps.length ? steps : [[p.c, "The answer"]]);
     // the last line should be the answer itself
@@ -199,8 +204,8 @@
     const mine = pk.idk ? `Let's see how to get it` : `You picked <b class="pk">${parse(pk.text).text || "?"}</b>`;
     const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
-      <div class="mis">${mine}${trap}</div>
-      <div class="og"><div class="h">Original problem</div><div class="q">${parse(p.ex || "").text || "(see graph)"}</div><div class="tr2"></div></div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
+      <div class="og"><div class="h">The question</div><div class="qq">${qWords(p)}</div><div class="q">${parse(p.ex || "").text || ""}</div><div class="tr2"></div></div>
+      <div class="mis">${mine}${trap}</div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
       <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div>
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
       <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
