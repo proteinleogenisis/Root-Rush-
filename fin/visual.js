@@ -38,7 +38,8 @@
       return `<td style="background:${col}">${txt}</td>`; }).join("") + "</tr>"; });
     return h + "</table>";
   }
-  const addStep = (p, i, step) => { if (!p || !Array.isArray(p.walk)) return p; const w = p.walk.slice(); w.splice(i, 0, step); return { ...p, walk: w }; };
+  // review-sheet questions (p._n, fin/s1-s3.js) bring their own pictures
+  const addStep = (p, i, step) => { if (!p || p._n || !Array.isArray(p.walk)) return p; const w = p.walk.slice(); w.splice(i, 0, step); return { ...p, walk: w }; };
   const tierOf = k => { try { return typeof finTier === "function" ? finTier(k) : 2; } catch (e) { return 2; } };
   const wrap = (k, f) => { const g = GEN[k]; if (!g) return; GEN[k] = () => { const p = g(); try { return f(p) || p; } catch (e) { return p; } }; };
   // ---- graphs ----
@@ -157,7 +158,7 @@
   const card = L => `<div class="fml"><span>Formula</span>${L.map(x => `<div>${x}</div>`).join("")}</div>`;
   const withF = (k, pick) => wrap(k, p => { const L = pick(p); if (!L) return; return { ...p, q: p.q + card(L) }; });
   withF("fcube", p => p._fam === "cu" ? F.cubes : null);
-  withF("ffac", p => /^(ds|gcfds|gxds)$/.test(p._fam) ? F.squares : null);
+  withF("ffac", p => p._n === 11 || /^(ds|gcfds|gxds)$/.test(p._fam) ? F.squares : null);
   withF("fqf", () => F.qf);
   withF("fdisc", () => F.disc);
   withF("fvert", p => /\)²/.test(mn(p.ex)) ? null : F.vert);

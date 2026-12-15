@@ -647,6 +647,9 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
 <script src="fin/b.js"></script>
 <script src="fin/c.js"></script>
 <script src="fin/d.js"></script>
+<script src="fin/s1.js"></script>
+<script src="fin/s2.js"></script>
+<script src="fin/s3.js"></script>
 <script>
 // ---- iPad: scale the phone-sized layout up to fill the screen. TABLET_MIN_W and wider gets a zoom that fills
 // TABLET_FILL of the width without getting taller than TABLET_H_PX of phone layout per screen; never above TABLET_MAX_ZOOM.
@@ -3679,6 +3682,9 @@ const FIN_ORDER=["fpar","fcpx","fpev","fpops","fend","fcmul","froot","fprop","ff
 // review-sheet level from the start; no easy warm-up tiers, recipe, method or pick-the-work questions. false = old ramp.
 let FIN_TEST_ONLY=true;   // let: tests of the old ramp switch it off
 function finTier(k){if(FIN_TEST_ONLY)return 2;const x=xpOf(k);return x>=FIN_TIER2_XP?2:x>=FIN_TIER1_XP?1:0}
+// Dec 15 (student sent the worked answer key: "make it closer to the questions"): fin/s1-s3.js copy the review sheet problem
+// by problem (p._n = which one) with the teacher's method in the walkthrough. Contract and all 70 problems: fin/SHEET.md
+function finSheet(k){const f=FIN_TEST_ONLY&&window.RRSheet&&window.RRSheet[k];return f?f():null}
 const FIN_REUSE={
  froot:{tag:"Roots and exponents",hw:"#49-55",tiers:[["bottom"],["neg","bottom"],["sols","neg"]],lessons:[[LEARN51,1],[LEARN51,2],[LEARN51,5]],
   rule:`The bottom of a fraction exponent is the root, the top is the power. An odd root of a negative is negative. x<sup>n</sup> = k: an even n gives ±.`,ex:`8<sup>5/3</sup> = (∛8)⁵ = 2⁵ = 32<br>x⁴ = 16 → x = ±2`},
@@ -3694,7 +3700,7 @@ const FIN_REUSE={
 // section lists only so old finished-lesson positions can be translated (FIN_OLD_LS, finRm1); nothing of them is played.
 const FIN_REMOVED=["fcube","fdiv"];
 const FIN_SECTIONS=[["F1","Graphs","Functions and graphs","#1-8, 47-48",["fpar","fvert","ftrans"]],["F2","Complex","Complex numbers","#17-25",["fcpx","fcmul"]],
-  ["F3","Polynomials","Polynomials","#31-40",["fpev","fend","fpops","fdiv"]],["F4","Factoring","Factoring","#9-12, 41-46",["ffac","fcube","fzero"]],
+  ["F3","Polynomials","Polynomials","#31-37",["fpev","fend","fpops","fdiv"]],["F4","Factoring","Factoring","#9-12, 45-46",["ffac","fcube","fzero"]],
   ["F5","Quadratics","Solving quadratics","#13-16, 26-30",["fqsol","fdisc","fqf"]],["F6","Radicals","Radicals and inverses","#49-70",["froot","fprop","frad","finv"]]];
 const FIN_IDS=FIN_SECTIONS.map(x=>x[0]),isFin=d=>FIN_IDS.includes(d)||d===FIN;
 const FIN_UNITS={};((window.RRFin&&window.RRFin.units)||[]).forEach(u=>(u.skills||[]).forEach(S=>{FIN_UNITS[S.key]=S}));
@@ -3705,9 +3711,9 @@ FIN_ORDER.forEach(k=>{const R=FIN_REUSE[k],S=FIN_UNITS[k];if(!R&&!S)return;
   lessons.forEach((L,n)=>{if(!L.added)FIN_OLD_LESSON.push([k,n])});   // lessons added later (added:1) were not in the old list
   const sec=FIN_SECTIONS.find(x=>x[4].includes(k))[0];
   FIN_LESSONS[k]=lessons;if(FIN_REMOVED.includes(k))return;
-  if(R){TAGS[k]=R.tag;GEN[k]=()=>GEN[pick(R.tiers[finTier(k)])]();SKILLS.push({k,L:sec,n:R.tag,rule:R.rule,ex:R.ex});
+  if(R){TAGS[k]=R.tag;GEN[k]=()=>finSheet(k)||GEN[pick(R.tiers[finTier(k)])]();SKILLS.push({k,L:sec,n:R.tag,rule:R.rule,ex:R.ex});
     const src=new Set(R.tiers.flat()),[L,T]=FIN_LT_SRC[k];L.forEach((f,i)=>{if([].concat(T[i]).some(x=>src.has(x))){LTF.push(f);LTF_SK.push([k])}})}
-  else{TAGS[k]=S.tag;GEN[k]=()=>S.gen(finTier(k));SKILLS.push({k,L:sec,n:S.tag,rule:S.rule,ex:S.ex});S.lt.forEach(f=>{LTF.push(f);LTF_SK.push([k])})}
+  else{TAGS[k]=S.tag;GEN[k]=()=>finSheet(k)||S.gen(finTier(k));SKILLS.push({k,L:sec,n:S.tag,rule:S.rule,ex:S.ex});S.lt.forEach(f=>{LTF.push(f);LTF_SK.push([k])})}
   });
 const FIN_OLD_LS={};
 FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{FIN_OLD_LS[id]=keys.filter(k=>FIN_LESSONS[k]).flatMap(k=>FIN_LESSONS[k].map((_,i)=>[k,i]));
@@ -3721,7 +3727,8 @@ FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{FIN_OLD_LS[id]=keys.filter(k
 const FIN_PAR={lin:["f(x) = x",x=>x,"Linear"],quad:["f(x) = x²",x=>x*x,"Quadratic"],abs:["f(x) = |x|",Math.abs,"Absolute value"],
   sqrt:["f(x) = √x",x=>x>=0?Math.sqrt(x):NaN,"Square root"],cub:["f(x) = x³",x=>x*x*x,"Cubic"],cbrt:["f(x) = ∛x",Math.cbrt,"Cube root"]};
 function finParGraph(k){const f=FIN_PAR[k][1];return gGraph({x:[-4,4],y:[-4,4],curves:[{f,d:[-4,4]}],pts:[0,1,-1,2,-2].filter(x=>isFinite(f(x))&&Math.abs(f(x))<=4).map(x=>({x,y:f(x)}))})}
-{const g=GEN.fpar;GEN.fpar=()=>{const p=g(),P=FIN_PAR[p._k];if(!P||!["s2n","n2s","e2s"].includes(p._v))return p;
+// the sheet's last page asks only for each parent's name and sketch, so test mode skips the other kinds
+{const g=GEN.fpar;GEN.fpar=()=>{let p=g();for(let i=0;FIN_TEST_ONLY&&i<200&&!["s2n","n2s","e2s"].includes(p._v);i++)p=g();const P=FIN_PAR[p._k];if(!P||!["s2n","n2s","e2s"].includes(p._v))return p;
   const G=finParGraph(p._k),asEq=p._v!=="s2n",others=shuffle(Object.keys(FIN_PAR).filter(k=>k!==p._k)).slice(0,3);
   return{...p,c:asEq?P[0]:P[2],w:others.map(k=>FIN_PAR[k][asEq?0:2]),words:asEq?0:1,q:asEq?"Which equation has this graph?":"Which parent function has this graph?",ex:G,
     why:`This is the ${P[2].toLowerCase()} parent, ${P[0]}.`,walk:[[G,"Look at the shape"],[`${P[0]} · ${P[2]}`,"Match its equation and name"]]}}}
@@ -4501,6 +4508,7 @@ const TICK_MS=420,TICK_ARM_MS=1500;
   watch("hCoins",true);watch("gCoins",true);watch("sc",true);watch("cb",false)})();
 </script>
 <script src="fin/visual.js"></script>
+<script src="viz.js"></script>
 <script src="walkfx.js"></script>
 </body>
 </html>

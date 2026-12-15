@@ -342,6 +342,8 @@
       const u = fc_uniq(3, -8, 8, true); const nc = t === 0 ? 1 : fc_ri(1, 2);
       return fc_fzGraph(u[0], u.slice(1, 1 + nc));
     }
+    // a cubic with no x to pull out has 4 terms and needs grouping (removed): show those already factored
+    if(expanded && zs.reduce(function(n, z){ return n + z[1]; }, 0) > 2 && !zs.some(function(z){ return z[0] === 0; })) expanded = false;
     const Z = fc_zl(zs), P = Z.c;
     const F = expanded ? fc_poly(P) : Z.s, ex = nm + "(x) = " + F;
     const dist = Z.zs.map(function(z){ return z[0]; });
