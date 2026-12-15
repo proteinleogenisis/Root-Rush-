@@ -9,6 +9,9 @@
   const WFX_SLIP_EXTRA_MS = 1400;  // extra pause on the step where you slipped
   const WFX_MOVE_MS = 1000;        // slide / morph time
   const WFX_FONT_MAX = 30, WFX_FONT_MIN = 15;
+  const WFX_OUT_FRAC = 0.25;       // a changing piece: old one fades in the first 25% of the move (so it never sits on top of other text)
+  const WFX_LEFT_FRAC = 0.3;       // a leftover piece fades over the first 30% while it heads into its target
+  const WFX_IN_AT = 0.6;           // new pieces fade in over the last 40%, once they are nearly in place
   const WFX_TRAIL = 3;             // how many past steps the side card lists
   const WFX_SWIPE_PX = 45;        // how far a swipe must go to skip
   const WFX_VOL = 0.06;            // sound loudness (soft)
@@ -17,7 +20,7 @@
   let O = null, timers = [], audio = null;
 
   const css = `#wfx{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
-    padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 16px);opacity:0;transition:opacity .35s;overflow:hidden}
+    padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 84px);opacity:0;transition:opacity .35s;overflow:hidden}
   #wfx.on{opacity:1}
   #wfx .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
   #wfx .lbl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--hot)}
@@ -38,8 +41,9 @@
     @keyframes wfxpop{0%{transform:scale(1)}45%{transform:scale(1.3)}100%{transform:scale(1)}}}
   #wfx .cap{margin-top:14px;text-align:center;font-size:17px;min-height:26px;transition:opacity .35s}
   #wfx .cap .slip{display:block;color:var(--hot);font-size:14px;margin-top:4px}
-  #wfx .gr{margin:14px auto 0;width:100%;max-width:420px;flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;justify-content:center;transition:opacity .5s}
-  #wfx .gr svg{width:100%;height:auto;max-height:34vh}
+  #wfx .gr{margin:14px auto 0;width:100%;max-width:420px;flex:1 1 0;min-height:140px;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;transition:opacity .5s}
+  #wfx .gr svg{width:auto;height:calc(100% - 10px);max-width:100%;max-height:calc(100% - 10px)}
+  #wfx .gr table{max-height:100%}
   #wfx .dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
   #wfx .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .4s}
   #wfx .dots i.on{background:var(--hot)}
@@ -58,9 +62,17 @@
   #wfx .pz svg{width:16px;height:16px;fill:currentColor}
   #wfx .pz.hide{display:none}
   #wfx.paused .stg,#wfx.paused .cap{opacity:.75}
+  #wfx .bef{margin-top:14px;text-align:center;opacity:0;transition:opacity .4s;min-height:22px}
+  #wfx .bef.on{opacity:1}
+  #wfx .bl{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  #wfx .bm{font-family:ui-monospace,Menlo,monospace;font-size:18px;color:var(--mute);overflow-wrap:anywhere}
+  #wfx .bm .chg{color:var(--hot);background:color-mix(in srgb,var(--hot) 16%,transparent);border-radius:4px;padding:0 1px}
+  #wfx .aft{text-align:center;margin-top:8px;opacity:0;transition:opacity .4s}
+  #wfx .aft.on{opacity:1}
+  #wfx .aft .bl{margin:0}
   #wfx .hint{text-align:center;font-size:12px;color:var(--mute);margin:-4px 0 10px}
   #wfx{touch-action:pan-y}
-  #wfx .end{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;pointer-events:none}
+  #wfx .end{position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom) + 16px);background:var(--bg);padding-top:10px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;pointer-events:none}
   #wfx .end.on{opacity:1;transform:none;pointer-events:auto}
   #wfx .rem{font-size:14px;color:var(--mute);text-align:center}
   #wfx .go{font:inherit;font-size:17px;padding:14px;border-radius:14px;border:0;background:var(--ink);color:var(--bg)}
@@ -141,12 +153,15 @@
   // an old token travelling into its replacement: same path, same color change; a crossfade partner fades evenly over
   // the whole move (so the two letters read as one changing), a leftover keeps its shape until it arrives, then shrinks in
   function merge(e, to, c, cross, into){ const M = WFX_MOVE_MS; if (window.__wfxLog) __wfxLog.push({ k: "merge", t: e.textContent, from: e.style.transform, to, c, cross, into });
-    e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${cross ? `${M}ms linear` : `${Math.round(M * .35)}ms ease ${Math.round(M * .65)}ms`}`;
+    e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${cross ? `${Math.round(M * WFX_OUT_FRAC)}ms ease-out` : `${Math.round(M * WFX_LEFT_FRAC)}ms ease-out`}`;
     setColor(e, c); e.style.transform = cross ? to : to.replace(/scale\(([\d.]+)\)/, (m, k) => `scale(${(k * 0.5).toFixed(3)})`); e.style.opacity = 0;
     setTimeout(() => e.remove(), M + 150); }
-  function emerge(e, cross){ const M = WFX_MOVE_MS; e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${cross ? `${M}ms linear` : `${Math.round(M * .5)}ms ease`}`; }
-  function setLine(text, opts = {}){ const next = tokens(text), nT = next.map(o => o.t), prev = toks.map(o => o.t), pairs = lcs(prev, nT);
-    const { P, h } = layout(next); stage.style.height = Math.max(h, 40) + "px";
+  function emerge(e, cross){ const M = WFX_MOVE_MS; e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${Math.round(M * (1 - WFX_IN_AT))}ms ease-out ${Math.round(M * WFX_IN_AT)}ms`; }
+  function setLine(text, opts = {}){ const next = tokens(text), nT = next.map(o => o.t), prev = toks.map(o => o.t), pairs0 = lcs(prev, nT);
+    const { P, h } = layout(next);
+    // a piece that changes row would sweep across the whole line over other text: treat it as a change (crossfade) instead
+    const yOf = t => { const m = String(t).match(/translate\([-\d.e]+px,\s*([-\d.e]+)px\)/); return m ? +m[1] : 0; };
+    const pairs = pairs0.filter(([i, j]) => Math.abs(yOf(toks[i].e.style.transform) - P[j].y) < 2); stage.style.height = Math.max(h, 40) + "px";
     const keep = new Map(pairs.map(([i, j]) => [j, i])), nt = new Array(nT.length), want = opts.ans ? "ans" : opts.quiet ? "" : "nw";
     const oldTf = toks.map(o => o.e.style.transform), oldC = toks.map(o => colorOf(o.e)), news = [], merges = [];
     nT.forEach((t, j) => { if (keep.has(j)) { const e = toks[keep.get(j)].e; e.style.transform = tf(P[j]); e.style.opacity = 1; setColor(e, opts.ans ? "ans" : ""); nt[j] = { t, e, sp: next[j].sp }; } });
@@ -187,11 +202,18 @@
       timers.push(setTimeout(() => step(i, S, here), at));
       t += durOf(s, i, here); }
     timers.push(setTimeout(onEnd, t)); }
+  // Before row: the line this step starts from, with the pieces that change marked, so before and after sit together
+  function showBefore(i, S){ const prev = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : O.q0, cur = S[i].text;
+    const words = t => /[A-Za-z]{3,}/.test(t);   // a sentence step ("Look for a squared factor") has no before/after to compare
+    const on = !!(prev && cur && prev !== cur && !words(prev) && !words(cur)); O.bef.classList.toggle("on", on); O.aft.classList.toggle("on", on); if (!on) { O.bef.querySelector(".bm").innerHTML = ""; return; }
+    const a = tokens(prev), b = tokens(cur).map(o => o.t), keep = new Set(lcs(a.map(o => o.t), b).map(([x]) => x));
+    O.bef.querySelector(".bm").innerHTML = a.map((o, k) => (o.sp && k ? " " : "") + (keep.has(k) ? o.t : `<span class="chg">${o.t}</span>`)).join(""); }
   const durOf = (s, i, here) => WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0);
   function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1; O.cur = i; O.t0 = Date.now(); O.dur = durOf(s, i, here);
     if (s.text) { setLine(s.text, { ans: last }); snd(last ? "chime" : "whoosh"); } else if (last) snd("chime");
     if (s.block) showBlock(s.block); else if (i === 0) showBlock(null);
-    O.cap.style.opacity = 0; setTimeout(() => { if (!O) return; O.cap.innerHTML = (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
+    const capSeq = O.capSeq = (O.capSeq || 0) + 1; showBefore(i, S);
+    O.cap.style.opacity = 0; setTimeout(() => { if (!O || O.capSeq !== capSeq) return; O.cap.innerHTML = (i > 0 || O.bef.classList.contains("on") ? "↓ " : "") + (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
     [...O.dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
     // side card: the original problem stays put; under it, what has happened to it so far (last WFX_TRAIL steps)
     const tr = O.root.querySelector(".og .tr2"), done = S.slice(0, i + 1).map((x, j) => [x, j]).filter(([x]) => x.cap || x.text).slice(-WFX_TRAIL);
@@ -211,12 +233,13 @@
     const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
       <div class="og"><div class="h">The question</div><div class="qq">${qWords(p)}</div><div class="q">${parse(p.ex || "").text || ""}</div><div class="tr2"></div></div>
-      <div class="mis">${mine}${trap}</div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
+      <div class="mis">${mine}${trap}</div><div class="bef"><span class="bl">Before</span><span class="bm"></span></div><div class="cap"></div>
+      <div class="aft"><span class="bl">After</span></div><div class="stg"><span class="ms"></span></div><div class="gr"></div>
       <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div><button class="pz"></button>
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
       <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
     document.body.appendChild(root); root.getBoundingClientRect(); root.classList.add("on");
-    O = { root, onDone: cfg.onDone, sound: cfg.sound || (() => true), ac: cfg.ac || (() => null), cap: root.querySelector(".cap"), dots: root.querySelector(".dots"), side: root.querySelector(".side") };
+    O = { root, q0: parse(p.ex || "").text, bef: root.querySelector(".bef"), aft: root.querySelector(".aft"), onDone: cfg.onDone, sound: cfg.sound || (() => true), ac: cfg.ac || (() => null), cap: root.querySelector(".cap"), dots: root.querySelector(".dots"), side: root.querySelector(".side") };
     stage = root.querySelector(".stg"); meas = root.querySelector(".ms"); gr = root.querySelector(".gr"); toks = [];
     const side = O.side, end = root.querySelector(".end"), mis = root.querySelector(".mis");
     root.querySelector(".top .txtb").onclick = () => side.classList.add("on"); side.querySelector(".cl").onclick = () => side.classList.remove("on");
@@ -246,7 +269,7 @@
       // while paused a swipe shows that one step and stays paused
       if (O.paused) { step(Math.max(0, k), S, here); O.left = O.dur; return; } runFrom(Math.max(0, k), S, here, finish); }
     function start(){ O.cur = null; const q0 = parse(p.ex || "").text; if (q0) setLine(q0, { quiet: true }); showBlock(parse(p.ex || "").block);
-      O.cap.textContent = "The problem"; timers.forEach(clearTimeout); timers = [setTimeout(() => runFrom(0, S, here, finish), 1300)]; }
+      O.capSeq = (O.capSeq || 0) + 1; O.bef.classList.remove("on"); O.aft.classList.remove("on"); O.cap.textContent = "The problem"; timers.forEach(clearTimeout); timers = [setTimeout(() => runFrom(0, S, here, finish), 1300)]; }
     // your pick first: red, then struck out, then it lifts away
     snd(pk.idk ? "pop" : "miss");
     if (!pk.idk) { timers.push(setTimeout(() => mis.classList.add("x"), 700)); }
