@@ -114,31 +114,40 @@
   const tf = (p, dy = 0) => `translate(${p.x}px,${p.y + dy}px) scale(${p.s})`;
   function mk(t, at, cls){ const e = el("span", "wtk" + (cls ? " " + cls : "")); e.appendChild(el("span", "win")); e.firstChild.textContent = t;
     e.style.opacity = 0; e.style.transform = at; stage.appendChild(e); e.getBoundingClientRect(); return e; }
-  function fadeOut(e, to){ e.style.opacity = 0; if (to) e.style.transform = to; setTimeout(() => e.remove(), WFX_MOVE_MS + 100); }
+  function fadeOut(e, to){ if (window.__wfxLog) __wfxLog.push({ k: "vanish", t: e.textContent }); e.style.opacity = 0; if (to) e.style.transform = to; setTimeout(() => e.remove(), WFX_MOVE_MS + 100); }
   // Changing a line: tokens that stay slide; a changed token crossfades on the move; leftover old tokens fly INTO the
   // new token that replaces them (shrinking as they arrive) and extra new tokens come OUT of the old ones, so the old
   // text visibly merges into the new text instead of fading away.
-  function merge(e, to){ e.style.transition = `transform ${WFX_MOVE_MS}ms cubic-bezier(.4,0,.2,1),opacity ${Math.round(WFX_MOVE_MS * .35)}ms ease ${Math.round(WFX_MOVE_MS * .65)}ms`;
-    e.style.transform = to.replace(/scale\(([\d.]+)\)/, (m, k) => `scale(${(k * 0.6).toFixed(3)})`); e.style.opacity = 0; setTimeout(() => e.remove(), WFX_MOVE_MS + 150); }
-  function emerge(e){ e.style.transition = `transform ${WFX_MOVE_MS}ms cubic-bezier(.4,0,.2,1),opacity ${Math.round(WFX_MOVE_MS * .45)}ms ease,color 1.2s ease`; }
+  const ease = "cubic-bezier(.4,0,.2,1)";
+  const colorOf = e => e.classList.contains("ans") ? "ans" : e.classList.contains("nw") ? "nw" : "";
+  const setColor = (e, c) => { e.classList.remove("nw", "ans"); if (c) e.classList.add(c); };
+  // an old token travelling into its replacement: same path, same color change; a crossfade partner fades evenly over
+  // the whole move (so the two letters read as one changing), a leftover keeps its shape until it arrives, then shrinks in
+  function merge(e, to, c, cross, into){ const M = WFX_MOVE_MS; if (window.__wfxLog) __wfxLog.push({ k: "merge", t: e.textContent, from: e.style.transform, to, c, cross, into });
+    e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${cross ? `${M}ms linear` : `${Math.round(M * .35)}ms ease ${Math.round(M * .65)}ms`}`;
+    setColor(e, c); e.style.transform = cross ? to : to.replace(/scale\(([\d.]+)\)/, (m, k) => `scale(${(k * 0.5).toFixed(3)})`); e.style.opacity = 0;
+    setTimeout(() => e.remove(), M + 150); }
+  function emerge(e, cross){ const M = WFX_MOVE_MS; e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${cross ? `${M}ms linear` : `${Math.round(M * .5)}ms ease`}`; }
   function setLine(text, opts = {}){ const next = tokens(text), nT = next.map(o => o.t), prev = toks.map(o => o.t), pairs = lcs(prev, nT);
     const { P, h } = layout(next); stage.style.height = Math.max(h, 40) + "px";
-    const keep = new Map(pairs.map(([i, j]) => [j, i])), nt = new Array(nT.length), cls = opts.quiet ? "" : "nw", oldTf = toks.map(o => o.e.style.transform);
-    nT.forEach((t, j) => { if (keep.has(j)) { const e = toks[keep.get(j)].e; e.style.transform = tf(P[j]); e.style.opacity = 1; e.classList.remove("nw"); nt[j] = { t, e }; } });
+    const keep = new Map(pairs.map(([i, j]) => [j, i])), nt = new Array(nT.length), want = opts.ans ? "ans" : opts.quiet ? "" : "nw";
+    const oldTf = toks.map(o => o.e.style.transform), oldC = toks.map(o => colorOf(o.e)), news = [], merges = [];
+    nT.forEach((t, j) => { if (keep.has(j)) { const e = toks[keep.get(j)].e; e.style.transform = tf(P[j]); e.style.opacity = 1; setColor(e, opts.ans ? "ans" : ""); nt[j] = { t, e, sp: next[j].sp }; } });
     const gaps = []; let pi = 0, pj = 0; [...pairs, [prev.length, nT.length]].forEach(([a, b]) => { gaps.push([pi, a, pj, b]); pi = a + 1; pj = b + 1; });
-    const merges = [];
     gaps.forEach(([a0, a1, b0, b1]) => { const nOld = a1 - a0, nNew = b1 - b0;
-      // where leftovers go / where extra new tokens come from, when the gap itself has none
-      const tgtIdx = nNew ? b1 - 1 : b1 < nT.length ? b1 : b0 - 1;
-      const srcTf = nOld ? oldTf[a1 - 1] : oldTf[a1] || oldTf[a0 - 1];
-      for (let k = 0; k < nNew; k++) { const j = b0 + k, t = nT[j];
-        const from = k < nOld ? oldTf[a0 + k] : srcTf; const e = mk(t, from || tf(P[j], 14), cls); emerge(e);
-        if (k < nOld) merges.push([toks[a0 + k].e, j]); nt[j] = { t, e }; }
-      for (let k = nNew; k < nOld; k++) merges.push([toks[a0 + k].e, tgtIdx]); });
-    nt.forEach((o, j) => { if (!keep.has(j)) { o.e.style.transform = tf(P[j]); o.e.style.opacity = 1; } o.e.classList.toggle("ans", !!opts.ans);
-      if (opts.ans) { o.e.classList.remove("wpop"); void o.e.offsetWidth; o.e.classList.add("wpop"); } });
-    merges.forEach(([e, j]) => { if (j >= 0 && P[j]) merge(e, tf(P[j])); else fadeOut(e, e.style.transform + " translateY(-12px)"); });
-    const my = ++seq; setTimeout(() => { if (my === seq) nt.forEach(o => o.e.classList.remove("nw")); }, WFX_MOVE_MS + 1400);
+      // nearest place for leftovers to go, and nearest old spot for extra new tokens to come from
+      const glued = k => toks[a0 + k] && toks[a0 + k].sp === false;   // like ² on x²: it melts into the token it is attached to
+      const tgt = k => nNew ? b0 + Math.min(nNew - 1, Math.round(k * nNew / Math.max(1, nOld))) : (glued(k) && b0 > 0) || b1 >= nT.length ? b0 - 1 : b1;
+      const src = k => nOld ? a0 + Math.min(nOld - 1, Math.round(k * nOld / Math.max(1, nNew))) : a1 < prev.length ? a1 : a0 - 1;
+      for (let k = 0; k < nNew; k++) { const j = b0 + k, si = k < nOld ? a0 + k : src(k), cross = k < nOld;
+        const e = mk(nT[j], si >= 0 ? oldTf[si] : tf(P[j], 14), si >= 0 ? oldC[si] : want); emerge(e, cross); news.push([e, j]); nt[j] = { t: nT[j], e, sp: next[j].sp };
+        if (cross) merges.push([toks[a0 + k].e, j, true]); }
+      for (let k = nNew; k < nOld; k++) merges.push([toks[a0 + k].e, tgt(k), false]); });
+    news.forEach(([e, j]) => { e.style.transform = tf(P[j]); e.style.opacity = 1; setColor(e, want); });
+    merges.forEach(([e, j, cross]) => { const k = j >= 0 && P[j] ? j : nt.length ? 0 : -1;
+      if (k < 0) { fadeOut(e, e.style.transform); return; } merge(e, tf(P[k]), nt[k] ? colorOf(nt[k].e) : want, cross, nt[k] && nt[k].e); });
+    nt.forEach(o => { if (opts.ans) { o.e.classList.remove("wpop"); void o.e.offsetWidth; o.e.classList.add("wpop"); } });
+    const my = ++seq; setTimeout(() => { if (my === seq) nt.forEach(o => { if (!opts.ans) { o.e.style.transition = ""; o.e.classList.remove("nw"); } }); }, WFX_MOVE_MS + 1400);
     toks = nt; }
   function clearLine(){ toks.forEach(o => o.e.remove()); toks = []; }
 
