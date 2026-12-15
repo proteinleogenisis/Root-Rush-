@@ -112,7 +112,7 @@
     const mulC = (p, q, r, s) => [p * r - q * s, p * s + q * r];
     let ex, cor, cands, walk, p, q, r, s, re, im;
     if (_n === 23) {
-      const imagM = Math.random() < 0.75;
+      const imagM = true; // the sheet multiplies by an i number (−3i(7 − i))
       const m = nz(-5, 5), a = nz(-6, 6), b = nz(-6, 6);
       const mm = Math.abs(m) === 1 ? 2 * m : m;
       if (imagM) {

@@ -285,7 +285,7 @@
     const u = Math.min(u0, v0), v = Math.max(u0, v0), b = u + v, c = u * v;
     const ex = poly([[1, 2], [b, 1], [c, 0]]), R = "(x" + SG(u) + ")(x" + SG(v) + ")";
     const L = (A, B) => lin(A, B), P = (a, b2) => prodC([L(1, a), L(1, b2)]);
-    const cands = [P(-u, -v), P(u, -v), P(-u, v), P(u + 1, v - 1), P(u - 1, v + 1)];
+    const cands = [P(-u, -v), P(u, -v), P(-u, v)]; if(u + 1 && v - 1) cands.push(P(u + 1, v - 1)); if(u - 1 && v + 1) cands.push(P(u - 1, v + 1));
     xtries(c, b, [u, v]).forEach(function(t){ cands.push(P(+t[0].replace(M, "-"), +t[1].replace(M, "-"))); });
     const walk = [
       [ex, "The trinomial to factor"],
