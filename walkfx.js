@@ -53,6 +53,11 @@
   #wfx .og .ogr.on{opacity:1;transform:none}
   #wfx .og .ogr .m{font-family:ui-monospace,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
   #wfx .og .ogr.now .a{color:var(--hot)}
+  #wfx .pz{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+    padding:11px 22px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;z-index:3}
+  #wfx .pz svg{width:16px;height:16px;fill:currentColor}
+  #wfx .pz.hide{display:none}
+  #wfx.paused .stg,#wfx.paused .cap{opacity:.75}
   #wfx .hint{text-align:center;font-size:12px;color:var(--mute);margin:-4px 0 10px}
   #wfx{touch-action:pan-y}
   #wfx .end{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;pointer-events:none}
@@ -180,9 +185,10 @@
   function runFrom(k, S, here, onEnd){ timers.forEach(clearTimeout); timers = []; let t = 0;
     for (let i = k; i < S.length; i++) { const s = S[i], at = t;
       timers.push(setTimeout(() => step(i, S, here), at));
-      t += WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0); }
+      t += durOf(s, i, here); }
     timers.push(setTimeout(onEnd, t)); }
-  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1; O.cur = i;
+  const durOf = (s, i, here) => WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0);
+  function step(i, S, here){ if (!O) return; const s = S[i], last = i === S.length - 1; O.cur = i; O.t0 = Date.now(); O.dur = durOf(s, i, here);
     if (s.text) { setLine(s.text, { ans: last }); snd(last ? "chime" : "whoosh"); } else if (last) snd("chime");
     if (s.block) showBlock(s.block); else if (i === 0) showBlock(null);
     O.cap.style.opacity = 0; setTimeout(() => { if (!O) return; O.cap.innerHTML = (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
@@ -206,7 +212,7 @@
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
       <div class="og"><div class="h">The question</div><div class="qq">${qWords(p)}</div><div class="q">${parse(p.ex || "").text || ""}</div><div class="tr2"></div></div>
       <div class="mis">${mine}${trap}</div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
-      <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div>
+      <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div><button class="pz"></button>
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
       <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
     document.body.appendChild(root); root.getBoundingClientRect(); root.classList.add("on");
@@ -214,21 +220,31 @@
     stage = root.querySelector(".stg"); meas = root.querySelector(".ms"); gr = root.querySelector(".gr"); toks = [];
     const side = O.side, end = root.querySelector(".end"), mis = root.querySelector(".mis");
     root.querySelector(".top .txtb").onclick = () => side.classList.add("on"); side.querySelector(".cl").onclick = () => side.classList.remove("on");
-    const finish = () => { end.classList.add("on"); };
+    const pz = root.querySelector(".pz"), PAUSE_IC = `<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>Pause`,
+      PLAY_IC = `<svg viewBox="0 0 16 16"><path d="M4 2.2v11.6c0 .6.7 1 1.2.6l8.4-5.8c.4-.3.4-1 0-1.3L5.2 1.6C4.7 1.2 4 1.6 4 2.2z"/></svg>Play`;
+    const setPaused = v => { O.paused = v; root.classList.toggle("paused", v); pz.innerHTML = v ? PLAY_IC : PAUSE_IC; };
+    const finish = () => { end.classList.add("on"); pz.classList.add("hide"); setPaused(false); };
+    // pause: stop the step clock (a move already on its way finishes); play: carry on with what was left of this step
+    pz.onclick = () => { if (!O) return; if (!O.paused) { timers.forEach(clearTimeout); timers = []; O.left = O.cur == null ? 0 : Math.max(0, O.dur - (Date.now() - O.t0)); setPaused(true); snd("pop"); return; }
+      setPaused(false); snd("pop"); const k = O.cur == null ? 0 : O.cur + 1, wait = Math.max(400, O.left || 0);
+      timers = [setTimeout(() => { if (O) k >= S.length ? finish() : runFrom(k, S, here, finish); }, wait)]; };
+    setPaused(false);
     side.querySelectorAll(".st").forEach((b, i) => b.onclick = () => { side.classList.remove("on"); end.classList.remove("on");
       // replay just this step: show the line before it, then animate into it
       const prevText = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : parse(p.ex || "").text;
-      clearLine(); if (prevText) setLine(prevText, { quiet: true }); timers.forEach(clearTimeout);
+      clearLine(); if (prevText) setLine(prevText, { quiet: true }); timers.forEach(clearTimeout); pz.classList.remove("hide"); setPaused(false);
       timers = [setTimeout(() => step(i, S, here), 700), setTimeout(finish, 700 + WFX_STEP_MS)]; });
     root.querySelector(".go").onclick = close;
-    root.querySelector(".rp").onclick = () => { end.classList.remove("on"); clearLine(); start(); };
+    root.querySelector(".rp").onclick = () => { end.classList.remove("on"); pz.classList.remove("hide"); clearLine(); start(); };
     // swipe left = next step now, swipe right = step back (WFX_SWIPE_PX); not while the text drawer is open
     let x0 = null, y0 = 0;
     root.addEventListener("pointerdown", e => { if (e.target.closest("button")) { x0 = null; return; } x0 = e.clientX; y0 = e.clientY; });
     root.addEventListener("pointerup", e => { if (x0 == null || !O || side.classList.contains("on")) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
       if (Math.abs(dx) < WFX_SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return; jump(dx < 0 ? 1 : -1); });
     function jump(d){ timers.forEach(clearTimeout); timers = []; const k = (O.cur == null ? -1 : O.cur) + d;
-      if (k >= S.length) { finish(); return; } end.classList.remove("on"); snd("pop"); runFrom(Math.max(0, k), S, here, finish); }
+      if (k >= S.length) { finish(); return; } end.classList.remove("on"); pz.classList.remove("hide"); snd("pop");
+      // while paused a swipe shows that one step and stays paused
+      if (O.paused) { step(Math.max(0, k), S, here); O.left = O.dur; return; } runFrom(Math.max(0, k), S, here, finish); }
     function start(){ O.cur = null; const q0 = parse(p.ex || "").text; if (q0) setLine(q0, { quiet: true }); showBlock(parse(p.ex || "").block);
       O.cap.textContent = "The problem"; timers.forEach(clearTimeout); timers = [setTimeout(() => runFrom(0, S, here, finish), 1300)]; }
     // your pick first: red, then struck out, then it lifts away
