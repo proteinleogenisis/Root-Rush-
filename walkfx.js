@@ -9,6 +9,7 @@
   const WFX_SLIP_EXTRA_MS = 1400;  // extra pause on the step where you slipped
   const WFX_MOVE_MS = 1000;        // slide / morph time
   const WFX_FONT_MAX = 30, WFX_FONT_MIN = 15;
+  const WFX_TRAIL = 3;             // how many past steps the side card lists
   const WFX_SWIPE_PX = 45;        // how far a swipe must go to skip
   const WFX_VOL = 0.06;            // sound loudness (soft)
   const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "−": "⁻", "n": "ⁿ" };
@@ -23,10 +24,11 @@
   #wfx .txtb{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
   #wfx .mis{margin-top:14px;min-height:54px;text-align:center;font-size:15px;color:var(--mute);transition:opacity .4s,transform .6s}
   #wfx .mis{font-size:17px}
-  #wfx .mis b{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:28px;color:var(--bad);position:relative;padding:0 4px}
-  #wfx .mis b:after{content:"";position:absolute;left:0;right:0;top:52%;height:2px;background:var(--bad);transform:scaleX(0);transform-origin:left;transition:transform .5s}
-  #wfx .mis.x b:after{transform:scaleX(1)}
+  #wfx .mis b.pk{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:28px;color:var(--bad);position:relative;padding:0 4px}
+  #wfx .mis b.pk:after{content:"";position:absolute;left:0;right:0;top:52%;height:2px;background:var(--bad);transform:scaleX(0);transform-origin:left;transition:transform .5s}
+  #wfx .mis.x b.pk:after{transform:scaleX(1)}
   #wfx .mis .tr{display:block;font-size:14px;margin-top:4px}
+  #wfx .mis .tr b{font-family:ui-monospace,Menlo,monospace;font-weight:500;color:var(--ink)}
   #wfx .stg{position:relative;flex:0 0 auto;margin-top:18px;transition:height .5s}
   #wfx .wtk{position:absolute;left:0;top:0;white-space:pre;font-family:ui-monospace,Menlo,monospace;line-height:1.2;
     font-size:${WFX_FONT_MAX}px;transform-origin:0 0;transition:transform ${WFX_MOVE_MS}ms cubic-bezier(.4,0,.2,1),opacity ${Math.round(WFX_MOVE_MS*.7)}ms ease,color 1.2s ease;will-change:transform,opacity}
@@ -41,6 +43,14 @@
   #wfx .dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
   #wfx .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .4s}
   #wfx .dots i.on{background:var(--hot)}
+  #wfx .og{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+  #wfx .og .h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  #wfx .og .q{font-family:ui-monospace,Menlo,monospace;font-size:15px;overflow-wrap:anywhere}
+  #wfx .og .tr2{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+  #wfx .og .ogr{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:baseline;opacity:0;transform:translateY(-4px);transition:opacity .5s,transform .5s}
+  #wfx .og .ogr.on{opacity:1;transform:none}
+  #wfx .og .ogr .m{font-family:ui-monospace,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+  #wfx .og .ogr.now .a{color:var(--hot)}
   #wfx .hint{text-align:center;font-size:12px;color:var(--mute);margin:-4px 0 10px}
   #wfx{touch-action:pan-y}
   #wfx .end{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;pointer-events:none}
@@ -175,6 +185,10 @@
     if (s.block) showBlock(s.block); else if (i === 0) showBlock(null);
     O.cap.style.opacity = 0; setTimeout(() => { if (!O) return; O.cap.innerHTML = (s.cap || "") + (i === here ? `<span class="slip">Your slip was here</span>` : ""); O.cap.style.opacity = 1; if (i === here) snd("slip"); }, 260);
     [...O.dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
+    // side card: the original problem stays put; under it, what has happened to it so far (last WFX_TRAIL steps)
+    const tr = O.root.querySelector(".og .tr2"), done = S.slice(0, i + 1).map((x, j) => [x, j]).filter(([x]) => x.cap || x.text).slice(-WFX_TRAIL);
+    tr.innerHTML = done.map(([x, j]) => `<div class="ogr${j === i ? " now" : ""}"><span class="a">${j === i ? "▸" : "↓"}</span><span>${x.cap || ""}${x.text && j < i ? `: <span class="m">${x.text}</span>` : ""}</span></div>`).join("");
+    requestAnimationFrame(() => tr.querySelectorAll(".ogr").forEach(r => r.classList.add("on")));
     O.side.querySelectorAll(".st").forEach((b, j) => b.style.opacity = j <= i ? 1 : 0.5); }
 
   function play(cfg){ if (O) close(); if (!document.getElementById("wfxcss")) { const s = el("style"); s.id = "wfxcss"; s.textContent = css; document.head.appendChild(s); }
@@ -182,10 +196,11 @@
     // the last line should be the answer itself
     if (S.length && parse(p.c).text && S[S.length - 1].text !== parse(p.c).text && !S[S.length - 1].text.endsWith(parse(p.c).text)) S.push({ text: parse(p.c).text, block: null, cap: "The answer" });
     const root = el("div"); root.id = "wfx";
-    const mine = pk.idk ? `Let's see how to get it` : `You picked <b>${parse(pk.text).text || "?"}</b>`;
+    const mine = pk.idk ? `Let's see how to get it` : `You picked <b class="pk">${parse(pk.text).text || "?"}</b>`;
     const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
-      <div class="mis">${mine}${trap}</div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
+      <div class="mis">${mine}${trap}</div>
+      <div class="og"><div class="h">Original problem</div><div class="q">${parse(p.ex || "").text || "(see graph)"}</div><div class="tr2"></div></div><div class="stg"><span class="ms"></span></div><div class="cap"></div><div class="gr"></div>
       <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div>
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
       <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
