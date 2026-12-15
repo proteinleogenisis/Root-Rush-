@@ -567,7 +567,7 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
     <span class="tag" id="tg"></span>
     <div class="qm" id="qm"><span class="qm-b"><i id="qmBar"></i></span><span id="qmTxt"></span></div>
     <div class="q" id="qt"></div>
-    <div class="ex mono" id="ex"></div>
+    <div class="ex mono" id="ex"></div><div id="stp"></div>
     <div id="opts"></div>
     <div id="why" class="why hidden"></div>
     <button class="big hidden" id="go" style="margin-top:14px">Got it, keep going</button>
@@ -4000,6 +4000,10 @@ function playPool(){
   if(st.pool)return um(st.pool);
   const c=curSkill(st.day);if(c)return [c];
   return um(LESSONS[st.day])}
+// Step buttons under a Finals question (steptool.js): tap a step, the app does that step's math. No penalty for a wrong step.
+const STEP_TOOL=true;
+function stepTool(p){if(!window.RRSteps)return;RRSteps.clear();if(!STEP_TOOL||!p||p.type||p.typed||st.quiz)return;
+  RRSteps.mount($("stp"),p,{opts:$("opts"),can:()=>!(st.locked||st.done||st.paused||st.mode!=="main"),beep:f=>beep(f,.06,"sine",.07)})}
 function next(){
   document.body.classList.remove("typing");
   if(st.done||st.mode!=="main")return;
@@ -4042,7 +4046,7 @@ function next(){
     const opts=shuffle([p.c,...p.w.slice(0,3)]);st.cur.opts=opts;
     opts.forEach((o,i)=>box.appendChild(mkBtn("opt "+(p.words?"words":"mono"),`<kbd>${i+1}</kbd><span>${o}</span>`,()=>pickIdx(i))));
   }
-  st.locked=false;st.sel=null;st.qStart=performance.now();if(calcOpen)tpRender();$("idk").classList.remove("hidden");
+  st.locked=false;stepTool(st.cur);st.sel=null;st.qStart=performance.now();if(calcOpen)tpRender();$("idk").classList.remove("hidden");
 }
 // Final quiz: a tap only selects an answer; "Lock it in" confirms it, so a mis-tap can be fixed.
 const QUIZ_CONFIRM=true;
@@ -4165,7 +4169,7 @@ function setQM(k,anim){const x=xpOf(k);$("qm").classList.remove("hidden");$("qmB
 const POP_MS=1500,POP_MISS_MS=1500;let popT=0;
 function popup(t,c,ms){const p=$("pop");p.innerHTML=t;p.style.color=c;p.classList.remove("on");void p.offsetWidth;p.classList.add("on");clearTimeout(popT);popT=setTimeout(()=>p.classList.remove("on"),ms||POP_MS)}
 function resolve(ok){
-  st.locked=true;$("idk").classList.add("hidden");st.total++;
+  st.locked=true;$("idk").classList.add("hidden");if(window.RRSteps)RRSteps.lock();st.total++;
   if(st.quiz){st.qi++;st.qres.push([st.cur.key,ok?1:0]);
     // A quiz miss counts right away (saved now), so quitting or closing the app can't dodge it.
     // Each quiz answer also counts as an attempt, so the account sync (more attempts wins) keeps this result on every device.
@@ -4227,7 +4231,7 @@ function walkFx(){const p=st.cur;if(!WALK_FX||!window.RRWalkFx||!p||p.type||!(st
   RRWalkFx.play({p,pk:st.pk||{},steps:st.wkAll,here:st.wkHere,sound:()=>sound,ac:()=>ac,onDone:()=>$("go").click()})}
 $("go").onclick=()=>{st.paused=false;st.wkAll=null;if(st.time<=0)return finish();window.scrollTo({top:0,behavior:"smooth"});next()};
 
-function startLightning(){$("idk").classList.add("hidden");
+function startLightning(){if(window.RRSteps)RRSteps.clear();$("idk").classList.add("hidden");
   st.mode="lt";st.ltTime=20;st.ltScore=0;st.ltLock=false;st.ltWrong=false;st.ltP=ltPool(st.day);
   beep(660,.1,"square",.08);beep(880,.1,"square",.08,.1);beep(1320,.2,"square",.08,.2);buzz([30,30,30]);
   popup("Lightning round!","var(--root)");
@@ -4510,5 +4514,6 @@ const TICK_MS=420,TICK_ARM_MS=1500;
 <script src="fin/visual.js"></script>
 <script src="viz.js"></script>
 <script src="walkfx.js"></script>
+<script src="steptool.js"></script>
 </body>
 </html>
