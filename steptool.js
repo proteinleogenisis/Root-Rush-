@@ -23,8 +23,8 @@
   const RULES = {
     fvert: [[/^Read a and b/, "Read a and b"], [/^Put a and b/, VERT], [/^Work out the bottom/, 2], [/^Put x = /, "Plug x in to get y"], [/^Work out each piece/, 2],
       [/line through the vertex/, "Write the vertex and axis"], [/^Flip the sign inside/, "Flip the sign inside, keep the end"], [/^The vertex is/, "Write the vertex"], [/^The axis is/, "Draw the line through it"]],
-    ftrans: [[/in front stretches|^Minus flips it; the size|minus in front flips/, FRONT], [/^Vertex: flip/, "Find the vertex"], [/^Inside, the move/, INSIDE], [/^Positive a opens/, "Up or down?"],
-      [/number at the end moves/, END], [/^Put the moves/, TOG], [/^Domain: x/, "Find the domain"], [/^Range: y/, "Find the range"], [/^Domain and range/, 1],
+    ftrans: [[/in front stretches|^Minus flips it; the size|minus in front flips/, FRONT], [/^Inside, the move/, INSIDE], [/takes any x$/, "Check the shape"], [/^So y goes/, "Is there a minus in front?"],
+      [/number at the end moves/, END], [/^Put the moves/, TOG], [/^(The|No) number at the end (is|means)/, END], [/^Domain and range/, 1],
       [/^Reflect over/, "Put a minus in front"], [/^Stretch by/, "Multiply by the stretch number"], [/^(Left|Right) .*replace x/, XPART], [/^(Up|Down) .*at the end/, "Add or subtract at the end"],
       [/^Multiply .* by each part/, 1], [/^(Add|Combine) the plain numbers/, "Combine the plain numbers"], [/^Write it as g/, 1], [/^Write out f/, "Write f(x), then the shift"],
       [/^Write f\(x\) in brackets/, "Put f(x) in brackets"], [/^Multiply every term/, EVERY]],
@@ -55,7 +55,7 @@
     finv: [[/^Swap/, "Swap x and y"], [/^Square root both/, SQRT], [/^Raise both/, "Raise to the power"], [/root of both sides$/, NOPM], [/^Rename y/, "Write f⁻¹(x)"], [/^Multiply the .* into/, 1], [/^Same as|^It differs/, "Compare with g(x)"], ...BOTH]
   };
   // Steps that do not help on that problem: classic slips first. Never a step that would really get the answer.
-  const WRONG = { 1: [VERT, SQRT], 2: [VERT, SQRT], 3: ["Swap x and y", X], 4: ["Swap x and y", X], 5: [VERT, SQRT], 6: [VERT, SQRT], 7: ["Swap x and y", SQRT], 8: ["Keep the sign inside", X],
+  const WRONG = { 1: [INSIDE, VERT, SQRT], 2: [INSIDE, VERT, SQRT], 3: ["Swap x and y", X], 4: ["Swap x and y", X], 5: [INSIDE, VERT, SQRT], 6: [INSIDE, VERT, SQRT], 7: ["Swap x and y", SQRT], 8: ["Keep the sign inside", X],
     9: ["One plus, one minus", SQRT], 10: ["Put them in brackets", SQRT], 11: [SPLIT, SQRT], 12: [X, SPLIT], 13: [SPLIT, SQRT], 14: [OPP, SQRT], 15: [SPLIT], 16: [X],
     17: ["Square it", I2], 18: ["Square it", I2], 19: ["Square it", I2], 20: ["Square it", I2], 21: [EACH, I2], 22: [FL2, I2], 23: [FL2, "Pull out i"], 24: ["Square each part", FL2], 25: ["Square each part", FL2],
     26: [SQRT, "Swap x and y"], 27: [SQRT, "Swap x and y"], 28: [SQRT, "Swap x and y"], 29: ["Square both sides", "Swap x and y"], 30: ["Square both sides", "Swap x and y"],
@@ -66,7 +66,7 @@
     61: ["Add under one root", "Multiply the root numbers"], 62: ["Add under one root", "Take groups of 3 out"], 63: ["Add under one root", PAIRS],
     64: ["Square both sides"], 65: ["Cube both sides"], 66: ["Square both sides"], 67: ["Cube both sides", SPLIT], 68: ["Put 1 over it"], 69: ["Put 1 over it"], 70: ["Put 1 over it"] };
   // These do not depend on each other, so any order is fine.
-  const FREE = new Set([FRONT, INSIDE, END, "Find the vertex", "Up or down?", "Find the domain", "Find the range", "Look at the crossings", "Look for a bounce"]);
+  const FREE = new Set([FRONT, INSIDE, END, "Look at the crossings", "Look for a bounce"]);
 
   const plain = h => String(h == null ? "" : h).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   // The question's steps as taps: [{label, lines:[[math, caption]], viz}], or null if a caption has no rule.

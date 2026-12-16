@@ -175,14 +175,14 @@
     }
     const R = DOM + ", " + rangeS(a, k);
     const cands = [DOM + ", " + rangeS(-a, k), DOM + ", " + rangeS(a, -k), DOM + ", " + rangeS(a, h), DOM + ", " + (a > 0 ? N(k) + " < y < ∞" : M + "∞ < y < " + N(k)), N(h) + " ≤ x < ∞, " + rangeS(a, k), DOM + ", " + rangeS(-a, -k), M + "∞ < x < ∞, " + M + "∞ < y < ∞"].map(s => cd(s));
-    const g1 = graphViz(P, a, h, k, { from: 1 }), g2 = graphViz(P, a, h, k, {});
-    walk.push([ex, "Compare " + nm + " with the parent " + par]);
-    walk.push(["Vertex (" + N(h) + ", " + N(k) + ")", "Vertex: flip the sign inside, k is the end", g1]);
-    walk.push(["a = " + N(a) + ": opens " + (a > 0 ? "up" : "down"), "Positive a opens up, negative opens down", g2]);
-    walk.push([DOM, "Domain: x can be any number", g2]);
-    walk.push([rangeS(a, k), "Range: y stops at the vertex height", g2]);
-    walk.push([R, "Domain and range together", g2]);
-    return { _n: n, q: "State the domain and range of " + nm + ".", ex: ex, c: R, w: choose(cd(R), cands, () => cd(DOM + ", " + rangeS(pick([-1, 1]), ri(-6, 6)))), why: "The vertex height is the lowest or highest y. Any x works.", walk: walk, words: 1 };
+    // Dec 16 (student: "a simpler pattern"): three looks instead of a vertex: the shape, a minus in front, the number at the end.
+    const g = () => Object.assign(graphViz(P, a, h, k), { pts: [[h, k]] }), up = a > 0, shape = P === "sq" ? "A square" : "Absolute value";
+    walk.push([ex, "Look at three things: shape, front, end"]);
+    walk.push([DOM, shape + " takes any x", g()]);
+    walk.push([up ? "No minus in front: opens up" : "Minus in front: opens down", up ? "So y goes up to ∞" : "So y goes down to " + M + "∞", g()]);
+    walk.push([rangeS(a, k), (k ? "The number at the end is " + N(k) : "No number at the end means 0") + ": y " + (up ? "starts" : "stops") + " there", g()]);
+    walk.push([R, "Domain and range together", g()]);
+    return { _n: n, q: "State the domain and range of " + nm + ".", ex: ex, c: R, w: choose(cd(R), cands, () => cd(DOM + ", " + rangeS(pick([-1, 1]), ri(-6, 6)))), why: shape + " takes any x. " + (up ? "No minus in front: y goes up from " : "Minus in front: y goes down from ") + N(k) + (k ? ", the number at the end." : " (no number at the end)."), walk: walk, words: 1 };
   }
 
   // g from words: #3 (f = a parent) and #4 (f = a shifted function, stretch then shift)

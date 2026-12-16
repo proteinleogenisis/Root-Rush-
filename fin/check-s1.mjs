@@ -144,9 +144,9 @@ function checkViz(v, c){ // c: {sk, p, fit, X, Y, f (question function), zeros, 
       } else {
         const PFn = { sq: x => x * x, abs: Math.abs, lin: x => x }[v.f]; if(!PFn) throw new Error("graph f");
         const y = x => v.a * PFn(x - v.h) + v.k;
-        if(v.pts.length !== 3) throw new Error("graph pts count");
+        if(v.pts.length !== (c.vOnly ? 1 : 3)) throw new Error("graph pts count");
         v.pts.forEach(p => { if(!near(y(p[0]), p[1])) throw new Error("graph pt " + p + " off the curve"); });
-        if(!(v.pts[0][0] === v.h && v.pts[0][1] === v.k && v.pts[1][0] === v.h - 1 && v.pts[2][0] === v.h + 1)) throw new Error("graph: pts are not vertex + one each side");
+        if(!(v.pts[0][0] === v.h && v.pts[0][1] === v.k && (c.vOnly || v.pts[1][0] === v.h - 1 && v.pts[2][0] === v.h + 1))) throw new Error("graph: pts are not vertex + one each side");
         if(Array.isArray(v.from)){ const g = c.p.walk.slice(0, c.step).map(s => s[2]).filter(q => q && q.t === "graph" && !q.zeros).pop(), w = g ? [g.a, g.h, g.k] : [1, 0, 0];
           if(v.from.join() !== w.join()) throw new Error("graph starts at " + v.from + ", the step before shows " + w);
           if(v.from.join() === [v.a, v.h, v.k].join()) throw new Error("graph does not move");
@@ -259,7 +259,7 @@ function chkFtrans(p){
     void truthKeyF; void kf;
     lineCheckGeneric(sk, p, line => { if(/^[a-z]\(x\) = /.test(line)){ if(!eqF(F(line.split("=")[1], E), f)) throw new Error("g line != ex"); bump("ftrans:gline"); } });
     const P0 = abs ? "abs" : "sq";
-    runViz(sk, p, { env: E, zeros: [], graph: (v, y, c) => { if(v.f !== P0) throw new Error("graph parent"); if(![1, a].includes(v.a) || ![0, h].includes(v.h) || ![0, k].includes(v.k)) throw new Error("graph stage");  if(c.last && !eqF(y, f)) throw new Error("final graph != ex"); } , plug: () => { throw new Error("plug"); } });
+    runViz(sk, p, { vOnly: /^State the domain/.test(p.q), env: E, zeros: [], graph: (v, y, c) => { if(v.f !== P0) throw new Error("graph parent"); if(![1, a].includes(v.a) || ![0, h].includes(v.h) || ![0, k].includes(v.k)) throw new Error("graph stage");  if(c.last && !eqF(y, f)) throw new Error("final graph != ex"); } , plug: () => { throw new Error("plug"); } });
     return;
   }
   if(p._n === 3 || p._n === 4){
