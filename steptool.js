@@ -91,14 +91,14 @@
 .stp-b{display:grid;grid-template-columns:1fr 1fr;gap:6px}.stp-b button{font-size:14px;line-height:1.15;font-weight:600;padding:5px 8px;min-height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
 .stp-b button.used{opacity:.35}.stp-b button.not{animation:stpno .3s;border-color:var(--bad);color:var(--bad)}.stp-b button.hint{border-color:var(--root);box-shadow:0 0 0 2px var(--root)}
 @keyframes stpno{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}@keyframes stpin{from{opacity:0;transform:translateY(8px)}}
-.stp-b button:last-child:nth-child(odd){grid-column:1/-1}.stp-w{margin-top:8px}.stp-w:empty{display:none}body.stepping .race,body.stepping #vs,body.stepping .calc-fab,body.stepping #qm{display:none}body.stepping .hud .stat{padding-top:5px;padding-bottom:5px}body.stepping .ex{padding:8px 6px}.stp-l{text-align:center;font-size:15px;color:var(--mute);padding:2px 4px;white-space:nowrap}.stp-l.now{font-size:22px;color:var(--ink);font-weight:600;padding:6px 4px;animation:stpin .35s}.stp-l.end{color:var(--good)}
+.stp-b button:last-child:nth-child(odd){grid-column:1/-1}.stp-w{margin-top:8px}.stp-w:empty{display:none}body.stepping .race,body.stepping #vs,body.stepping .calc-fab,body.stepping #qm{display:none}body.stepping .hud .stat{padding-top:5px;padding-bottom:5px}body.plugged .fml,body.stepping .fml:not(:has(.mf)){display:none}body.stepping .ex{padding:8px 6px}.stp-l{text-align:center;font-size:15px;color:var(--mute);padding:2px 4px;white-space:nowrap}.stp-l.now{font-size:22px;color:var(--ink);font-weight:600;padding:6px 4px;animation:stpin .35s}.stp-l.end{color:var(--good)}
 .stp-l.wrap{white-space:normal;text-wrap:balance}.stp-c{text-align:center;font-size:13px;color:var(--mute);margin-bottom:2px}
 .stp-v{height:165px;margin-top:2px;display:flex;justify-content:center;align-items:center}.stp-v:empty{display:none}.stp-v svg{width:100%;height:100%;max-height:165px}
 #opts.stp-off{display:none}@media (max-height:740px){.stp-v,.stp-v svg{height:150px;max-height:150px}.stp-b button{font-size:13px;min-height:40px;padding:4px 8px}}
 @media (prefers-reduced-motion:reduce){.stp-l.now,.stp-b button.not{animation:none}}`;
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
   let cur = null;
-  function clear() { if (!cur) return; cur.dead = true; cur.ts.forEach(clearTimeout); if (window.RRViz) RRViz.clear(cur.v); cur.v.remove(); document.body.classList.remove("stepping"); cur.host.innerHTML = ""; cur.opts.classList.remove("stp-off"); cur = null; }
+  function clear() { if (!cur) return; cur.dead = true; cur.ts.forEach(clearTimeout); if (window.RRViz) RRViz.clear(cur.v); cur.v.remove(); document.body.classList.remove("stepping", "plugged"); cur.host.innerHTML = ""; cur.opts.classList.remove("stp-off"); cur = null; }
   // o: {opts: the answer list, can(): taps allowed, beep(f), start: question line}
   function mount(host, p, o) {
     clear(); const todo = plan(p); if (!todo) return false;
@@ -110,8 +110,8 @@
     const show = on => { o.opts.classList.toggle("stp-off", !on); tg.textContent = on ? "Hide answers" : "Show answers"; };
     tg.onclick = () => show(o.opts.classList.contains("stp-off"));
     if (plain(p.walk[0][0]) !== plain(p.ex)) S.log.push(p.walk[0]);
-    const fit = e => { let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && f > 14) e.style.fontSize = (--f) + "px"; if (e.scrollWidth > e.clientWidth + 1) e.classList.add("wrap"); };
-    const draw = () => { w.innerHTML = ""; S.log.slice(-STP_TRAIL - 1).forEach((s, i, A) => { const last = i === A.length - 1; const e = el("div", "stp-l mono" + (last ? " now" + (S.todo.length || S.busy ? "" : " end") : ""), s[0]);
+    const fit = e => { let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && f > 14) e.style.fontSize = (--f) + "px"; if (e.scrollWidth > e.clientWidth + 1) { e.classList.add("wrap"); while (e.scrollWidth > e.clientWidth + 1 && f > 9) e.style.fontSize = (--f) + "px"; } };
+    const draw = () => { w.innerHTML = ""; S.log.slice(-(S.log.slice(-3).some(s => window.RRMath && (RRMath.parse(s[0]) || []).some(u => u.n)) ? 1 : STP_TRAIL) - 1).forEach((s, i, A) => { const last = i === A.length - 1; const e = el("div", "stp-l mono" + (last ? " now" + (S.todo.length || S.busy ? "" : " end") : ""), window.RRMath ? RRMath.html(s[0]) : s[0]);
       if (last) w.appendChild(el("div", "stp-c", s[1])); w.appendChild(e); fit(e); }); };
     const pic = z => { if (!window.RRViz) return; RRViz.clear(S.v); S.v.innerHTML = ""; if (!z) return; const r = RRViz.render(S.v, z, {}); if (!r) { S.v.innerHTML = ""; return; } S.v.getAnimations({ subtree: true }).forEach(a => { a.playbackRate = STP_PIC_SPEED; }); };
     const right = () => S.todo[0] && S.todo[0].label;
@@ -123,7 +123,7 @@
         if (S.miss >= STP_HINT_AFTER) [...bs.children].forEach(x => x.classList.toggle("hint", x.textContent === right())); return; }
       S.miss = 0; const m = S.todo.splice(i, 1)[0]; [...bs.children].forEach(x => { x.classList.remove("hint", "not"); if (x === b && !S.todo.some(t => t.label === label)) x.classList.add("used"); });
       if (!S.moved) { S.moved = true; document.body.classList.add("stepping"); tg.classList.remove("hidden"); show(false); }
-      S.busy = true; say("Which step is next?"); const viz = i > 0 || S.swapped ? (S.swapped = true, m.viz && m.viz.from && m.viz.from !== 1 ? null : m.viz) : m.viz; pic(viz);
+      if (/^Plug into|^x = −b/.test(label)) document.body.classList.add("plugged"); S.busy = true; say("Which step is next?"); const viz = i > 0 || S.swapped ? (S.swapped = true, m.viz && m.viz.from && m.viz.from !== 1 ? null : m.viz) : m.viz; pic(viz);
       let k = 0; const line = () => { if (S.dead) return; S.log.push(m.lines[k++]); if (k >= m.lines.length) S.busy = false; draw(); if (o.beep) o.beep(520 + S.log.length * 45);
         if (S.busy) S.ts.push(setTimeout(line, STP_GLUE_MS)); else if (!S.todo.length) { say("Done. Tap your answer.", "good"); bs.style.display = "none"; o.opts.after(S.v); tg.classList.add("hidden"); show(true); } };
       line();

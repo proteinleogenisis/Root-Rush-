@@ -7,6 +7,7 @@
 (function(){
   const WFX_STEP_MS = 3400;        // time per step (move + read)
   const WFX_SLIP_EXTRA_MS = 1400;  // extra pause on the step where you slipped
+  const WFX_PTY_MS = 350;          // plain line turning into stacked fractions / root signs
   const WFX_MOVE_MS = 1000;        // slide / morph time
   const WFX_FONT_MAX = 30, WFX_FONT_MIN = 15;
   const WFX_OUT_FRAC = 0.25;       // a changing piece: old one fades in the first 25% of the move (so it never sits on top of other text)
@@ -36,6 +37,7 @@
   #wfx .mis .tr{display:block;font-size:14px;margin-top:4px}
   #wfx .mis .tr b{font-family:ui-monospace,Menlo,monospace;font-weight:500;color:var(--ink)}
   #wfx .stg{position:relative;flex:0 0 auto;margin-top:18px;transition:height .5s}
+  #wfx .pty{position:absolute;left:0;right:0;top:0;text-align:center;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;line-height:1.35;opacity:0;transition:opacity ${WFX_PTY_MS}ms ease}#wfx .pty.on{opacity:1}#wfx .pty.wr{white-space:normal;text-wrap:balance}#wfx .pty.ans{color:var(--good)}
   #wfx .wtk{position:absolute;left:0;top:0;white-space:pre;font-family:ui-monospace,Menlo,monospace;line-height:1.2;
     font-size:${WFX_FONT_MAX}px;transform-origin:0 0;transition:transform ${WFX_MOVE_MS}ms cubic-bezier(.4,0,.2,1),opacity ${Math.round(WFX_MOVE_MS*.7)}ms ease,color 1.2s ease;will-change:transform,opacity}
   #wfx .wtk .win{display:inline-block}
@@ -112,12 +114,14 @@
   #wfx.vzw .dots{margin:6px 0}`;
 
   function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  // pretty(text): the same line with stacked fractions and root signs (mathfmt.js), or null when there is nothing to stack
+  const raws = new Map(); const pretty = t => { const r = raws.get(t) || t, h = window.RRMath ? RRMath.html(r) : r; return h === r ? null : h; };
   // HTML math → plain text (sup digits become superscript characters) + the first picture block (svg/table), if any.
   function parse(html){ const d = el("div", null, String(html == null ? "" : html)); let block = null;
     d.querySelectorAll("svg,table").forEach(b => { if (!block) block = b.outerHTML; b.remove(); });
     d.querySelectorAll("sup").forEach(s => { s.textContent = [...s.textContent].map(c => SUP[c] || c).join(""); });
     d.querySelectorAll("br").forEach(b => b.replaceWith(" "));
-    return { text: d.textContent.replace(/\s+/g, " ").trim(), block }; }
+    const text = d.textContent.replace(/\s+/g, " ").trim(); if (!block && !/<(?!\/?sup>)/.test(String(html))) raws.set(text, String(html)); return { text, block }; }
   // tokens keep whether a space came before them, so word lines keep their spaces
   function tokens(text){ const out = []; const re = /(\s*)(\d+(?:\.\d+)?|[a-zA-Z]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+|\S)/g; let m;
     while ((m = re.exec(text))) out.push({ t: m[2], sp: m[1].length > 0 }); return out; }
@@ -189,7 +193,13 @@
     setColor(e, c); e.style.transform = cross ? to : to.replace(/scale\(([\d.]+)\)/, (m, k) => `scale(${(k * 0.5).toFixed(3)})`); e.style.opacity = 0;
     setTimeout(() => e.remove(), M + 150); }
   function emerge(e, cross){ const M = WFX_MOVE_MS; e.style.transition = `transform ${M}ms ${ease},color ${M}ms linear,opacity ${Math.round(M * (1 - WFX_IN_AT))}ms ease-out ${Math.round(M * WFX_IN_AT)}ms`; }
-  function setLine(text, opts = {}){ const next = tokens(text), nT = next.map(o => o.t), prev = toks.map(o => o.t), pairs0 = lcs(prev, nT);
+  // Pieces slide as plain text; once they have landed the line turns into its stacked form (.pty) in the same place.
+  let pty = null;
+  function dropPretty(){ if (!pty) return; const p = pty; pty = null; clearTimeout(p._t); p.remove(); toks.forEach(o => { o.e.style.transition = "none"; o.e.style.opacity = 1; void o.e.offsetWidth; o.e.style.transition = ""; }); }
+  function addPretty(text, cls, plainH){ const h = pretty(text); if (!h) return plainH; const W = stage.clientWidth || 340, e = el("div", "pty " + cls, h); stage.appendChild(e); let f = O && O.vz ? WFX_VZ_FONT_MAX : WFX_FONT_MAX; e.style.fontSize = f + "px";
+    while (e.scrollWidth > W && f > WFX_FONT_MIN) e.style.fontSize = (--f) + "px"; if (e.scrollWidth > W) { e.classList.add("wr"); while (e.scrollWidth > W && f > 9) e.style.fontSize = (--f) + "px"; }
+    const H = Math.max(plainH, e.offsetHeight + 4); pty = e; e._t = setTimeout(() => { if (pty !== e) return; e.classList.add("on"); toks.forEach(o => { o.e.style.transition = `opacity ${WFX_PTY_MS}ms ease`; o.e.style.opacity = 0; }); }, WFX_MOVE_MS + 80); return H; }
+  function setLine(text, opts = {}){ dropPretty(); const next = tokens(text), nT = next.map(o => o.t), prev = toks.map(o => o.t), pairs0 = lcs(prev, nT);
     const { P, h } = layout(next);
     // a piece that changes row would sweep across the whole line over other text: treat it as a change (crossfade) instead
     const yOf = t => { const m = String(t).match(/translate\([-\d.e]+px,\s*([-\d.e]+)px\)/); return m ? +m[1] : 0; };
@@ -212,8 +222,8 @@
       if (k < 0) { fadeOut(e, e.style.transform); return; } merge(e, tf(P[k]), nt[k] ? colorOf(nt[k].e) : want, cross, nt[k] && nt[k].e); });
     nt.forEach(o => { if (opts.ans) { o.e.classList.remove("wpop"); void o.e.offsetWidth; o.e.classList.add("wpop"); } });
     const my = ++seq; setTimeout(() => { if (my === seq) nt.forEach(o => { if (!opts.ans) { o.e.style.transition = ""; o.e.classList.remove("nw"); } }); }, WFX_MOVE_MS + 1400);
-    toks = nt; }
-  function clearLine(){ toks.forEach(o => o.e.remove()); toks = []; }
+    toks = nt; stage.style.height = addPretty(text, opts.ans ? "ans" : "", Math.max(h, 40)) + "px"; }
+  function clearLine(){ dropPretty(); toks.forEach(o => o.e.remove()); toks = []; }
 
   // ---------- pictures: graphs draw themselves ----------
   let gr;
@@ -414,6 +424,7 @@
   function showBefore(i, S){ if (S[i].viz) { O.bef.classList.remove("on"); O.aft.classList.remove("on"); return; } const prev = i > 0 ? (S.slice(0, i).reverse().find(s => s.text) || {}).text : O.q0, cur = S[i].text;
     const words = t => /[A-Za-z]{3,}/.test(t);   // a sentence step ("Look for a squared factor") has no before/after to compare
     const on = !!(prev && cur && prev !== cur && !words(prev) && !words(cur)); O.bef.classList.toggle("on", on); O.aft.classList.toggle("on", on); if (!on) { O.bef.querySelector(".bm").innerHTML = ""; return; }
+    const pv = pretty(prev); if (pv) { O.bef.querySelector(".bm").innerHTML = pv; return; }
     const a = tokens(prev), b = tokens(cur).map(o => o.t), keep = new Set(lcs(a.map(o => o.t), b).map(([x]) => x));
     O.bef.querySelector(".bm").innerHTML = a.map((o, k) => (o.sp && k ? " " : "") + (keep.has(k) ? o.t : `<span class="chg">${o.t}</span>`)).join(""); }
   const durOf = (s, i, here) => WFX_STEP_MS + (i === here ? WFX_SLIP_EXTRA_MS : 0) + (s.block && !s.text ? 600 : 0) + (s.how ? WFX_HOW_EXTRA_MS : 0);
@@ -426,7 +437,7 @@
     [...O.dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
     // side card: the original problem stays put; under it, what has happened to it so far (last WFX_TRAIL steps)
     const tr = O.root.querySelector(".og .tr2"), done = S.slice(0, i + 1).map((x, j) => [x, j]).filter(([x]) => x.cap || x.text).slice(-WFX_TRAIL);
-    tr.innerHTML = done.map(([x, j]) => `<div class="ogr${j === i ? " now" : ""}"><span class="a">${j === i ? "▸" : "↓"}</span><span>${x.cap || ""}${x.text && j < i ? `: <span class="m">${x.text}</span>` : ""}</span></div>`).join("");
+    tr.innerHTML = done.map(([x, j]) => `<div class="ogr${j === i ? " now" : ""}"><span class="a">${j === i ? "▸" : "↓"}</span><span>${x.cap || ""}${x.text && j < i ? `: <span class="m">${pretty(x.text) || x.text}</span>` : ""}</span></div>`).join("");
     requestAnimationFrame(() => tr.querySelectorAll(".ogr").forEach(r => r.classList.add("on")));
     O.side.querySelectorAll(".st").forEach((b, j) => b.style.opacity = j <= i ? 1 : 0.5); }
 
@@ -440,15 +451,15 @@
     S.forEach(s => { if (s.viz) { s.vms = window.RRViz ? RRViz.ms(s.viz) : 0; if (!s.vms) s.viz = null; } }); const hasViz = S.some(s => s.viz);
     try { addHow(S, parse(p.ex || "").text, p); } catch (e) {}
     const root = el("div", hasViz ? "vzw" : ""); root.id = "wfx";
-    const mine = pk.idk ? `Let's see how to get it` : `You picked <b class="pk">${parse(pk.text).text || "?"}</b>`;
+    const mine = pk.idk ? `Let's see how to get it` : `You picked <b class="pk">${(t => pretty(t) || t)(parse(pk.text).text || "?")}</b>`;
     const trap = !pk.idk && p.trap && pk.text != null && p.trap[pk.text] ? `<span class="tr">${p.trap[pk.text]}</span>` : "";
     root.innerHTML = `<div class="top"><span class="lbl">${pk.idk ? "Watch how" : "Let's fix it"}</span><button class="txtb">Text steps</button></div>
-      <div class="og"><div class="h">The question</div><div class="qq">${qWords(p)}</div><div class="q">${parse(p.ex || "").text || ""}</div><div class="tr2"></div></div>
+      <div class="og"><div class="h">The question</div><div class="qq">${qWords(p)}</div><div class="q">${(t => pretty(t) || t)(parse(p.ex || "").text || "")}</div><div class="tr2"></div></div>
       <div class="mis">${mine}${trap}</div><div class="bef"><span class="bl">Before</span><span class="bm"></span></div><div class="cap"></div>
       <div class="aft"><span class="bl">After</span></div><div class="stg"><span class="ms"></span></div><div class="gr"></div>
       <div class="dots">${S.map(() => "<i></i>").join("")}</div><div class="hint">Swipe ← → to skip a step</div><button class="pz"></button>
       <div class="end"><div class="rem">${p.why ? "Remember: " + p.why : ""}</div><button class="go">Got it, keep going</button><button class="rp">Watch again</button></div>
-      <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? steps[i][0] : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
+      <div class="side"><h3>Steps as text <button class="txtb cl">Close</button></h3>${S.map((s, i) => `<button class="st${i === here ? " here" : ""}"><span class="m">${steps[i] ? (window.RRMath ? RRMath.html(steps[i][0]) : steps[i][0]) : s.text}</span><small>${s.cap}${i === here ? " · your slip was here" : ""}</small></button>`).join("")}</div>`;
     document.body.appendChild(root); root.getBoundingClientRect(); root.classList.add("on");
     O = { vz: hasViz, root, q0: parse(p.ex || "").text, bef: root.querySelector(".bef"), aft: root.querySelector(".aft"), onDone: cfg.onDone, sound: cfg.sound || (() => true), ac: cfg.ac || (() => null), cap: root.querySelector(".cap"), dots: root.querySelector(".dots"), side: root.querySelector(".side") };
     stage = root.querySelector(".stg"); meas = root.querySelector(".ms"); gr = root.querySelector(".gr"); toks = [];

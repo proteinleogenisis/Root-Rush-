@@ -71,7 +71,10 @@ const MEASURE = (sel) => {
   const out = { texts: [], frame: null }; const el = document.querySelector(sel); const svg = el.querySelector("svg"); if (!svg) return out;
   const fr = svg.getBoundingClientRect(), ctm = svg.getScreenCTM(); out.frame = { l: fr.left, t: fr.top, r: fr.right, b: fr.bottom };
   const vis = n => { for (let e = n; e && e !== svg.parentNode; e = e.parentNode) { if (e.nodeType !== 1) continue; const cs = getComputedStyle(e); if (+cs.opacity < 0.15 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
-  svg.querySelectorAll("text").forEach(t => { if (!t.textContent.trim() || !vis(t)) return; const r = t.getBoundingClientRect(); const fs = parseFloat(getComputedStyle(t).fontSize) * (t.getScreenCTM() ? Math.hypot(t.getScreenCTM().a, t.getScreenCTM().b) : 1);
+  const px1 = t => parseFloat(getComputedStyle(t).fontSize) * (t.getScreenCTM() ? Math.hypot(t.getScreenCTM().a, t.getScreenCTM().b) : 1);
+  // a stacked fraction or a drawn root sign is one piece: its plain text is in data-s
+  svg.querySelectorAll("g.rrv-m").forEach(g => { if (!vis(g)) return; const r = g.getBoundingClientRect(); out.texts.push({ s: g.dataset.s.replace(/\s+/g, " ").trim(), l: r.left, t: r.top, r: r.right, b: r.bottom, px: Math.min(...[...g.querySelectorAll("text")].map(px1)) }); });
+  svg.querySelectorAll("text").forEach(t => { if (t.closest("g.rrv-m") || !t.textContent.trim() || !vis(t)) return; const r = t.getBoundingClientRect(); const fs = parseFloat(getComputedStyle(t).fontSize) * (t.getScreenCTM() ? Math.hypot(t.getScreenCTM().a, t.getScreenCTM().b) : 1);
     const SUPM = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹", "-": "⁻", "−": "⁻" };
     const str = [...t.querySelectorAll("tspan")].map(ts => ts.getAttribute("font-size") ? [...ts.textContent].map(c => SUPM[c] || c).join("") : ts.textContent).join("").replace(/\s+/g, " ").trim();
     out.texts.push({ s: str, l: r.left, t: r.top, r: r.right, b: r.bottom, px: fs }); });
