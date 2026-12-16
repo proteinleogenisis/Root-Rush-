@@ -3823,15 +3823,18 @@ function markPaid(){let ch=0;for(const k in sk)if(sk[k]&&(sk[k].m||(+sk[k].xp||0
 // Progress reset (Nov 20, the student asked to restart from lesson 1): a save carries prst, the time of its last reset.
 // A newer reset wipes skills, passed days and lessons (coins, stage, runs, best scores and streak stay); an older save's
 // learning progress is ignored when merging. PRST_ACCT holds the reset time per account (keyed by a hash of the name).
-const PRST_ACCT={"h19avre4":Date.UTC(2026,10,20,18)};
+const PRST_ACCT={"h19avre4":Date.UTC(2026,11,16,19,50)}; // Dec 16: he asked to redo every skill (was Nov 20)
 let prst=+LS.get("prst",0)||0;
 function nameHash(u){let h=5381;for(const ch of String(u||"").toLowerCase())h=((h*33)^ch.charCodeAt(0))>>>0;return"h"+h.toString(36)}
-function wipeProgress(t){markPaid();sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.7":[],"5.3v2":[1]};prst=t;LS.set("prst",prst);selDay="5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
+// The old progress is kept on the device under "prstBak" (undo: merge it back by hand).
+function wipeProgress(t){markPaid();LS.set("prstBak",{at:Date.now(),from:prst,skills:sk,passed,learnedBy});sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.7":[],"5.3v2":[1]};learnedDiv2(learnedBy);finRm1(learnedBy);prst=t;LS.set("prst",prst);selDay=FIN_ONLY?"F1":"5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
 function prstCheck(){if(!acct)return;const t=PRST_ACCT[nameHash(acct.user)]||0;if(t>prst)wipeProgress(t)}
 // Nov 30 (the student asked): mark Day 3 complete on his account once per device. All Day 3 skills mastered and lessons
 // learned, Day 3 passed (unlocks Day 4). No coins: the one-time mastery and day bonuses are marked as already paid.
+// A reset after GRANT_T cancels the grant.
+const GRANT_T=Date.UTC(2026,10,30);
 const GRANT_ACCT={"h19avre4":["5.3"]};
-function grantCheck(){if(!acct)return;const ds=GRANT_ACCT[nameHash(acct.user)]||[];let ch=0;
+function grantCheck(){if(!acct||prst>GRANT_T)return;const ds=GRANT_ACCT[nameHash(acct.user)]||[];let ch=0;
   ds.forEach(d=>{const f="grant_"+d;if(LS.get(f,false))return;LESSONS[d].forEach(k=>{const o=sk[k]||{};sk[k]={...o,r:(o.r||0)+1,t:(o.t||0)+1,xp:MX,m:true,rec:[...(o.rec||[]),1].slice(-10)};econ.rl["m:"+k]=1});
     learnedBy[d]=LEARNS[d].map((_,j)=>j);passed[d]=true;econ.rl["q:"+d]=1;LS.set(f,true);ch=1});
   if(ch){ensureDue();saveEcon();saveLocal()}}
