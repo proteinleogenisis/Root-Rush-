@@ -113,7 +113,7 @@
   const UPS = [
     { s: "A video channel has # followers. The count grows %% each week.", ask: "How many followers after ^?", y: "followers", u: "followers", per: "week", a: [200, 400, 500, 800, 1000, 2000] },
     { s: "A rare sneaker sells for $#. The price goes up %% each year.", ask: "What is the price after ^?", y: "the price in dollars", u: "", per: "year", a: [100, 200, 400, 500] },
-    { s: "A savings account has $#. It grows %% each year.", ask: "How much is in it after ^?", y: "dollars saved", u: "", per: "year", a: [100, 200, 400, 800, 1000] },
+    { s: "A rare trading card is worth $#. The value goes up %% each year.", ask: "What is the card worth after ^?", y: "the card's value in dollars", u: "", per: "year", a: [100, 200, 400, 800, 1000] },
     { s: "A new game has # players. The number goes up %% each month.", ask: "How many players after ^?", y: "players", u: "players", per: "month", a: [400, 500, 1000, 2000, 4000] }];
   const DNS = [
     { s: "A phone costs $# new. Its value drops %% each year.", ask: "What is it worth after ^?", y: "the phone's value in dollars", u: "", per: "year", a: [400, 500, 800, 1000] },
@@ -352,7 +352,7 @@
       const X = kind === "kx" ? k + "x" : kind === "k" ? "" + k : "x + " + k, V = kind === "kx" ? k * X0 : kind === "k" ? k : X0 + k, ex = n === 6321 ? lgn(b) + " " + b + "<sup>" + X + "</sup>" : b + "<sup>" + lg(b, X) + "</sup>";
       const T = b === "e" ? null : kind === "kx" ? cd(b * k + "x", b * V) : kind === "k" ? cd("" + b * k, b * V) : cd(b + "x + " + b * k, b * V);
       const half = kind === "k" ? cd("" + b, bn) : cd("x", X0), other = n === 6321 ? cd(b + "<sup>" + X + "</sup>", Math.pow(bn, V)) : cd(lg(b, X), lnv(b, V));
-      return Q(n, 0, "Simplify.", ex, cd(X, V), [T, half, other, kind === "k" ? cd("1", 1) : cd("" + k, k), b === "e" ? cd("1/" + wrap(X), 1 / V) : null],
+      return Q(n, 0, "Simplify.", ex, cd(X, V), [T, half, other, kind === "k" ? cd("1", 1) : cd("" + k, k), b === "e" ? cd("1/" + (kind === "k" ? X : "(" + X + ")"), 1 / V) : null],
         "Same base " + b + ", so the log and the power undo each other.", [
           [ex, b === "e" ? "ln is just log with base e" : b === 10 ? "No small number means base 10" : "Look at the two bases"],
           ["log base = " + b + ", power base = " + b, "Same base: they undo each other", calc(["log base", "" + b], ["power base", "" + b])],

@@ -146,7 +146,8 @@
     const why = "Inside is opposite, the end is as it looks" + (a === 1 ? "." : ", the front " + (a === -1 ? "flips." : a < 0 ? "flips and stretches." : "stretches."));
     const fill = () => [a, pick([h, -h, h + 1]), pick([k, -k, k + 1])];
     if(n !== 6414){
-      const mk = v => { const s = moves(v[0], v[1], v[2]); return s ? cd(s, key(v)) : null; }, c = mk([a, h, k]), walk = [[eq, "Compare it with the parent graph"]];
+      // after a flip, "up 3" and "down 3" can both be argued (down 3 first, then flip), so that pair is never offered together
+      const mk = v => { if(a < 0 && k && v[0] === a && v[1] === h && v[2] === -k) return null; const s = moves(v[0], v[1], v[2]); return s ? cd(s, key(v)) : null; }, c = mk([a, h, k]), walk = [[eq, "Compare it with the parent graph"]];
       if(a !== 1) walk.push([(a === -1 ? "minus in front" : N(a) + " in front") + ": " + moves(a, 0, 0).toLowerCase(), front, gz(f, b, a, 0, 0, [1, 0, 0])]);
       if(h) walk.push([inner(h) + ": " + moves(1, h, 0).toLowerCase(), "Inside is opposite: " + SG(-h).trim() + " goes " + (h > 0 ? "right" : "left"), gz(f, b, a, h, 0, [a, 0, 0])]);
       if(k) walk.push([SG(k).trim() + ": " + moves(1, 0, k).toLowerCase(), "The end is as it looks: " + SG(k).trim() + " goes " + (k > 0 ? "up" : "down"), gz(f, b, a, h, k, [a, h, 0])]);
@@ -253,7 +254,7 @@
   const xmtype = gen([6701, 6702, 6703, 6704, 6705], function(n){
     const x0 = pick([0, 0, 1, 2]), xs = [0, 1, 2, 3].map(i => x0 + i);
     if(n === 6705){
-      const kind = pick(["lin", "exp", "dec", "quad"]), Y = series(kind), k = Y.slice(0, 3), c = Y[3], d = diffs(Y), u = xs.slice(0, 3), r = ratio(k[1], k[2]);
+      const kind = pick(["lin", "exp", "dec", "quad"]), Y = safe(kind), k = Y.slice(0, 3), c = Y[3], d = diffs(Y), u = xs.slice(0, 3), r = ratio(k[1], k[2]);
       const name = kind === "lin" ? "linear" : kind === "quad" ? "quadratic" : "exponential", first = ylist(k.concat("?"));
       const cands = [k[2] + d[1], k[2] + d[0], k[2] + d[1] + (d[1] - d[0]), k[2] * k[2] / k[1], k[2] + 2 * d[1], k[2] + k[0]].map(v => Number.isInteger(v) ? cd(N(v)) : null), W = choose(cd(N(c)), cands, () => cd(N(c + pick([-2, -1, 1, 2]))));
       const walk = [[first, name === "linear" ? "Linear means same + each time" : name === "quadratic" ? "Quadratic means same second difference" : "Exponential means same × each time"]];
@@ -438,7 +439,7 @@
       wrong: { 6401: ["Read the number inside", "Put 0 in for x"], 6402: ["Read the number inside", "Put 0 in for x"], 6403: ["Read the number at the end", "Put 0 in for x"], 6404: ["Read the number at the end", "Is there a minus in front?"], 6405: ["Write it as y =", "Set the inside equal to 0"] } },
 
     { key: "xgmove", sec: "H4", tag: "Describe the moves", hw: "6.4",
-      rule: "Three looks. <b>Inside is opposite</b>: x − 3 goes right. <b>The end is as it looks</b>: + 1 goes up. <b>The front</b>: a minus flips it, a number stretches it.",
+      rule: "Three looks. <b>Inside is opposite</b>: x − 3 goes right. <b>The end is as it looks</b>: + 1 goes up. <b>The front</b>: a minus flips it, a number above 1 stretches it.",
       ex: "y = 2" + sp("x − 3") + " + 1<br>right 3, up 1", gen: xgmove,
       lessons: [
         { hw: "6.4 · Graphs", t: "Inside is opposite", rule: "Inside (with the x) does the opposite of its sign. The number at the end does what it looks like.", prob: "y = 2" + sp("x − 3") + " + 1",
@@ -465,7 +466,7 @@
         { hw: "6.6 · Solve", t: "Same base, equal exponents", rule: "Write both sides with one small base (2, 3, 5 or 10). Then the exponents must be equal.", prob: "2" + sp("3x") + " = 64",
           steps: [["2" + sp("3x") + " = 64", "Look for one small base: 2"], ["2" + sp("3x") + " = 2" + sp("6"), "Write 64 with base 2"], ["3x = 6", SAME], ["x = 2", "Divide both sides by 3"]],
           chk: { q: "Solve 3" + sp("x − 1") + " = 27.", o: ["x = 4", "x = 3", "x = 2", "x = 10"], a: 0, why: "27 is 3³, so x − 1 = 3 and x = 4." } },
-        { hw: "6.6 · Solve", t: "Change both sides, or a fraction", rule: "If the bases differ, write both with the small one and multiply the exponents. A 1/ on the bottom means a negative exponent.", prob: "4" + sp("x") + " = 2" + sp("x + 5"),
+        { hw: "6.6 · Solve", t: "Change both sides, or a fraction", rule: "If the bases differ, write both with the small one and multiply the exponents. 1 over a power means a negative exponent.", prob: "4" + sp("x") + " = 2" + sp("x + 5"),
           steps: [["4" + sp("x") + " = 2" + sp("x + 5"), "Look for one small base: 2"], ["(2²)" + sp("x") + " = 2" + sp("x + 5"), "Write 4 with base 2"], ["2" + sp("2x") + " = 2" + sp("x + 5"), "Power of a power: multiply the exponents"], ["2x = x + 5", SAME], ["x = 5", "Subtract x from both sides"]],
           chk: { q: "Solve 5" + sp("x") + " = 1/25.", o: ["x = −2", "x = 2", "x = 1/2", "x = −5"], a: 0, why: "25 is 5², and 1/5² is 5" + sp("−2") + ", so x = −2." } }],
       lt: [
@@ -492,7 +493,7 @@
         () => { const v = pick([3, 5, 6, 7, 11]), r = maybe(LG(2) + " " + v, LG(v) + " 2"); return lt("If 2" + sp("x") + " = " + v + ", then x = " + r[0], r[1], "The base stays the base: x = log₂ " + v + "."); },
         () => { const v = ri(2, 20), r = maybe("ln ", "log "); return lt("If e" + sp("x") + " = " + v + ", then x = " + r[0] + v, r[1], "Base e uses ln."); },
         () => { const v = ri(2, 9), r = maybe("log ", "ln "); return lt("If 10" + sp("x") + " = " + v + ", then x = " + r[0] + v, r[1], "Base 10 uses plain log."); },
-        () => { const a = ri(2, 6), v = pick([3, 5, 7, 9]), r = maybe("divide both sides by " + a, "take the log of " + a * v); return lt("In " + a + " · 2" + sp("x") + " = " + a * v + ", the first step is: " + r[0], r[1], "Get the power alone first."); },
+        () => { const a = ri(2, 6), v = pick([3, 5, 7, 9]), r = maybe("divide both sides by " + a, "take the log of " + a * v); return lt("In " + a + " · 2" + sp("x") + " = " + a * v + ", the easiest first step is: " + r[0], r[1], "Get the power alone first."); },
         () => { const c = ri(2, 6), v = ri(2, 9), r = maybe("divide by " + c, "multiply by " + c); return lt("From " + c + "x = ln " + v + ", the next step is: " + r[0], r[1], c + "x means " + c + " times x, so divide."); },
         () => { const e = ri(2, 6), v = Math.pow(2, e) + 1, r = maybe(e, e + 1); return lt("log₂ " + v + " is between " + r[0] + " and " + (r[0] + 1), r[1], "2" + pw(e) + " = " + (v - 1) + ", just under " + v + "."); }],
       steps: [[/^Write it as a log/, "Write it as a log"], [/^Type it in/, "Type it in the calculator"], ...BOTH],
@@ -541,7 +542,7 @@
       wrong: { 6711: ["Subtract the y's", "Square root both sides"], 6712: ["Subtract the y's", "Square root both sides"], 6713: ["Subtract the y's", "Use the first y as a"], 6714: ["Subtract the y's", "Divide by 2"], 6715: ["Subtract the y's", "Use the first y as a"] } },
 
     { key: "xlprop", sec: "H7", tag: "Log properties", hw: "6.5",
-      rule: "Inside one log: <b>times becomes plus</b>, <b>divide becomes minus</b>, <b>the exponent comes to the front</b>. Going back to one log, do it in reverse.",
+      rule: "Inside one log: <b>times becomes plus</b>, <b>divide becomes minus</b>, <b>the exponent comes to the front</b>. Going back to one log, do it in reverse. (x is positive.)",
       ex: "log₂ (5x³)<br>= log₂ 5 + log₂ x³<br>= log₂ 5 + 3 log₂ x", gen: xlprop,
       lessons: [
         { hw: "6.5 · Honors · Log properties", t: "Break one log apart", rule: "Look inside. Times becomes plus. Divide becomes minus. An exponent comes to the front.", prob: "log₂ (5x³)",
@@ -553,7 +554,7 @@
       lt: [
         () => { const u = ri(2, 9), r = maybe(" + ", " · "); return lt("log₂ (" + u + "x) = log₂ " + u + r[0] + "log₂ x", r[1], T_PL + "."); },
         () => { const u = ri(2, 9), r = maybe(" − ", " ÷ "); return lt("log₃ (x/" + u + ") = log₃ x" + r[0] + "log₃ " + u, r[1], D_MI + "."); },
-        () => { const m = ri(2, 6), r = maybe(m + " ln x", "ln (" + m + "x)"); return lt("ln x" + pw(m) + " = " + r[0], r[1], E_FR + "."); },
+        () => { const m = pick([3, 5, 7]), r = maybe(m + " ln x", "ln (" + m + "x)"); return lt("ln x" + pw(m) + " = " + r[0], r[1], E_FR + "."); },
         () => { const u = ri(2, 9), v = ri(3, 9), r = maybe(u * v, u + v); return lt("log " + u + " + log " + v + " = log " + r[0], r[1], "Plus becomes times: " + u + " · " + v + " = " + u * v + "."); },
         () => { const v = ri(2, 6), k = ri(3, 6), r = maybe(k, v * k - v); return lt("log₅ " + v * k + " − log₅ " + v + " = log₅ " + r[0], r[1], "Minus becomes divide: " + v * k + " ÷ " + v + " = " + k + "."); },
         () => { const u = ri(2, 9), r = maybe("log₂ " + u + " + log₂ x", "log₂ (" + u + " + x)"); return lt("log₂ (" + u + "x) = " + r[0], r[1], "The plus goes between two logs, not inside one."); }],
@@ -577,7 +578,7 @@
         () => { const h = ri(4, 9), x = -ri(1, 9); if(x + h === 0) return lt("x = " + N(x) + " is allowed in ln (x + " + h + ")", false, "The inside is 0; a log needs a positive inside."); return lt("x = " + N(x) + " is allowed in ln (x + " + h + ")", x + h > 0, "The inside is " + N(x + h) + "."); },
         () => { const u = ri(2, 9), r = maybe(u, -u); return lt("If ln (x + 1) = ln " + (u + 1) + ", then x = " + N(r[0]), r[1], "The insides are equal: x + 1 = " + (u + 1) + "."); },
         tf("", "A log needs a positive inside", "The inside of a log can be negative", "No power of a positive base is negative or 0."),
-        () => { const k = ri(1, 9), r = maybe("subtract " + k, "write it as a power"); return lt("In log₂ x + " + k + " = " + (k + 3) + ", the first step is: " + r[0], r[1], "Get the log alone first."); },
+        () => { const k = ri(1, 9), r = maybe("subtract " + k, "write it as a power"); return lt("In log₂ x + " + k + " = " + (k + 3) + ", the easiest first step is: " + r[0], r[1], "Get the log alone first."); },
         tf("", "A negative x is fine if the inside is positive", "A negative x is never allowed in a log equation", "Check the inside, not x. In log (x + 5), x = −2 gives 3.")],
       steps: [[/^Write it as a power/, "Write it as a power"], [/^Check/, "Is the inside positive?"], [/^Same log, so/, "Set the insides equal"], [/^Plus becomes times/, "Make one log"], [/^Multiply out/, 1], [/^Multiply to/, "X method, then opposites"], ...BOTH],
       wrong: { 6621: ["Set it equal to 0", "Square root both sides"], 6622: ["Set it equal to 0", "Square root both sides"], 6623: ["Write it as a power", "Square root both sides"], 6624: ["Add the insides", "Square root both sides"] } }
