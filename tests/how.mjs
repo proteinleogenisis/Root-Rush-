@@ -4,7 +4,7 @@
 import { webkit, devices } from "playwright";
 const b=await webkit.launch();const p=await b.newPage({...devices["iPhone 14 Pro"],viewport:{width:393,height:852},colorScheme:"dark"});const errs=[];p.on("pageerror",e=>errs.push(String(e)));
 await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);
-const r=await p.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));FIN_TEST_ONLY=false;/* sheet questions bring their own pictures (viz.js); How panels are for the older generators */const keys=FIN_IDS.flatMap(d=>LESSONS[d]);const bad=[];let panels=0,rowsChecked=0,qs=0,withHow=0;
+const r=await p.evaluate(async([si,sn])=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));FIN_TEST_ONLY=false;/* sheet questions bring their own pictures (viz.js); How panels are for the older generators */const keys=FIN_IDS.flatMap(d=>LESSONS[d]).filter((_,i)=>i%sn===si);const bad=[];let panels=0,rowsChecked=0,qs=0,withHow=0;
  // independent arithmetic: numbers, + − · ( ) ² ³ and implicit multiply, through JS itself
  const js=t=>t.replace(/−/g,"-").replace(/·/g,"*").replace(/(\d|\))\s*\(/g,"$1*(").replace(/\)\s*(\d)/g,")*$1").replace(/(\d+|\([^()]*\))²/g,"($1)**2").replace(/(\d+|\([^()]*\))³/g,"($1)**3");
  const val=t=>{if(!/^[\d\s+\-−·()²³]+$/.test(t))return null;try{const v=Function("return ("+js(t)+")")();return isFinite(v)?v:null}catch(e){return null}};
@@ -19,5 +19,5 @@ const r=await p.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms
       if(vs.some(v=>Math.abs(v-vs[0])>1e-9))bad.push(k+": row does not add up: "+part)}}}
    const st=R.querySelector(".stg");st.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:300,clientY:400}));st.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,clientX:100,clientY:402}));await wait(700)}
   withHow+=got;RRWalkFx.close();await wait(420)}
- return {qs,withHow,panels,rowsChecked,nbad:bad.length,bad:[...new Set(bad)].slice(0,12)}});
+ return {qs,withHow,panels,rowsChecked,nbad:bad.length,bad:[...new Set(bad)].slice(0,12)}},(process.env.SH||"0/1").split("/").map(Number));
 console.log(JSON.stringify(r,null,1));console.log(r.nbad||!r.rowsChecked?"FAILED":"all ok",errs.slice(0,2));await b.close();

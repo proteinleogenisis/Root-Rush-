@@ -1,0 +1,107 @@
+/* RACE WATCH. A chronograph built for a 3-minute race.
+   Saira: squared, narrow-to-wide family drawn like instrument dials, and it carries every math sign the app uses.
+   Black dial, bare steel, lume for anything you have earned, coral only on the hand and the start button. */
+@import url("https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..700&display=swap");
+:root,:root:not([data-theme="light"]){--bg:#0a0b0b;--card:#121414;--ink:#f3f2ec;--mute:#a7aba6;--line:#303433;--root:#cfe3b4;--pow:#cfe3b4;--hot:#e4683d;--good:#a8d675;--goodbg:#17210f;--bad:#f59c92;--badbg:#321512;--ghost:#7d827f;
+  --coral:#d85a30;--onhot:#140803;--steel:#8d9391;--steel-hi:#c9cecb}
+body{font-family:Saira,system-ui,sans-serif;font-stretch:88%}
+.mono{font-family:Saira,system-ui,sans-serif;font-stretch:100%;font-weight:500;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--root);outline-offset:3px}
+
+/* buttons are machined parts: 6px corners, one lit top edge */
+button{border-radius:6px;background:#171a19;border-color:#3a3f3d;box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+.big,.big.learnbtn{background:var(--coral);border-color:#f08a62;color:var(--onhot);font-stretch:112%;font-weight:700;border-radius:6px;min-height:56px;padding:14px}
+.small{min-height:44px;border-radius:6px}
+.ldots button.on,.tag.rm,.l-step b,.rd.on .rd-s{color:var(--onhot)}
+.card{border-radius:8px}
+
+/* top of Home */
+.topbar{padding:0 0 6px;gap:0}
+.brand{font-stretch:125%;font-weight:700;font-size:22px;letter-spacing:0;text-transform:uppercase}
+.ibtn,.profbtn{width:44px;height:44px;background:none;border:0;box-shadow:none}.profbtn svg{width:36px;height:36px;border-radius:50%}
+.brandr{gap:0;margin-right:-4px}.ic{stroke-width:1.5;stroke-linecap:butt;stroke-linejoin:miter}
+.hstats{margin-top:0;min-height:32px;font-size:14px}.hstats .hs:nth-of-type(1){box-shadow:none}
+.hs,.acct{box-shadow:none;background:none}button.hs,.acct{min-height:44px;margin:-6px 0}
+#home .hstats span.hs:nth-of-type(1){display:none}
+.sync{margin:0 0 8px;font-size:12px}
+.chaps{gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}
+.chaps button{border:0;border-radius:0;box-shadow:none;background:none;min-height:48px;padding:6px 8px;font-size:15px}
+.chaps button+button{border-left:1px solid var(--line)}
+.chaps button.on{background:#1c201f;color:var(--ink)}.chaps button.on small{color:var(--mute)}
+/* sections: an engraved scale, not six boxes */
+#dsw{display:flex;gap:0;margin:0 0 8px;border-bottom:1px solid var(--line);padding-top:7px;
+  background:repeating-linear-gradient(90deg,#4a4f4d 0 1px,transparent 1px calc(100%/30)) 0 0/100% 5px no-repeat}
+#dsw button,#dsw[data-n="7"] button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:none;box-shadow:none;padding:4px 0 7px;min-height:50px;font-size:12px;font-weight:500;font-stretch:75%;color:var(--mute);position:relative;overflow:visible;line-height:1.15}
+#dsw button b{display:block;font-size:20px;font-stretch:100%;font-weight:600;color:inherit}
+#dsw button.on{color:var(--ink)}
+#dsw button.on::before{content:"";position:absolute;top:-7px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:9px solid var(--coral)}
+.dnote:empty{display:none}
+.htabs{padding:0;margin-bottom:10px;gap:22px;border-bottom:1px solid var(--line)}
+.htabs button{flex:none;min-width:44px;border:0;background:none;box-shadow:none;border-radius:0;min-height:44px;padding:8px 0;font-size:16px;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.htabs button.on{background:none;color:var(--ink);border-bottom-color:var(--ink)}
+
+/* the dial */
+.hero{border:0;background:none;padding:0}
+.eyebrow{font-size:13px;font-weight:500}
+.hero-t{font-size:27px;font-stretch:100%;font-weight:600;margin:0 0 2px;line-height:1.1}
+#heroRules .mono{text-align:left!important;line-height:1.35!important;font-size:13px;color:var(--mute);font-stretch:88%}
+.wdial{display:block;width:min(100%,276px);margin:-14px auto 0;border-radius:50%;
+  background:conic-gradient(from 20deg,#0a0b0b,#1d201f 9%,#0b0c0c 20%,#191c1b 33%,#0a0b0b 46%,#1e2120 58%,#0b0c0c 71%,#171a19 84%,#0a0b0b)}
+.wdial text{font-family:Saira,system-ui,sans-serif;fill:var(--ink)}
+.prog .lbar,.prog .learnrow{display:none}.prog{margin:2px 0 10px}.prog .mrow{justify-content:center;font-size:14px}
+.mbadge{text-align:center}
+#home .tiles{grid-template-columns:1fr 1fr 1fr;margin:8px 0 10px}
+.tile{border-radius:6px;background:#171a19;border-color:#3a3f3d;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:8px 10px;min-height:60px}
+.tile .ic{grid-row:1/3;width:26px;height:26px;color:var(--steel-hi)!important}.tile b{align-self:end;line-height:1.1;font-size:16px}.tile small{align-self:start;font-size:12px}
+.tile.todo::after{border-radius:0;background:var(--root);width:9px;height:3px;top:0;right:12px}
+#home .cz-strip{aspect-ratio:auto;border-radius:6px;min-height:60px}.cz-strip .czs-d{display:none}
+.goal{font-size:14px}.check{border-radius:3px;border-color:var(--steel)}
+.mini{font-size:13px;text-align:left}
+
+/* the race: score, combo and time are three subdials. --v (0-100) comes from s1.js */
+#quit,.idk{box-shadow:none}.g-coins{border-radius:6px;border-color:var(--line);min-height:44px;padding:0 12px}
+.hud{gap:0;justify-items:center;margin-bottom:0}
+.stat{--v:0;--c:var(--root);--n:40;width:96px;height:96px;border-radius:50%;border:1px solid #6d7371;padding:0;display:grid;place-content:center;text-align:center;
+  background:radial-gradient(closest-side,#101212 0 81%,transparent 82%),repeating-conic-gradient(from -.6deg,#0a0b0b 0 2.4deg,transparent 0 calc(360deg/var(--n))),conic-gradient(var(--c) calc(var(--v)*1%),#343937 0)}
+.stat small{font-size:13px;line-height:1;text-transform:none}.stat b{font-size:25px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+.stat:nth-child(2){--n:15;--c:var(--coral)}.stat:nth-child(3){--n:60}.stat:nth-child(3) b{font-size:29px}
+body.stepping .hud .stat{padding:0}
+.stat .meter,.time-bar{display:none}
+.race{margin:4px 0 0;height:20px}.track{top:9px;height:3px;background:repeating-linear-gradient(90deg,#5a605d 0 1px,transparent 1px 5%)}
+.dot{border-radius:0;width:12px;height:12px;top:0;background:none!important;border:6px solid transparent;border-bottom:0}.you{border-top:11px solid var(--coral)}.gh{border-top:11px solid var(--ghost)}
+#vs{margin:0 0 2px!important}.banner{min-height:0;margin:0}.banner:not(:empty){margin:2px 0 6px}
+#qc{padding:10px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+#qc.fire{box-shadow:none;border-top:3px solid var(--coral)}#qc.ltcard{box-shadow:none;border-top:3px solid var(--root)}
+.tag{background:none;padding:0;border-radius:0;font-size:15px;font-weight:600;color:var(--ink);margin:9px 0 17px}.tag.rm{background:var(--coral);padding:1px 8px;border-radius:3px}
+.idk{top:5px;right:0;border-radius:6px;border:1px solid var(--line);min-height:44px;padding:0 12px;background:none;font-size:14px}
+.qm{margin:0 0 6px;font-size:13px}.qm-b{height:5px;border-radius:0;background:#343937;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent 0 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent 0 5%)}
+.q{font-size:18px;line-height:1.3}
+.ex{background:#000;border-radius:6px;border:1px solid #6d7371;font-size:30px;font-weight:500;padding:14px 10px;margin:8px 0 2px}
+#ex.fit1,#opts .opt.fit1{word-spacing:0}
+.stp-h{margin-bottom:4px}#stp .stp-b button{border-radius:6px;background:#1a1e1c;border-color:#4b514e;font-size:15px;min-height:46px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.opt{margin-top:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;min-height:50px;padding:6px 4px;font-size:19px}
+.opt::before{content:"";flex:none;width:14px;height:14px;border:1.5px solid var(--steel);border-radius:50%}
+.opt.ok{background:var(--goodbg)}.opt.ok::before{background:var(--good);border-color:var(--good)}.opt.no{background:var(--badbg)}.opt.no::before{border-color:var(--bad);background:linear-gradient(45deg,transparent 42%,var(--bad) 42% 58%,transparent 58%)}
+#opts{margin-top:8px;border-top:1px solid var(--line)}
+.calc-fab{border-radius:6px;min-height:48px}
+
+/* result: the hand stops on your score, the bezel carries the four ranks */
+#end>div:first-child{padding:4px 0 0!important;text-align:center;display:grid;grid-template-areas:"s";justify-items:center;align-items:center}
+#end>div:first-child>*{grid-area:s}#eHead{align-self:start;margin-top:102px;font-size:15px;max-width:180px;line-height:1.15}
+#eScore{font-size:58px!important;font-weight:600;font-stretch:88%;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+#eRank{align-self:end;margin:0 0 96px!important;font-weight:600!important;font-size:18px!important}
+.wend{width:min(100%,350px);display:block;border-radius:50%;background:conic-gradient(from 20deg,#0a0b0b,#1a1d1c 9%,#0b0c0c 20%,#171a19 33%,#0a0b0b 46%,#1b1e1d 58%,#0b0c0c 71%,#151817 84%,#0a0b0b)}.wend text{font-family:Saira,system-ui,sans-serif}
+#end .card{border:0;border-radius:0;background:none;padding:0;margin-bottom:0!important}
+#end .row{padding:9px 0;font-size:16px;border-bottom:1px solid var(--line)!important}#end .row b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#eTip{margin:12px 0 14px!important;line-height:1.45!important}
+#toHome{min-height:50px}
+/* locked and used things stay readable: outline and grey text instead of fading the whole row */
+.sk.locked .sk-h,.rd.off,.ldots button:disabled,.dsw button.lock{opacity:1}.sk.locked .sk-n,.rd.off .rd-n,.rd.off .rd-t,.ldots button:disabled{color:var(--mute)}
+.lv0,.rd.off .rd-s{background:transparent;border:1px solid var(--line);color:var(--mute)}.ldots button{min-width:44px;min-height:44px}.sk-h{min-height:46px}
+#stp .stp-b button.used{opacity:1;color:var(--mute);background:none;border-style:dashed;box-shadow:none}
+.st-pc .blk{color:var(--bg)}
+#wkCtl .big,.rvbtn,.quizbtn{background:var(--coral)}#wkCtl .big{border-color:transparent}.ckeys .eq,.splash-sq{color:var(--onhot)}.goal.done .check{color:var(--bg)}
+.txtb,.rp,.pz{min-height:44px}
+@media (max-height:740px){.stat{width:84px;height:84px}.stat b{font-size:21px}.ex{font-size:26px;padding:9px 8px}.opt{min-height:46px;margin-top:0;padding:4px}#stp .stp-b button{min-height:44px;font-size:14px}#heroRules{display:none}.wdial{width:216px;margin-top:2px}.big{min-height:50px;padding:10px}
+
+ .wend{width:246px}#eHead{margin-top:66px;font-size:13px;max-width:120px}#eRank{margin-bottom:62px!important;font-size:15px!important}#eScore{font-size:40px!important}#end .row{padding:5px 0;font-size:15px}#eCoins{font-size:14px}#toHome{min-height:44px;padding:8px}}

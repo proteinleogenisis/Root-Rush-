@@ -5,10 +5,14 @@ const W=+process.env.W||393,H=+process.env.H||852,SHOT=process.env.SHOT,ONLY=pro
 const b=await webkit.launch();const p=await b.newPage({...devices["iPhone 14 Pro"],viewport:{width:W,height:H},colorScheme:process.env.CS||"dark"});const errs=[];p.on("pageerror",e=>errs.push(String(e)));
 await p.goto(process.env.URL||"file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);
 await p.evaluate(()=>{start({skill:"ffac"});});await p.waitForTimeout(600);
-const nums=[];for(let i=1;i<=70;i++)if(!(i>=38&&i<=44)&&(!ONLY||ONLY.includes(i)))nums.push(i);const bad=[],low=[];let tall=0,taps=0;
+let nums=[];for(let i=1;i<=70;i++)if(!(i>=38&&i<=44)&&(!ONLY||ONLY.includes(i)))nums.push(i);
+// CH6=1: the Chapter 6 question types instead (ch6/); SH=i/n runs every n-th one so parts can run side by side
+if(process.env.CH6)nums=(await p.evaluate(()=>{const s=new Set();CH6_IDS.flatMap(d=>LESSONS[d]).forEach(k=>{for(let i=0;i<120;i++)s.add(GEN[k]()._n)});return[...s].sort((a,b)=>a-b)})).filter(n=>!ONLY||ONLY.includes(n));
+if(process.env.SH){const[i,m]=process.env.SH.split("/").map(Number);nums=nums.filter((_,j)=>j%m===i)}
+const bad=[],low=[];let tall=0,taps=0;
 for(const n of nums){
- const ok=await p.evaluate(n=>{const g=GEN;let q=null,k;for(k of FIN_IDS.flatMap(d=>LESSONS[d])){if(k==="fpar"||!window.RRSheet[k])continue;for(let i=0;i<60&&!q;i++){const t=RRSheet[k]();if(t._n===n)q=t}if(q)break}
-  if(!q)return 0;st.ltDone=true;st.ltPending=false;st.time=170;st.paused=false;st.fix=null;st.queue=[];const old=playPool,o=RRSheet[k];RRSheet[k]=()=>q;st.queue=[{key:k,at:0}];sk[k]={r:0,t:0,xp:20};next();RRSheet[k]=o;return st.cur._n===n?1:0},n);
+ const ok=await p.evaluate(n=>{const g=GEN;let q=null,k;for(k of (n>70?CH6_IDS:FIN_IDS).flatMap(d=>LESSONS[d])){if(k==="fpar"||n<71&&!window.RRSheet[k])continue;for(let i=0;i<90&&!q;i++){const t=n>70?FIN_UNITS[k].gen():RRSheet[k]();if(t._n===n)q=t;else if(i>4&&n>70&&Math.floor(t._n/10)!==Math.floor(n/10))break}if(q)break}
+  if(!q)return 0;st.ltDone=true;st.ltPending=false;st.time=170;st.paused=false;st.fix=null;st.queue=[];const o=RRSheet[k],g0=GEN[k];RRSheet[k]=()=>q;GEN[k]=()=>({...q});st.queue=[{key:k,at:0}];sk[k]={r:0,t:0,xp:20};next();RRSheet[k]=o;GEN[k]=g0;return st.cur._n===n?1:0},n);
  if(!ok){bad.push("#"+n+" could not be asked");continue}
  const chk=async w=>{const r=await p.evaluate(()=>{const o=[];const c=document.getElementById("qc").getBoundingClientRect();document.querySelectorAll("#stp button,#stp .stp-l,#stp svg").forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.left<c.left-1||r.right>c.right+1||e.scrollWidth>e.clientWidth+2&&e.tagName!=="svg"))o.push(e.textContent.slice(0,40))});const L=[...document.querySelectorAll("#stp .stp-b,#stp .stp-l,#stp svg")].map(e=>e.getBoundingClientRect().bottom);const d=document.querySelector(".stp-b");if(d&&!d.offsetHeight)L.push(document.getElementById("opts").getBoundingClientRect().bottom);return{o,h:Math.max(...L)+scrollY}});if(r.o.length)bad.push(`#${n} ${w} sticks out: ${r.o[0]}`);if(r.h>H)low.push(`#${n} ${w} ${Math.round(r.h)}`);tall=Math.max(tall,r.h)};
  await chk("start");if(SHOT)await p.screenshot({path:`${SHOT}/${n}-0.png`});let i=0;

@@ -1,0 +1,98 @@
+/* CHAMPION RING. Platinum and cut stones in a dark green ring box: you set a stone each time you master a skill.
+   Hepta Slab: heavy antique slab like the lettering cut into class rings, used for titles and scores. Archivo sets the math and small text (it has the signs).
+   One shape everywhere, the emerald cut: a rectangle with its four corners taken off. Coral is the centre stone. */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Hepta+Slab:wght@500..900&display=swap");
+:root,:root:not([data-theme="light"]){--bg:#0c1c17;--card:#142a23;--ink:#f1f4f0;--mute:#a9bab2;--line:#2f4a41;--root:#dfe5e1;--pow:#dfe5e1;--hot:#f28058;--good:#a5dc8a;--goodbg:#1c4227;--bad:#ffaa9b;--badbg:#4a201c;--ghost:#7d9087;
+  --coral:#d85a30;--onhot:#170703;--pt:#c5cdc9;--pt-lo:#64756d;--sl:"Hepta Slab",Rockwell,serif;--c:9px}
+body{font-family:Archivo,system-ui,sans-serif}
+.mono{font-family:Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero-t,.sec h3,.l-title,h1,h2,.brand{font-family:var(--sl);letter-spacing:-.02em}
+
+/* the emerald cut: outer shape is the metal (--bd), ::before is the face (--fc) */
+.big,.opt,.tile,.stp-b button,.small,.ex,#toHome,.idk,.tfb,.seg,.chaps button,.g-coins,.stat,.calc-fab,.l-btn,.practice{
+  --bd:var(--pt-lo);--fc:#173129;position:relative;isolation:isolate;border:0;border-radius:0;background:var(--bd);box-shadow:none;
+  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.big::before,.opt::before,.tile::before,.stp-b button::before,.small::before,.ex::before,#toHome::before,.idk::before,.tfb::before,.seg::before,.chaps button::before,.g-coins::before,.stat::before,.calc-fab::before,.l-btn::before,.practice::before{
+  content:"";position:absolute;inset:1.5px;z-index:-1;background:var(--fc);--k:calc(var(--c) - .6px);
+  clip-path:polygon(var(--k) 0,calc(100% - var(--k)) 0,100% var(--k),100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,var(--k) 100%,0 calc(100% - var(--k)),0 var(--k))}
+button:focus-visible{outline:none;--bd:#fff!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.small{--c:7px;min-height:44px}
+/* the main button is the coral stone itself: two facet tones top and bottom, flat table in the middle */
+.big{--c:15px;--bd:#7d2a10;--fc:linear-gradient(#f0855f 0 7px,var(--coral) 7px calc(100% - 7px),#b94520 calc(100% - 7px));color:var(--onhot);font-family:var(--sl);font-weight:800;font-size:22px;min-height:60px;padding:14px}
+.ok{--bd:var(--good)!important;--fc:var(--goodbg)!important}.no{--bd:var(--bad)!important;--fc:var(--badbg)!important}
+.ldots button.on,.tag.rm,.l-step b,.rd.on .rd-s{background:var(--coral);color:var(--onhot)}
+.card{border-radius:0}.dnote:empty{display:none}
+
+.topbar{padding:0;gap:0}.brand{font-weight:800;font-size:25px}
+.ibtn,.profbtn{width:44px;height:44px;background:none;border:0}.profbtn svg{width:36px;height:36px;border-radius:50%}.brandr{gap:0;margin-right:-4px}
+.hstats{margin-top:0;font-size:14px;min-height:30px}button.hs,.acct{min-height:44px;margin:-7px 0}.hs b{font-weight:700}.sync{font-size:12px;margin:0 0 8px}
+.ic{stroke-linecap:butt;stroke-linejoin:miter;stroke-width:1.7}
+.chaps{gap:6px;margin-bottom:8px}.chaps button{--c:7px;--bd:var(--line);--fc:var(--bg);min-height:46px;padding:5px;font-size:15px;color:var(--mute);background:var(--bd)}
+.chaps button.on{--bd:var(--pt);--fc:var(--card);background:var(--bd);color:var(--ink)}
+/* sections: six settings in a row. Active one is bright metal */
+#dsw,#dsw[data-n="7"]{display:flex;gap:0;margin:0 0 2px}
+#dsw button,#dsw[data-n="7"] button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:none;padding:0;min-height:58px;font-size:12px;font-stretch:78%;font-weight:500;color:var(--mute);overflow:visible;line-height:1.1}
+#dsw button b{display:grid;place-content:center;width:38px;height:36px;margin:0 auto 4px;font:700 17px var(--sl);background:#23403a;color:#d3dcd7;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+#dsw button.on{color:var(--ink)}#dsw button.on b{background:linear-gradient(135deg,#f4f6f5,#aab4af 48%,#dfe4e1);color:#0c1c17}
+.htabs{padding:0;gap:0;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.htabs button{border:0;border-radius:0;background:none;min-height:44px;padding:8px 0;font-size:15px}.htabs button.on{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--pt)}
+
+.hero{border:0;background:none;padding:0}
+.eyebrow{font-size:13px;font-weight:500}.hero-t{font-size:28px;font-weight:800;line-height:1.08;margin:1px 0 6px}
+#heroRules .mono{text-align:left!important;font-size:13px;line-height:1.35!important;color:var(--mute)}
+.ring{display:block;width:100%;height:auto;margin:8px auto 0}
+.stones{list-style:none;padding:0;margin:10px 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px 6px}
+.stones li{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;font-size:13px;line-height:1.2;font-weight:600;color:var(--ink)}
+.stones svg{width:50px;height:36px;margin-bottom:4px}.stones small{font-size:12px;font-weight:400;color:var(--mute)}
+.hero .prog{display:none}.mbadge{margin:0 0 8px}
+#home .tiles{margin:8px 0 8px}.tile{display:grid;grid-template-columns:auto 1fr;column-gap:8px;text-align:left;padding:6px 8px 6px 11px;min-height:56px}
+.tile .ic{grid-row:1/3;width:25px;height:25px;color:var(--pt)!important}.tile b{align-self:end;font-size:15px;line-height:1.15}.tile small{align-self:start;font-size:12px}.tile.todo::after{content:none}
+#home .cz-strip{aspect-ratio:auto;border-radius:0;min-height:56px}.cz-strip .czs-d{display:none}
+.goal{font-size:14px;margin-bottom:38px}.check{border-radius:0;border-color:var(--pt-lo)}.mini{font-size:13px;text-align:left}
+
+/* the race */
+.g-coins{--c:7px;--bd:var(--line);--fc:var(--bg);min-height:44px;padding:0 13px}.g-coins svg{color:var(--pt)}
+.hud{gap:6px;margin-bottom:8px;grid-template-columns:1.25fr 1fr 1fr}
+.stat{--fc:var(--card);--bd:var(--line);padding:7px 12px 8px}.stat small{font-size:13px;text-transform:none;line-height:1.1}.stat b{font:800 26px/1.15 var(--sl);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat .meter{position:absolute;right:11px;top:10px;width:30px;height:9px;margin:0;border-radius:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 11px);mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 11px)}
+.meter i{background:var(--coral)}
+/* time runs out one baguette stone at a time */
+.time-bar{height:12px;border-radius:0;margin:0;background:#23403a;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(100%/18 - 3px),transparent 0 calc(100%/18));mask:repeating-linear-gradient(90deg,#000 0 calc(100%/18 - 3px),transparent 0 calc(100%/18))}
+.time-fill{border-radius:0;background-image:linear-gradient(transparent 0 35%,rgba(12,28,23,.28) 35%)!important}
+.race{height:15px;margin:6px 0 0}.track{top:7px;height:1px}.dot{border-radius:0;width:13px;height:13px;top:1px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.you{background:var(--coral)}
+#vs{margin:0 0 4px!important}.banner{min-height:0;margin:0}.banner:not(:empty){margin-bottom:6px;font-size:15px}
+#qc{padding:8px 0 0;border:0;background:none}#qc.fire,#qc.ltcard{box-shadow:none}#qc.fire .ex{--bd:var(--hot)}
+.tag{background:none;padding:0;border-radius:0;font:700 17px var(--sl);color:var(--ink);margin:8px 0 14px}.tag.rm{padding:1px 8px}
+.idk{position:absolute;--c:7px;--bd:var(--line);--fc:var(--bg);top:2px;right:0;min-height:44px;padding:0 13px;font-size:14px;color:var(--ink);background:var(--bd)}
+.qm{margin:0 0 8px;font-size:13px}.qm-b{height:7px;border-radius:0;background:#23403a;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent 0 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent 0 10%)}
+.q{font-size:18px;line-height:1.3;font-weight:500}
+.ex{--c:16px;--bd:linear-gradient(135deg,#f4f6f5,#7c8a83 30%,#e6ebe8 55%,#66756e 80%,#c5cdc9);--fc:#06120e;font-size:30px;font-weight:600;padding:18px 12px;margin:8px 0 2px;box-shadow:none}.ex::before{inset:4px}
+#ex.fit1,#opts .opt.fit1{word-spacing:0}
+.stp-h{margin-bottom:4px;font-size:14px}#stp .stp-b button{--bd:#5c7369;--fc:#1c3a31;background:var(--bd);border:0;border-radius:0;font-size:15px;min-height:46px}#stp .stp-b button.hint{--bd:#fff;box-shadow:none}#stp .stp-b button.not{--bd:var(--bad)}
+.opt{margin-top:6px;min-height:48px;padding:5px 16px;font-size:19px;font-weight:600;--fc:var(--bg);--bd:#49635a}
+#opts{margin-top:10px}.calc-fab{--c:10px;--bd:var(--pt);--fc:var(--pt);color:#0c1c17;min-height:48px;position:static}
+
+/* result: score cut into a platinum plate under the rank stone */
+#end>div:first-child{padding:2px 0 8px!important;display:grid;justify-items:center;text-align:center}
+.estone{width:300px;max-width:100%;height:auto;display:block;order:0}#eHead{order:1;font:700 18px var(--sl);color:var(--ink);margin:6px 0 6px}
+#eScore{order:2;width:100%;font-size:64px!important;font-weight:900;line-height:1!important;padding:12px 0 14px;color:#0c1c17;text-shadow:0 1px 0 #fff;font-variant-numeric:tabular-nums;letter-spacing:-.03em;
+  background:linear-gradient(115deg,#eef1ef,#c4ccc8 38%,#e9edeb 60%,#b9c3be);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px)}
+#eRank{display:none}
+.ranks{order:3;width:100%;list-style:none;padding:0;margin:14px 0 4px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.ranks li{display:grid;justify-items:center;font-size:13px;line-height:1.15;font-stretch:88%;color:var(--mute)}.ranks svg{width:64px;height:46px;margin-bottom:5px}.ranks .got{color:var(--ink)}.ranks .cur{color:var(--hot);font-weight:700}
+#end .card{border:0;background:none;padding:0;margin:0!important}
+#eCoinCard .row{justify-content:center;align-items:baseline;gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)!important;padding:11px 0;font-size:14px}#eCoinCard .row .mute{flex:none}
+#end .card:not(#eCoinCard){display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:12px 0}
+#end .card:not(.hidden):not(#eCoinCard) .row{display:block;border:0;padding:0;grid-column:span 2;font-size:13px}#end .card:not(#eCoinCard) .row:nth-child(n+4){grid-column:span 3}
+#end .card:not(#eCoinCard) .row b{display:block;font:700 18px/1.25 var(--sl);letter-spacing:-.02em}
+#eTip{font-size:14px!important;line-height:1.4!important;margin:2px 0 10px!important}
+#toHome{min-height:48px;padding:10px}
+/* locked and used things stay readable: outline and grey text instead of fading the whole row */
+.sk.locked .sk-h,.rd.off,.ldots button:disabled,.dsw button.lock{opacity:1}.sk.locked .sk-n,.rd.off .rd-n,.rd.off .rd-t,.ldots button:disabled{color:var(--mute)}
+.lv0,.rd.off .rd-s{background:transparent;border:1px solid var(--line);color:var(--mute)}.ldots button{min-width:44px;min-height:44px}.sk-h{min-height:46px}
+#stp .stp-b button.used{opacity:1;color:var(--mute);--fc:var(--bg);--bd:var(--line)}
+.st-pc .blk{color:var(--bg)}
+#wkCtl .big,.rvbtn,.quizbtn{background:var(--bd)}#wkCtl .big{border-color:transparent}.ckeys .eq,.splash-sq{color:var(--onhot)}.goal.done .check{color:var(--bg)}
+.txtb,.rp,.pz{min-height:44px}
+@media (max-height:740px){.ring{width:78%}.ex{font-size:26px;padding:12px 10px}.opt{min-height:44px;margin-top:5px;font-size:17px;padding:4px 14px}#stp .stp-b button{min-height:44px;font-size:14px}.stat b{font-size:21px}.estone{width:120px}#eScore{font-size:50px!important;padding:8px 0 10px}.big{min-height:52px;padding:10px}}
