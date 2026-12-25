@@ -310,6 +310,10 @@ body.fok{background:var(--goodbg)}body.fbad{background:var(--badbg)}
 .l-note{font-size:13px;color:var(--mute);margin-top:10px}
 .l-btn{width:100%;margin-top:12px;font-weight:700}
 .dsw{display:flex;gap:6px;margin-bottom:10px}
+.chaps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.chaps button{padding:10px 8px;font-weight:700;background:transparent;color:var(--mute);line-height:1.2}.chaps button small{display:block;font-weight:500;font-size:12px}
+.chaps.one{display:none}.chaps button.on{background:var(--card);border-color:var(--hot);color:var(--ink)}.chaps .prg{color:var(--hot);margin-left:5px}#dsw[data-n="7"]{grid-template-columns:repeat(4,minmax(0,1fr))}#dsw[data-n="7"] button{font-size:13px;padding:10px 2px}
+.ch6t{margin:0 auto;border-collapse:collapse;font-size:18px}.ch6t th,.ch6t td{border:1px solid var(--line);padding:6px 10px;text-align:center}.ch6t th{color:var(--mute)}
+.prg-up{margin:8px 0;width:100%}.prg-note{font-size:13px;color:var(--mute);margin:4px 0 8px}
 /* Dec 11: six Finals sections fit a phone in 3 columns x 2 rows, no sideways scrolling */
 #dsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}#dsw button{min-width:0;flex:none;padding:10px 4px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsw button{flex:1;font-weight:700;padding:11px 6px;font-size:15px}
 .dsw button{background:transparent;color:var(--mute)}.dsw button.on{background:var(--card);border-color:var(--ink);color:var(--ink)}
@@ -445,6 +449,8 @@ body.boot #home .hpane.on :is(.tile,.card,.hs){animation:bootIn .35s ease-out bo
 body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}body.boot #home .hpane.on :is(.tile,.card):nth-child(3){animation-delay:.08s}body.boot #home .hpane.on :is(.tile,.card):nth-child(4){animation-delay:.12s}body.boot #home .hpane.on :is(.tile,.card):nth-child(5){animation-delay:.16s}body.boot #home .hpane.on :is(.tile,.card):nth-child(6){animation-delay:.2s}body.boot #home .hpane.on :is(.tile,.card):nth-child(n+7){animation-delay:.24s}
 @media (prefers-reduced-motion:reduce){.scr-in,.opt.ok,.ty-show.ok,.calc:not(.hidden),.numpop,body.boot #home .hpane.on :is(.tile,.card,.hs){animation:none!important}button,button:active{transition:none;transform:none}}
 </style>
+<link rel="stylesheet" href="casino.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="wrap">
@@ -456,6 +462,7 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
     <div class="hstats"><button class="hs" id="coinChip" aria-label="Coins, open the casino"><i data-ic="coin"></i><b id="hCoins">0</b></button><span class="hs"><i data-ic="flame"></i><b id="hDay">0</b> day streak</span><span class="hs"><i data-ic="trophy"></i>Best <b id="hBest">0</b></span><button class="acct" id="acctBtn">Sign in</button></div>
   </header>
   <div class="sync" id="sync"></div>
+  <div class="chaps" id="chaps"></div>
   <div class="dsw" id="dsw"></div>
   <div class="dnote" id="dnote"></div>
   <nav class="htabs" id="htabs"><button data-t="today">Today</button><button data-t="real">Real life <i id="tbReal"></i></button><button data-t="skills">Skills <i id="tbSk"></i></button><button data-t="more">Progress</button></nav>
@@ -502,7 +509,8 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
     <summary>How to play</summary>
     <div style="font-size:15px;line-height:1.7;margin-top:10px">
     <div><b>Runs</b>: 3 minutes, racing a grey ghost of your best score</div>
-    <div><b>Question styles</b>: multiple choice, tap the steps in order, and tap where a root lands on the number line</div>
+    <div><b>Steps</b>: under a question, tap the step you would do next and the app does the math. Wrong steps cost nothing</div>
+    <div><b>Prestige</b>: master every section, then restart the chapter harder for a new badge. You keep your coins, streak and scores</div>
     <div><b>Lightning round</b>: at 1:30 left (after you finish the question you're on), 20 seconds of rapid true/false: +100 points and 5 coins each. A wrong answer ends it, but the clock stops: read why, then tap I got it to go back to Rush</div>
     <div><b>Right answer</b>: +100 × combo, +1 second, and up to +75 for speed</div>
     <div><b>Combo</b>: goes up every 3 in a row (max ×5)</div>
@@ -528,11 +536,11 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
 <section id="check" class="hidden">
   <div class="hk-top"><button class="small homebtn" id="kHome"><i data-ic="back"></i>Home</button></div>
   <label class="hk-lab" for="hkIn">Type a problem</label>
-  <input id="hkIn" class="hk-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 3x^4 + 5 = 53  or  √72">
+  <input id="hkIn" class="hk-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 5*2^(3x) = 60  or  log_2 8">
   <div class="hk-keys" id="hkKeys"></div>
   <div class="hk-typed mute" id="hkTyped"></div>
   <div class="hk-out" id="hkOut"></div>
-  <div class="hk-help mute">Evaluate (16^(3/4), ∛-27), simplify (√72, 2√12 + 3√27, √(x^3)), or solve (2(x+3)^3 − 5 = 49). Use ^ for powers, root(5, 32) for a fifth root.</div>
+  <div class="hk-help mute">Logs: log_2 8, log 1000, ln 5. Put ( ) around a power like 2^(3x). Roots: evaluate (16^(3/4), ∛-27), simplify (√72, 2√12 + 3√27, √(x^3)), or solve (2(x+3)^3 − 5 = 49). Use ^ for powers, root(5, 32) for a fifth root.</div>
 </section>
 <section id="casino" class="hidden">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button class="small homebtn" id="cHome"><i data-ic="back"></i>Home</button></div>
@@ -620,6 +628,7 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
     <button id="acOutBtn" style="width:100%;font-weight:700">Sign out</button>
   </div>
 </div>
+<div id="prgSheet" class="calc sheet hidden"><b id="pgT" style="font-size:20px"></b><p id="pgB" style="margin:8px 0 12px;line-height:1.45"></p><button class="big" id="pgGo"></button><button class="small" id="pgNo" style="width:100%;margin-top:8px">Not now</button></div>
 <div id="setSheet" class="calc sheet hidden">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:17px">Settings</b><button class="small" id="setClose">Close</button></div>
   <div class="set-row"><span>Sound effects</span><button class="small" id="snd">Sound: on</button></div>
@@ -650,6 +659,8 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
 <script src="fin/s1.js"></script>
 <script src="fin/s2.js"></script>
 <script src="fin/s3.js"></script>
+<script src="ch6/a.js"></script>
+<script src="ch6/b.js"></script>
 <script>
 // ---- iPad: scale the phone-sized layout up to fill the screen. TABLET_MIN_W and wider gets a zoom that fills
 // TABLET_FILL of the width without getting taller than TABLET_H_PX of phone layout per screen; never above TABLET_MAX_ZOOM.
@@ -2144,7 +2155,7 @@ normEcon();setTimeout(econMigrate,0);
 // Free coins waiting in Real life for day d: cards that are open but not yet paid (unlock "u" or first look at the answer "v")
 function rlUnclaimed(d){return (LESSONS[d]||[]).filter(k=>REAL[k]&&(lvl(k)===3||dayPassed(d))).filter(k=>!econ.rl["u:"+d+":"+k]||(!econ.rl["v:"+d+":"+k]&&!LS.get("rlDone",{})[d+":"+k])).length}
 // A small blinking coin marks where those coins are: on another day's button, or on this day's Real life tab
-function coinPings(){try{document.querySelectorAll("#dsw button").forEach((b,i)=>{const d=FIN_IDS[i];b.classList.toggle("ping",d!==selDay&&dayUnlocked(d)&&rlUnclaimed(d)>0)});
+function coinPings(){try{document.querySelectorAll("#dsw button").forEach((b,i)=>{const d=CHAP_IDS(selDay)[i];b.classList.toggle("ping",d!==selDay&&dayUnlocked(d)&&rlUnclaimed(d)>0)});
   const tb=document.querySelector('#htabs [data-t="real"]');if(tb)tb.classList.toggle("ping",rlUnclaimed(selDay)>0)}catch(e){}}
 function rlPay(key,kind){const id=kind+":"+key;if(econ.rl[id])return 0;econ.rl[id]=1;const n=kind==="u"?COIN_RL_UNLOCK:COIN_RL_VIEW;econ.coins+=n;saveEcon();setTimeout(coinPings,0);try{$("hCoins").textContent=econ.coins.toLocaleString();tile("casinoBtn","chip","Casino",`${econ.coins.toLocaleString()} coins`)}catch(e){}return n}
 function saveEcon(){econSettle();econ.t=Date.now();LS.set("econ",econ);persist();gCoinsDraw()}
@@ -2348,11 +2359,20 @@ function dayUnlocked(d){if(isFin(d))return true;const i=DAY_ORDER.indexOf(d);ret
 const PROGRESSIVE=true;
 function skillOrder(d){const o=[];((typeof LESSON_SKILL!=="undefined"&&LESSON_SKILL[d])||[]).forEach(a=>a.forEach(k=>{if(LESSONS[d].includes(k)&&!o.includes(k))o.push(k)}));LESSONS[d].forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 function curSkill(d){if(!PROGRESSIVE||dayPassed(d))return null;return skillOrder(d).find(k=>lvl(k)<3)||null}
+// Prestige (Dec 24): when every skill of a chapter is mastered you may prestige it: that chapter's skills restart, the badge goes up,
+// and it gets harder: less progress per right answer, and the step buttons wait behind a "Show steps" tap that halves the progress.
+// Coins, streak, scores and lessons stay. `prg` = {H: level, F: level} travels with the save; the higher level wins (mergeSave).
+const PRG_MAX=5,PRG_GAIN_CUT=2,PRG_GAIN_MIN=5,PRG_HELP=.5,PRG_ROMAN=["","I","II","III","IV","V"];
+let prg=LS.get("prg",{});
+const prgOf=d=>+prg[chapOf(d)]||0,prgGain=(d,helped)=>Math.max(1,Math.round(Math.max(PRG_GAIN_MIN,MX_GAIN-PRG_GAIN_CUT*prgOf(d))*(helped&&prgOf(d)?PRG_HELP:1)));
+const chapDone=c=>CHAPS[c].ids.every(d=>LESSONS[d].length&&dayPassed(d));
+function prgClear(c){CHAPS[c].ids.forEach(d=>{delete passed[d];LESSONS[d].forEach(k=>{delete sk[k]})})}
+function prestige(c){if(!chapDone(c)||(+prg[c]||0)>=PRG_MAX)return false;markPaid();prgClear(c);prg={...prg,[c]:(+prg[c]||0)+1};LS.set("prg",prg);selDay=CHAPS[c].ids[0];LS.set("selDay",selDay);persist();return true}
 function skillLocked(k){const c=curSkill(dayOfSkill(k));return !!c&&k!==c&&lvl(k)<3}
 const LVN=["New","Learning","Solid","Mastered"],LVC=["var(--line)","#BA7517","#378ADD","var(--good)"];
 function renderSkills(){
   const box=$("skills");box.innerHTML="";let m=0,lastL=null;
-  const ord=SKILLS.filter(S=>Object.values(LESSONS).some(L=>L.includes(S.k))&&(!isFin(selDay)||isFin(S.L))).sort((x,y)=>{const a=x.L||"5.1",b=y.L||"5.1";return (a===selDay?0:1)-(b===selDay?0:1)||(a===b?skillOrder(a).indexOf(x.k)-skillOrder(b).indexOf(y.k):0)});
+  const ord=SKILLS.filter(S=>Object.values(LESSONS).some(L=>L.includes(S.k))&&(!isFin(selDay)||chapOf(S.L)===chapOf(selDay))).sort((x,y)=>{const a=x.L||"5.1",b=y.L||"5.1";return (a===selDay?0:1)-(b===selDay?0:1)||(a===b?skillOrder(a).indexOf(x.k)-skillOrder(b).indexOf(y.k):0)});
   ord.forEach(S=>{const LL=S.L||"5.1";if(LL!==lastL){lastL=LL;const hd=document.createElement("div");hd.className="sk-grp";hd.textContent=(isFin(LL)?`Section ${DAYS[LL].n} · ${DAYS[LL].t}`:`${LL} · Day ${DAYS[LL].n}`)+(LL===selDay||isFin(LL)?"":LL<selDay?" · review":" · next");box.appendChild(hd)}
     const s=sk[S.k]||{r:0,t:0},L=lvl(S.k);if(L===3)m++;
     const pct=xpOf(S.k)/MX*100;
@@ -2365,13 +2385,13 @@ function renderSkills(){
       else if(L<3){const pb=document.createElement("button");pb.className="practice";pb.textContent="Practice this";pb.onclick=()=>start(S.k);b.appendChild(pb)}else{const n=document.createElement("div");n.className="mute";n.style.fontSize="13px";n.textContent="Mastered skills are skipped in runs until the final quiz.";b.appendChild(n)}row.appendChild(b)}
     row.querySelector(".sk-h").onclick=()=>{openSkill=openSkill===S.k?null:S.k;renderSkills()};
     box.appendChild(row)});
-  $("skSum").textContent=`${m} / ${Object.values(LESSONS).flat().length} mastered`;
+  {const ks=SHOW_FALL?Object.values(LESSONS).flat():CH6_IDS.flatMap(d=>LESSONS[d]);$("skSum").textContent=`${ks.filter(k=>lvl(k)===3).length} / ${ks.length} mastered`}
 }
 // Progress page "Your skills": totals, a podium of the 3 best skills, the 3 that need work, and a mastery map per day.
 // STAT_MIN_TRIES: a skill needs this many answers before it can be ranked best or worst
 const STAT_MIN_TRIES=3;
 function renderStats(){const box=$("stats");if(!box)return;
-  const days=DAY_ORDER.filter(d=>LESSONS[d]&&dayUnlocked(d)),all=days.flatMap(d=>LESSONS[d]);
+  const days=DAY_ORDER.filter(d=>LESSONS[d]&&dayUnlocked(d)&&(SHOW_FALL||CH6_IDS.includes(d))),all=days.flatMap(d=>LESSONS[d]);
   const acc=k=>{const s=sk[k];return s&&s.t?Math.round(100*(s.r||0)/s.t):0};
   const T=all.reduce((a,k)=>a+((sk[k]&&sk[k].t)||0),0),R=all.reduce((a,k)=>a+((sk[k]&&sk[k].r)||0),0),M=all.filter(k=>xpOf(k)>=MX).length;
   const ranked=all.filter(k=>sk[k]&&sk[k].t>=STAT_MIN_TRIES).sort((a,b)=>acc(b)-acc(a)||xpOf(b)-xpOf(a)||sk[b].t-sk[a].t);
@@ -2388,7 +2408,7 @@ function renderStats(){const box=$("stats");if(!box)return;
   if(weak.length){h+=`<div class="st-h">Needs work</div>`;weak.forEach(k=>{const s=sk[k];h+=`<div class="st-row" data-k="${k}"><span>${TAGS[k]}<div class="sub">${s.r||0} of ${s.t} right · ${dayLabel(dayOfSkill(k))}</div></span><span class="bar"><i style="width:${acc(k)}%"></i></span><span class="v">${acc(k)}%</span></div>`})}
   if(!ranked.length)h+=`<div class="st-empty">Answer ${STAT_MIN_TRIES} questions in a skill to rank it.</div>`;
   h+=`<div class="st-h">Mastery map</div>`;
-  days.forEach(d=>{h+=`<div class="st-dl">Day ${DAYS[d].n} · ${d}</div><div class="st-map">`+LESSONS[d].map(k=>{const x=xpOf(k);return`<div class="st-m${x>=MX?" full":""}"><i style="height:${x}%"></i><span>${TAGS[k]}</span><b>${x>=MX?"Mastered":x+" / "+MX}</b></div>`}).join("")+`</div>`});
+  days.forEach(d=>{h+=`<div class="st-dl">${isFin(d)?CHAPS[chapOf(d)].tab+" · "+DAYS[d].t:"Day "+DAYS[d].n+" · "+d}</div><div class="st-map">`+LESSONS[d].map(k=>{const x=xpOf(k);return`<div class="st-m${x>=MX?" full":""}"><i style="height:${x}%"></i><span>${TAGS[k]}</span><b>${x>=MX?"Mastered":x+" / "+MX}</b></div>`}).join("")+`</div>`});
   box.innerHTML=h;
   box.querySelectorAll(".st-row").forEach(r=>{const k=r.dataset.k;if(xpOf(k)<MX)r.appendChild(mkBtn("small","Practice this",()=>start(k)))})}
 function renderSpark(){
@@ -2399,7 +2419,7 @@ function renderSpark(){
     b.innerHTML=`<span>${h.score>=1000?(h.score/1000).toFixed(1)+"k":h.score}</span>`;box.appendChild(b)});
   $("sparkNote").innerHTML=`<span style="color:var(--hot)">Rush</span> · <span style="color:var(--root)">Practice</span>`;
 }
-function renderRoad(){$("road").innerHTML=ROAD.map(r=>`<div class="rd ${r[0]===selDay?"on":DAYS[r[0]]&&dayUnlocked(r[0])?"done click":"off"}" data-d="${r[0]}"><span class="rd-n">${r[0]}</span><span class="rd-t">${r[1]}</span><span class="rd-s">${r[0]===selDay?"Viewing":DAYS[r[0]]?(dayPassed(r[0])?"Complete":dayMastered(r[0])?"Complete":dayUnlocked(r[0])?r[2]:"Locked"):r[2]}</span></div>`).join("")+`<div class="mute" style="font-size:12px;padding:8px 0 4px">5.5 and 5.6 are skipped in St. Vrain's pacing. Tap a day to switch to it.</div>`;
+function renderRoad(){if(!SHOW_FALL){$("road").innerHTML="";$("road").classList.add("hidden");return}$("road").innerHTML=ROAD.map(r=>`<div class="rd ${r[0]===selDay?"on":DAYS[r[0]]&&dayUnlocked(r[0])?"done click":"off"}" data-d="${r[0]}"><span class="rd-n">${r[0]}</span><span class="rd-t">${r[1]}</span><span class="rd-s">${r[0]===selDay?"Viewing":DAYS[r[0]]?(dayPassed(r[0])?"Complete":dayMastered(r[0])?"Complete":dayUnlocked(r[0])?r[2]:"Locked"):r[2]}</span></div>`).join("")+`<div class="mute" style="font-size:12px;padding:8px 0 4px">5.5 and 5.6 are skipped in St. Vrain's pacing. Tap a day to switch to it.</div>`;
   $("road").querySelectorAll(".rd.click").forEach(el=>el.onclick=()=>setDay(el.dataset.d))}
 const DAYS={"5.1":{n:1,t:"5.1 nth roots and rational exponents",mix:"Rush uses only 5.1 questions",rules:`<div class="formula mono">a<sup><span class="pw">m</span>/<span class="rt">n</span></sup> = (<span class="rt">ⁿ√</span>a)<sup class="pw">m</sup></div><div class="legend"><span class="pw">top = power</span><span class="rt">bottom = root</span></div>`},
 "5.2":{n:2,t:"5.2 Properties of rational exponents and radicals",mix:"Rush uses only 5.2 questions",rules:`<div class="rules52 mono"><div>a<sup>m</sup> · a<sup>n</sup> = a<sup>m+n</sup></div><div>a<sup>m</sup> / a<sup>n</sup> = a<sup>m−n</sup></div><div>(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup></div><div>ⁿ√a · ⁿ√b = ⁿ√(ab)<div>ⁿ√a · ⁿ√b = ⁿ√(ab)</div></div>`},
@@ -3294,18 +3314,24 @@ function setTab(t){hTab=t;LS.set("hTab",t);if(t==="real"){const tb=document.quer
   // fade only when you switch tabs; coming back to Home from another page shows it at once (no dark flash)
   if(on&&!was&&!$("home").classList.contains("hidden")){p.classList.remove("pin");void p.offsetWidth;p.classList.add("pin");p.onanimationend=e=>{if(e.target===p)p.classList.remove("pin")}}else if(!on)p.classList.remove("pin")})}
 document.querySelectorAll("#htabs button").forEach(b=>b.onclick=()=>{setTab(b.dataset.t);const h=$("htabs");if(h.getBoundingClientRect().top<0||window.scrollY>h.offsetTop)window.scrollTo({top:h.offsetTop,behavior:"smooth"})});
+function renderChaps(){const box=$("chaps"),cur=chapOf(selDay);box.innerHTML="";box.classList.toggle("one",!SHOW_FALL);Object.keys(CHAPS).filter(c=>SHOW_FALL||c==="H").forEach(c=>{const C=CHAPS[c],n=+prg[c]||0;
+  box.appendChild(mkBtn(c===cur?"on":"",`${C.tab}${n?`<b class="prg">${PRG_ROMAN[n]}</b>`:""}<small>${C.name}</small>`,()=>{if(c===chapOf(selDay))return;const last=LS.get("chapDay",{})[c];setDay(C.ids.includes(last)?last:C.ids[0])}))})
+  const cd=LS.get("chapDay",{});if(cur&&cd[cur]!==selDay)LS.set("chapDay",{...cd,[cur]:selDay})}
+function prestigeOffer(c){const n=(+prg[c]||0)+1;$("pgT").textContent=`Prestige ${PRG_ROMAN[n]}`;$("pgB").innerHTML=`<b>${CHAPS[c].tab}</b> starts over, harder: +${Math.max(PRG_GAIN_MIN,MX_GAIN-PRG_GAIN_CUT*n)} progress per right answer, and steps cost half.<br>You keep your coins, streak, best scores and lessons.`;
+  $("pgGo").textContent=`Prestige ${CHAPS[c].tab}`;$("pgGo").onclick=()=>{$("prgSheet").classList.add("hidden");if(prestige(c)){popup(`Prestige ${PRG_ROMAN[prg[c]]}`,"var(--hot)");beep(1047,.2,"triangle",.1);home()}};$("pgNo").onclick=()=>$("prgSheet").classList.add("hidden");$("prgSheet").classList.remove("hidden")}
 function home(){
   document.body.classList.remove("typing");completeDays();
   if(acct)acPull();
   if(!dayUnlocked(selDay)){selDay=[...DAY_ORDER].reverse().find(dayUnlocked)||"5.1";LS.set("selDay",selDay)}
   const D=DAYS[selDay],b=bestOf(selDay);$("dnote").textContent="";
-  $("dsw").innerHTML="";FIN_IDS.forEach(d=>{const u=dayUnlocked(d),m=dayMastered(d);$("dsw").appendChild(mkBtn(d===selDay?"on":u?"":"lock",(isFin(d)?`${DAYS[d].n} · ${DAYS[d].short}`:`Day ${DAYS[d].n} · ${d}`)+(dayPassed(d)?" ✓":u?"":" · locked"),()=>setDay(d)))});
+  renderChaps();$("dsw").innerHTML="";$("dsw").dataset.n=CHAP_IDS(selDay).length;CHAP_IDS(selDay).forEach(d=>{const u=dayUnlocked(d),m=dayMastered(d);$("dsw").appendChild(mkBtn(d===selDay?"on":u?"":"lock",(isFin(d)?`${DAYS[d].n} · ${DAYS[d].short}`:`Day ${DAYS[d].n} · ${d}`)+(dayPassed(d)?" ✓":u?"":" · locked"),()=>setDay(d)))});
   const mc=masteredCount(selDay),mt=LESSONS[selDay].length;{const c=curSkill(selDay);$("mTxt").textContent=`Mastery: ${mc} of ${mt} skills`+(c?` · Now: ${TAGS[c]}`:"")}$("mBar").style.width=(mc/mt*100)+"%";
   completeDays();$("mSlot").innerHTML="";const nxd=(isFin(selDay)?null:DAY_ORDER[DAY_ORDER.indexOf(selDay)+1]),qN=quizList(selDay).length,qNeed=Math.ceil(qN*QUIZ_PASS_FRAC);
   if(dayPassed(selDay)){$("mSlot").innerHTML=`<span class="mbadge">${dayLabel(selDay)} complete ✓${nxd?` · ${dayLabel(nxd)} unlocked`:""}</span>`;$("start").innerHTML=icon("play")+"Review Rush · every skill";$("start").classList.remove("hidden")}
   else{$("start").innerHTML=icon("play")+"Play Rush";$("start").classList.remove("hidden")}
+  {const c=chapOf(selDay);if(c&&chapDone(c)&&(+prg[c]||0)<PRG_MAX)$("mSlot").appendChild(mkBtn("prg-up",`Prestige ${PRG_ROMAN[(+prg[c]||0)+1]}`,()=>prestigeOffer(c)))}
   $("casinoBtn").innerHTML=`<span class="czs-bulbs"></span><span class="czs-in"><span class="czs-d">◆ ◆ ◆</span><span class="czs-t">Casino</span><span class="czs-c">${icon("coin")}${econ.coins.toLocaleString()}</span></span><span class="czs-shine"></span>`;tile("checkBtn","check","Check","homework");$("hCoins").textContent=econ.coins.toLocaleString();renderProfBtn();
-  $("heroEye").textContent=(isFin(selDay)?`Finals week · Section ${D.n} of ${FIN_IDS.length}`:`Unit 5 · Day ${D.n}`)+(isFin(selDay)?"":"")+(isFin(selDay)?"":selDay===[...DAY_ORDER].reverse().find(dayUnlocked)?" · Current day":" · Review");$("heroTitle").textContent=D.t;$("heroRules").innerHTML=D.rules;$("rushMix").textContent=dayPassed(selDay)?"Review mode: every skill, just for practice":masteredCount(selDay)===LESSONS[selDay].length?"":curSkill(selDay)?`Rush asks only your current skill until you master it: ${TAGS[curSkill(selDay)]}`:D.mix+" · mastered skills are skipped";
+  $("heroEye").textContent=(isFin(selDay)?`${CHAPS[chapOf(selDay)].tab} · Section ${D.n} of ${CHAP_IDS(selDay).length}`:`Unit 5 · Day ${D.n}`)+(isFin(selDay)?"":"")+(isFin(selDay)?"":selDay===[...DAY_ORDER].reverse().find(dayUnlocked)?" · Current day":" · Review");$("heroTitle").textContent=D.t;$("heroRules").innerHTML=D.rules;$("rushMix").textContent=dayPassed(selDay)?"Review mode: every skill, just for practice":masteredCount(selDay)===LESSONS[selDay].length?"":curSkill(selDay)?`Rush asks only your current skill until you master it: ${TAGS[curSkill(selDay)]}`:D.mix+" · mastered skills are skipped";
   $("hBest").textContent=b.toLocaleString();$("hRank").textContent=rank(b);$("hRuns").textContent=runs;
   $("hDay").textContent=liveStreak();$("hFrz").textContent=day.freezes+" / 2";
   const done=day.last===dayKey(new Date());$("goal").classList.toggle("done",done);$("goalBox").textContent=done?"✓":"";
@@ -3315,7 +3341,7 @@ function home(){
   ensureDue();renderReview();renderSkills();renderSpark();renderStats();renderRoad();renderReal();setTab(hTab);coinPings();{const ks=LESSONS[selDay],rk=ks.filter(k=>REAL[k]);$("tbReal").textContent=`${rk.filter(k=>lvl(k)===3||dayPassed(selDay)).length}/${rk.length}`;$("tbSk").textContent=`${masteredCount(selDay)}/${ks.length}`}
   const L=LRN(),ld=LD();
   $("learnTxt").textContent=`${ld.length} of ${L.length} lessons done`;$("learnBar").style.width=(ld.length/L.length*100)+"%";
-  tile("learnBtn","book",ld.length<L.length?"Learn":"Review",ld.length===0?`${isFin(selDay)?"Section "+DAYS[selDay].n:selDay} · ${L.length} min`:ld.length<L.length?`lesson ${Math.max(0,L.findIndex((_,j)=>!ld.includes(j)))+1}`:`${selDay} lessons`);$("learnBtn").classList.toggle("todo",ld.length<L.length);
+  tile("learnBtn","book",ld.length<L.length?"Learn":"Review",ld.length===0?`${isFin(selDay)?"Section "+DAYS[selDay].n:selDay} · ${L.length} min`:ld.length<L.length?`lesson ${Math.max(0,L.findIndex((_,j)=>!ld.includes(j)))+1}`:`${L.length} lessons`);$("learnBtn").classList.toggle("todo",ld.length<L.length);
   setSync(syncState);show("home");window.scrollTo(0,0);
 }
 const LEARN52=[
@@ -3702,7 +3728,19 @@ const FIN_REMOVED=["fcube","fdiv"];
 const FIN_SECTIONS=[["F1","Graphs","Functions and graphs","#1-8, 47-48",["fpar","fvert","ftrans"]],["F2","Complex","Complex numbers","#17-25",["fcpx","fcmul"]],
   ["F3","Polynomials","Polynomials","#31-37",["fpev","fend","fpops","fdiv"]],["F4","Factoring","Factoring","#9-12, 45-46",["ffac","fcube","fzero"]],
   ["F5","Quadratics","Solving quadratics","#13-16, 26-30",["fqsol","fdisc","fqf"]],["F6","Radicals","Radicals and inverses","#49-70",["froot","fprop","frad","finv"]]];
-const FIN_IDS=FIN_SECTIONS.map(x=>x[0]),isFin=d=>FIN_IDS.includes(d)||d===FIN;
+// Chapter 6 (Dec 24, after winter break): [id, short name, title, lesson, skills]. Questions, lessons and step rules live in ch6/ (see
+// ch6/CONTRACT.md). They work like the Finals sections (isFin), so every screen treats both chapters the same way.
+const CH6_SECTIONS=[["H1","Growth","Growth and decay","Lesson 6.1",["xgrow","xmodel"]],["H2","Base e","The number e","Lesson 6.2",["xesimp","xecont"]],
+  ["H3","Logs","Logarithms","Lesson 6.3",["xlform","xleval","xlinv"]],["H4","Graphs","Exponential and log graphs","Lesson 6.4",["xgkey","xgmove"]],
+  ["H5","Solve","Exponential equations","Lesson 6.6",["xsame","xuselog"]],["H6","Models","Picking and writing models","Lesson 6.7",["xmtype","xmwrite"]],
+  ["H7","Honors","Honors: log rules","Honors 6.5-6.6",["xlprop","xlsolve"]]];
+const FIN_IDS=FIN_SECTIONS.map(x=>x[0]),CH6_IDS=CH6_SECTIONS.map(x=>x[0]),isFin=d=>FIN_IDS.includes(d)||CH6_IDS.includes(d)||d===FIN;
+// The two chapters on Home: id, tab name, long name, sections. CHAP_IDS(d) = the sections of the chapter d is in.
+const CHAPS={H:{tab:"Chapter 6",name:"Exponentials and logs",ids:CH6_IDS},F:{tab:"Fall review",name:"Chapters 1-5",ids:FIN_IDS}};
+// Dec 24 (student: "remove the past math we did, now it's after-break math"): the Fall review is hidden everywhere. Its questions, progress
+// and tests stay, so it can come back: a saved "fallOn" flag (or the older "oldDays") shows it again.
+const SHOW_FALL=LS.get("fallOn",false)||LS.get("oldDays",false);
+const chapOf=d=>CH6_IDS.includes(d)?"H":isFin(d)?"F":null,CHAP_IDS=d=>(CHAPS[chapOf(d)]||CHAPS.F).ids;
 const FIN_UNITS={};((window.RRFin&&window.RRFin.units)||[]).forEach(u=>(u.skills||[]).forEach(S=>{FIN_UNITS[S.key]=S}));
 const FIN_LT_SRC={froot:[LT,LT_SK],fprop:[LT52,LT52_SK],frad:[LT54,LT54_SK],finv:[LT57,LT57_SK]};
 const FIN_OLD_LESSON=[];const LTF=[],LTF_SK=[];   // FIN_OLD_LESSON: the one-list "F" lesson order of the first Finals version, for moving learnedBy.F
@@ -3715,6 +3753,11 @@ FIN_ORDER.forEach(k=>{const R=FIN_REUSE[k],S=FIN_UNITS[k];if(!R&&!S)return;
     const src=new Set(R.tiers.flat()),[L,T]=FIN_LT_SRC[k];L.forEach((f,i)=>{if([].concat(T[i]).some(x=>src.has(x))){LTF.push(f);LTF_SK.push([k])}})}
   else{TAGS[k]=S.tag;GEN[k]=()=>finSheet(k)||S.gen(finTier(k));SKILLS.push({k,L:sec,n:S.tag,rule:S.rule,ex:S.ex});S.lt.forEach(f=>{LTF.push(f);LTF_SK.push([k])})}
   });
+CH6_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{const ks=keys.filter(k=>FIN_UNITS[k]);LESSONS[id]=ks;
+  ks.forEach(k=>{const S=FIN_UNITS[k];FIN_LESSONS[k]=S.lessons;TAGS[k]=S.tag;GEN[k]=()=>S.gen();SKILLS.push({k,L:id,n:S.tag,rule:S.rule,ex:S.ex});S.lt.forEach(f=>{LTF.push(f);LTF_SK.push([k])})});
+  LEARNS[id]=ks.flatMap(k=>FIN_LESSONS[k]);LESSON_SKILL[id]=ks.flatMap(k=>FIN_LESSONS[k].map(()=>[k]));
+  DAYS[id]={n:n+1,short,t:title,mix:"Rush uses only "+short.toLowerCase()+" questions",rules:`<div class="mono" style="text-align:center;line-height:1.6">${hw}<br>${ks.length} skills, easy first</div>`};
+  DAY_ORDER.push(id);RL_TEASER[id]=""});
 const FIN_OLD_LS={};
 FIN_SECTIONS.forEach(([id,short,title,hw,keys],n)=>{FIN_OLD_LS[id]=keys.filter(k=>FIN_LESSONS[k]).flatMap(k=>FIN_LESSONS[k].map((_,i)=>[k,i]));
   const ks=keys.filter(k=>FIN_LESSONS[k]&&!FIN_REMOVED.includes(k));LESSONS[id]=ks;
@@ -3758,7 +3801,9 @@ function dayLabel(d){return isFin(d)?(DAYS[d]?DAYS[d].t:"Finals week"):"Day "+DA
 // The top of Home is Finals sections only: any other saved day choice moves to section 1.
 // FIN_ONLY: Home shows only Finals sections. The saved "oldDays" flag (tests) keeps the old days reachable.
 const FIN_ONLY=!LS.get("oldDays",false);
-if(selDay===FIN||(FIN_ONLY&&!isFin(selDay))){selDay="F1";LS.set("selDay",selDay)}
+if(selDay===FIN||(FIN_ONLY&&!isFin(selDay))||(!SHOW_FALL&&!CH6_IDS.includes(selDay))){selDay=SHOW_FALL?"F1":"H1";LS.set("selDay",selDay)}
+// Chapter 6 opens first, once per device; after that Home remembers the chapter you were on.
+if(FIN_ONLY&&!LS.get("ch6Sel",false)){selDay="H1";LS.set("selDay",selDay);LS.set("ch6Sel",true)}
 let learnedBy=LS.get("learnedBy",null);if(!learnedBy){learnedBy={"5.1":[],"5.2":LS.get("learned52",[])};LS.set("learnedBy",learnedBy)}
 // Nov 18: Day 3 lessons 9 and 10 (positions 8, 9) became new lessons (roots, match the graph) when Day 3 was matched
 // to the real homework. Old saves (local or from the cloud) without the "5.3v2" marker get those two un-marked once.
@@ -3789,7 +3834,7 @@ function renderLearn(){
   $("lDots").innerHTML="";LRN().forEach((_,j)=>{const done=LD().includes(j),b=mkBtn(j===li?"on":done?"done":"",(done&&j!==li?"✓":"")+(j+1),()=>{if(!lOpen(j)||j===li)return;li=j;lStep=0;lState=null;renderLearn();window.scrollTo(0,0)});
     b.disabled=!lOpen(j)&&j!==li;b.setAttribute("aria-label","Lesson "+(j+1)+(done?", done":""));$("lDots").appendChild(b)});
   const box=$("lCard");
-  if(li>=LRN().length){box.innerHTML=`<div class="l-title">You've got ${selDay}</div><div class="l-rule">${LD().length} of ${LRN().length} lessons done. Each one matches a part of your homework, so you can go back to any of them while you work. Next, lock it in with a Rush.</div>`;
+  if(li>=LRN().length){box.innerHTML=`<div class="l-title">You've got ${isFin(selDay)?DAYS[selDay].t:selDay}</div><div class="l-rule">${LD().length} of ${LRN().length} lessons done. Each one matches a part of your homework, so you can go back to any of them while you work. Next, lock it in with a Rush.</div>`;
     box.appendChild(mkBtn("big l-btn","Play Rush",()=>start(null)));box.appendChild(mkBtn("l-btn","Home",home));return}
   const L=LRN()[li];
   const ls=(LESSON_SKILL[selDay]||[])[li]||[];
@@ -3815,7 +3860,7 @@ function renderLearn(){
 }
 let cloud=null,cloudBusy=false,cloudAgain=false,cloudT=null,syncState="local";
 function saveLocal(){LS.set("passed",passed);LS.set("runs",runs);LS.set("bestBy",bestBy);LS.set("day",day);LS.set("skills",sk);LS.set("hist",hist);LS.set("learnedBy",learnedBy)}
-function packSave(){return{v:1,passed,runs,bestBy,day,skills:sk,hist,learnedBy,econ,prst,updated:Date.now()}}
+function packSave(){return{v:1,prg,passed,runs,bestBy,day,skills:sk,hist,learnedBy,econ,prst,updated:Date.now()}}
 // Anti-farm (Nov 20): the mastery bonus (COIN_MASTERED) and the quiz-pass bonus (COIN_QUIZ_PASS) pay once per skill / day, ever.
 // Paid ones are marked in econ.rl ("m:<skill>", "q:<day>"), which syncs and survives resets. Older saves get marked from what they already earned.
 function markPaid(){let ch=0;for(const k in sk)if(sk[k]&&(sk[k].m||(+sk[k].xp||0)>=MX)&&!econ.rl["m:"+k]){econ.rl["m:"+k]=1;ch=1}
@@ -3827,7 +3872,7 @@ const PRST_ACCT={"h19avre4":Date.UTC(2026,11,16,19,50)}; // Dec 16: he asked to 
 let prst=+LS.get("prst",0)||0;
 function nameHash(u){let h=5381;for(const ch of String(u||"").toLowerCase())h=((h*33)^ch.charCodeAt(0))>>>0;return"h"+h.toString(36)}
 // The old progress is kept on the device under "prstBak" (undo: merge it back by hand).
-function wipeProgress(t){markPaid();LS.set("prstBak",{at:Date.now(),from:prst,skills:sk,passed,learnedBy});sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.7":[],"5.3v2":[1]};learnedDiv2(learnedBy);finRm1(learnedBy);prst=t;LS.set("prst",prst);selDay=FIN_ONLY?"F1":"5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
+function wipeProgress(t){markPaid();LS.set("prstBak",{at:Date.now(),from:prst,skills:sk,passed,learnedBy});sk={};passed={};learnedBy={"5.1":[],"5.2":[],"5.3":[],"5.4":[],"5.7":[],"5.3v2":[1]};learnedDiv2(learnedBy);finRm1(learnedBy);prst=t;LS.set("prst",prst);prg={};LS.set("prg",prg);selDay=FIN_ONLY?"H1":"5.1";LS.set("selDay",selDay);openSkill=null;saveLocal()}
 function prstCheck(){if(!acct)return;const t=PRST_ACCT[nameHash(acct.user)]||0;if(t>prst)wipeProgress(t)}
 // Nov 30 (the student asked): mark Day 3 complete on his account once per device. All Day 3 skills mastered and lessons
 // learned, Day 3 passed (unlocks Day 4). No coins: the one-time mastery and day bonuses are marked as already paid.
@@ -3841,14 +3886,17 @@ function grantCheck(){if(!acct||prst>GRANT_T)return;const ds=GRANT_ACCT[nameHash
 function mergeSave(c){
   if(!c||typeof c!=="object")return;
   const cp=+c.prst||0;if(cp>prst)wipeProgress(cp);const old=cp<prst;
+  // prestige: a chapter prestiged on the other device clears it here first; an older save's progress in that chapter is ignored
+  const cg=c.prg||{},stale=d=>{const ch=chapOf(d);return !!ch&&(+cg[ch]||0)<(+prg[ch]||0)};
+  if(!old)for(const ch in CHAPS)if((+cg[ch]||0)>(+prg[ch]||0)){prgClear(ch);prg={...prg,[ch]:Math.min(PRG_MAX,+cg[ch])};LS.set("prg",prg)}
   runs=Math.max(runs,+c.runs||0);
   for(const d in (c.bestBy||{})){const x=c.bestBy[d];if(x&&(+x.best||0)>bestOf(d))bestBy[d]={best:+x.best,dur:+x.dur||60}}
   if(c.day&&c.day.last){if(!day.last||daysBetween(day.last,c.day.last)>0||(c.day.last===day.last&&(c.day.streak||0)>day.streak))day={streak:c.day.streak||0,last:c.day.last,freezes:c.day.freezes||0}}
-  if(!old)for(const k in (c.skills||{})){const x=c.skills[k];if(x&&(!sk[k]||(x.t||0)>(sk[k].t||0))){sk[k]={...x};if(Array.isArray(x.rec))sk[k].rec=x.rec.slice(-10)}}
+  if(!old)for(const k in (c.skills||{})){const x=c.skills[k];if(x&&!stale(dayOfSkill(k))&&(!sk[k]||(x.t||0)>(sk[k].t||0))){sk[k]={...x};if(Array.isArray(x.rec))sk[k].rec=x.rec.slice(-10)}}
   const key=h=>h.id?String(h.id):h.d+"|"+h.score;const seen=new Set(hist.map(key));
   (c.hist||[]).forEach(h=>{if(h&&!seen.has(key(h))){hist.push({...h});seen.add(key(h))}});
   hist.sort((a,b)=>(a.id||0)-(b.id||0));hist=hist.slice(-30);
-  if(!old)for(const d in (c.passed||{}))if(c.passed[d])passed[d]=true;
+  if(!old)for(const d in (c.passed||{}))if(c.passed[d]&&!stale(d))passed[d]=true;
   if(!old)learned53v2(c.learnedBy);
   if(!old)learnedDiv2(c.learnedBy);
   if(!old)finRm1(c.learnedBy);
@@ -3952,7 +4000,7 @@ function start(f){gCoinsLast=null;gCoinsDraw();
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
   st={score:0,streak:0,maxStreak:0,time:TOTAL,elapsed:0,right:0,total:0,miss:{},paused:true,done:false,counting:true,
       coinsRun:0,training:false,queue:[],qn:0,lastSec:TOTAL+1,mode:"main",ltDone:!!focus,focus,pool,label,quiz,qlist,qi:0,qres:[],reviewOnly,revCount:0,revRight:0,review:!f&&dayPassed(selDay),lastFocus:f||null,wasM:dayMastered(selDay),day:selDay,gBest:bestOf(selDay),gDur:durOf(selDay)};
-  $("gMode").textContent=label||(isFin(selDay)?"Finals · "+DAYS[selDay].short:"Unit "+selDay)+(st.review?" · Review Rush":" · Rush");
+  $("gMode").textContent=label||(isFin(selDay)?CHAPS[chapOf(selDay)].tab+" · "+DAYS[selDay].short:"Unit "+selDay)+(st.review?" · Review Rush":" · Rush");
   {const L=document.querySelectorAll("#game .stat small");L[0].textContent=quiz?"correct":"score";L[1].textContent=quiz?"to pass":"combo";L[2].textContent=quiz?"question":"time"}
   $("game").classList.toggle("quizmode",quiz);
   $("sc").textContent="0";$("bn").textContent="";hudCombo();
@@ -4007,7 +4055,9 @@ function playPool(){
 const MH=s=>window.RRMath?RRMath.html(s):s;
 // Step buttons under a Finals question (steptool.js): tap a step, the app does that step's math. No penalty for a wrong step.
 const STEP_TOOL=true;
-function stepTool(p){if(!window.RRSteps)return;RRSteps.clear();if(!STEP_TOOL||!p||p.type||p.typed||st.quiz)return;
+{let done=0;window.addEventListener("load",()=>{if(done++||!window.RRSteps)return;Object.values(FIN_UNITS).forEach(S=>{if(S.steps)RRSteps.RULES[S.key]=S.steps;if(S.wrong)Object.assign(RRSteps.WRONG,S.wrong)})})}
+function stepTool(p,open){st.helped=false;if(!window.RRSteps)return;RRSteps.clear();$("stp").innerHTML="";if(!STEP_TOOL||!p||p.type||p.typed||st.quiz)return;
+  if(!open&&prgOf(dayOfSkill(p.key))&&RRSteps.plan(p)){const b=mkBtn("small stp-ask","Show steps (half progress)",()=>{if(st.locked||st.done||st.paused)return;stepTool(p,true);st.helped=true});$("stp").appendChild(b);return}
   RRSteps.mount($("stp"),p,{opts:$("opts"),can:()=>!(st.locked||st.done||st.paused||st.mode!=="main"),beep:f=>beep(f,.06,"sine",.07)})}
 function next(){
   document.body.classList.remove("typing");
@@ -4183,7 +4233,7 @@ function resolve(ok){
     else{popup("Missed","var(--bad)",POP_MISS_MS);beep(150,.2,"square",.07);flash("fbad");st.paused=true;showWalk();$("go").classList.remove("hidden");$("why").classList.remove("hidden");setTimeout(()=>$("go").scrollIntoView({behavior:"smooth",block:"nearest"}),60)}
     return}
   const mk=st.cur.key,mo=sk[mk]||{r:0,t:0},xb=xpOf(mk),wasSM=xb>=MX;let mg=0;
-  if(!wasSM){if(ok){mg=MX_GAIN}else mg=-(st.pk&&st.pk.idk?IDK_LOSS:MX_LOSS)}
+  if(!wasSM){if(ok){mg=prgGain(dayOfSkill(mk),st.helped)}else mg=-(st.pk&&st.pk.idk?IDK_LOSS:MX_LOSS)}
   mo.t++;if(ok)mo.r++;mo.rec=(mo.rec||[]).concat(ok?1:0).slice(-10);mo.xp=Math.max(0,Math.min(MX,xb+mg));if(mo.xp>=MX)mo.m=true;sk[mk]=mo;LS.set("skills",sk);
   const nowSM=!wasSM&&mo.m;setQM(mk,true);
   if(nowSM){mo.due=Date.now()+2*DAYMS;mo.iv=2}
@@ -4346,7 +4396,7 @@ function finish(){
   persist();
   beep(523,.12);beep(659,.12,"sine",.14,.12);beep(nb||newM?1047:784,.25,"sine",.14,.24);if(newM){beep(1319,.2,"triangle",.12,.4);beep(1568,.3,"triangle",.12,.55)}
   if(st.revCount){const nr=nextReview();$("eTip").textContent=`Reviewed ${st.revCount} old skill${st.revCount>1?"s":""} (${st.revRight} right).`+(nr?` Next review: ${TAGS[nr.k]} ${inDays(nr.due)}.`:"")+" "+$("eTip").textContent}
-  {const m=masteredCount(st.day),t=LESSONS[st.day].length;$("eTip").textContent=$("eTip").textContent+(m<t?` Mastery: ${m} of ${t} skills for Day ${DAYS[st.day].n}.`:"")}
+  {const m=masteredCount(st.day),t=LESSONS[st.day].length;$("eTip").textContent=$("eTip").textContent+(m<t?` Mastery: ${m} of ${t} skills in this section.`:"")}
   if(st.reviewOnly){const nr=nextReview();$("eTip").textContent=(st.revRight===st.revCount?"All remembered. ":"Missed ones come back tomorrow. ")+(nr?`Next quick review: ${TAGS[nr.k]} ${inDays(nr.due)}.`:"")}
   const wk=(!st.focus||st.focus==="mastery")&&!newM?weakSkill(st.day):null;
   if(wk){wk.d=st.day;showTrain(wk)}else show("end");
@@ -4371,11 +4421,12 @@ function cPow(a,b){if(a>=0||Number.isInteger(b))return Math.pow(a,b);
 function cEval(src){
   const t=[];let i=0;const s=src.replace(/ans/g,"A");
   while(i<s.length){const ch=s[i];
+    if(s.startsWith("log₂",i)){t.push({o:"log₂"});i+=4;continue}if(s.startsWith("log",i)){t.push({o:"log"});i+=3;continue}if(s.startsWith("ln",i)){t.push({o:"ln"});i+=2;continue}if(ch==="e"){t.push({n:Math.E});i++;continue}
     if(/[0-9.]/.test(ch)){let j=i;while(j<s.length&&/[0-9.]/.test(s[j]))j++;const n=parseFloat(s.slice(i,j));if(isNaN(n))throw 0;t.push({n});i=j;continue}
     if("+−×÷^()√∛A".includes(ch)){t.push({o:ch});i++;continue}
     if(ch===" "){i++;continue}throw 0}
   let p=0;const peek=()=>t[p],eat=o=>{if(t[p]&&t[p].o===o){p++;return true}return false};
-  const startsPrimary=x=>x&&(x.n!==undefined||["(","√","∛","A"].includes(x.o));
+  const startsPrimary=x=>x&&(x.n!==undefined||["(","√","∛","A","log","log₂","ln"].includes(x.o));
   function expr(){let v=term();for(;;){if(eat("+"))v+=term();else if(eat("−"))v-=term();else return v}}
   function term(){let v=unary();for(;;){if(eat("×"))v*=unary();else if(eat("÷"))v/=unary();else if(startsPrimary(peek()))v*=power();else return v}}
   function unary(){if(eat("−"))return -unary();if(eat("+"))return unary();return power()}
@@ -4386,13 +4437,14 @@ function cEval(src){
     if(eat("(")){const v=expr();eat(")");return v}
     if(eat("√")){const v=power();return v<0?NaN:Math.sqrt(v)}
     if(eat("∛"))return Math.cbrt(power());
+    if(eat("log₂")){const v=power();return v>0?Math.log2(v):NaN}if(eat("log")){const v=power();return v>0?Math.log10(v):NaN}if(eat("ln")){const v=power();return v>0?Math.log(v):NaN}
     throw 0}
   const v=expr();if(p<t.length)throw 0;return v}
 function cFmt(v){if(Number.isNaN(v))return "Not a real number";if(!isFinite(v))return "Error";const r=Math.round(v*1e6)/1e6;return (Math.abs(r)>=1e12?v.toExponential(4):String(r)).replace("-","−")}
 function cRender(){$("cExpr").textContent=calcExpr||" ";let r="";if(calcExpr){try{r="= "+cFmt(cEval(calcExpr))}catch(e){r=""}}$("cRes").textContent=r||" "}
 function cKey(k){
-  if(calcDone){calcDone=false;if(/^[0-9.(√∛]$/.test(k)||k==="ans")calcExpr="";else if(k!=="C"&&k!=="⌫"&&k!=="=")calcExpr=String(Math.round(calcAns*1e6)/1e6).replace("-","−")}
-  if(k==="C")calcExpr="";else if(k==="⌫")calcExpr=calcExpr.endsWith("ans")?calcExpr.slice(0,-3):calcExpr.slice(0,-1);
+  if(calcDone){calcDone=false;if(/^[0-9.(√∛e]$|^l/.test(k)||k==="ans")calcExpr="";else if(k!=="C"&&k!=="⌫"&&k!=="=")calcExpr=String(Math.round(calcAns*1e6)/1e6).replace("-","−")}
+  if(k==="C")calcExpr="";else if(k==="⌫")calcExpr=calcExpr.replace(/(ans|log₂?\(|ln\(|.)$/,"");
   else if(k==="="){if(!calcExpr)return;try{const v=cEval(calcExpr);$("cRes").textContent="= "+cFmt(v);if(isFinite(v)){calcAns=v;tpAdd(calcExpr,v)}calcDone=true;beep(900,.04,"sine",.06);return}catch(e){$("cRes").textContent="Check the expression";return}}
   else if(k==="ans")calcExpr+="ans";else calcExpr+=k;
   cRender()}
@@ -4416,8 +4468,8 @@ $("tpBtn").onclick=()=>{if(!tape.length){$("cRes").textContent="Answers you get 
 $("tpClear").onclick=()=>{tape=[];tpRender()};
 $("pOnly").onclick=()=>{paperOnly=!paperOnly;LS.set("paperOnly",paperOnly);tpRender()};
 function toggleCalc(on){calcOpen=on===undefined?!calcOpen:on;$("calc").classList.toggle("hidden",!calcOpen);document.body.classList.toggle("calc-open",calcOpen);$("calcBtn").textContent=calcOpen?"Close calc":"Calculator";if(calcOpen){cRender();tpRender()}}
-(function(){const keys=["C","⌫","(",")","÷","7","8","9","×","^","4","5","6","−","√","1","2","3","+","∛","0",".","ans","="];
-  const box=$("cKeys");keys.forEach(k=>{const b=mkBtn(k==="="?"eq":"+−×÷^√∛()".includes(k)?"op":k==="C"||k==="⌫"||k==="ans"?"fn":"",k,()=>cKey(k));if(k==="0")b.style.gridColumn="span 2";box.appendChild(b)});
+(function(){const keys=["log(","ln(","e","log₂(","ans","C","⌫","(",")","÷","7","8","9","×","^","4","5","6","−","√","1","2","3","+","∛","0",".","="];
+  const box=$("cKeys");keys.forEach(k=>{const b=mkBtn(k==="="?"eq":"+−×÷^√∛()".includes(k)?"op":k==="C"||k==="⌫"||k==="ans"?"fn":"",k,()=>cKey(k));if(k==="0"||k==="=")b.style.gridColumn="span 2";box.appendChild(b)});
   $("calcBtn").onclick=()=>toggleCalc();$("cClose").onclick=()=>toggleCalc(false)})();
 
 // ---- Salon drinks (casino.js holds the drink list and the math): pretend drunk look, screen effects only ----
@@ -4479,7 +4531,7 @@ function renderProfBtn(){const b=$("profBtn");if(!b)return;let h="👤";
   try{if(window.RRProfile&&RRProfile.avatarSVG)h=RRProfile.avatarSVG({equipped:RRProfile.stageLook(econ.stage),size:34,crop:"head"})}catch(e){}
   b.innerHTML=h}
 // ---- Homework checker: type a problem, see the answer (solver.js). Visually quiet on purpose. ----
-const HK_KEYS=["√","∛","root(",  "^","(",")","x","=","/","−"];
+const HK_KEYS=["log(","log_","ln(","e","^","(",")","x","=","/","−","*","√","∛","root("];
 function hkRun(){const v=$("hkIn").value;LS.set("hkLast",v);const r=window.RRSolve?RRSolve.solve(v):{ok:false,msg:""};
   $("hkTyped").innerHTML=r.ok?"Reading it as: "+r.typed:"";
   if(!v.trim()){$("hkOut").innerHTML="";return}
@@ -4491,7 +4543,7 @@ function hkRun(){const v=$("hkIn").value;LS.set("hkLast",v);const r=window.RRSol
   if(r.steps&&r.steps.length)h+=`<details class="hk-st"><summary>Steps</summary><ol>${r.steps.map(s=>`<li>${s.m}<span>${s.c}</span></li>`).join("")}</ol></details>`;
   $("hkOut").innerHTML=h}
 function hkIns(t){const i=$("hkIn"),a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+t+i.value.slice(b);const c=a+t.length;i.setSelectionRange(c,c);hkRun()}
-$("hkKeys").innerHTML="";HK_KEYS.forEach(k=>{const b=document.createElement("button");b.type="button";b.textContent=k==="root("?"ⁿ√":k;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>hkIns(k==="root("?"root(":k===")"?")":k);$("hkKeys").appendChild(b)});
+$("hkKeys").innerHTML="";HK_KEYS.forEach(k=>{const b=document.createElement("button");b.type="button";b.textContent=k==="root("?"ⁿ√":k==="log_"?"logₙ":k==="log("?"log":k==="ln("?"ln":k==="*"?"·":k;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>hkIns(k==="root("?"root(":k===")"?")":k);$("hkKeys").appendChild(b)});
 $("hkIn").oninput=hkRun;
 function openCheck(){show("check");window.scrollTo(0,0);$("hkIn").value=LS.get("hkLast","");hkRun()}
 $("checkBtn").onclick=openCheck;$("kHome").onclick=home;
@@ -4521,5 +4573,6 @@ const TICK_MS=420,TICK_ARM_MS=1500;
 <script src="viz.js"></script>
 <script src="walkfx.js"></script>
 <script src="steptool.js"></script>
+<script src="theme.js"></script>
 </body>
 </html>

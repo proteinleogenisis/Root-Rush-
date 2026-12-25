@@ -66,3 +66,6 @@ RRCasino.logic = {
   crapsStep(state{point}, d1, d2)    -> {result:"win"|"lose"|"point"|"roll", state:{point}, total}; pass line only
   crapsPayout(result, bet)           -> 2*bet on "win" (1:1), else 0
 
+
+## Open casino hands (Dec 24)
+`rootrush_czhand` (this device only, never synced): hands waiting for a choice (blackjack, higher/lower, video poker, a craps point), so leaving or reloading never loses the bet. Each hand has an id; `closeHand` takes it off once, so it can only be paid once. Every other game books bet and result together.

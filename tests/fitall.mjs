@@ -2,8 +2,8 @@
 // dots/hint/pause row and nothing runs off the bottom of the screen.
 import { webkit, devices } from "playwright";
 const b=await webkit.launch();const p=await b.newPage({...devices["iPhone 14 Pro"],viewport:{width:393,height:852},colorScheme:"dark"});const errs=[];p.on("pageerror",e=>errs.push(String(e)));
-await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);
-const r=await p.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));const keys=FIN_IDS.flatMap(d=>LESSONS[d]);const bad=[];let shots=0;
+await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);await p.evaluate(([c,s])=>{if(c)window.__ids=CH6_IDS;if(s)window.__sh=s.split("/").map(Number)},[process.env.CH6,process.env.SH]);
+const r=await p.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));const keys=(window.__ids||FIN_IDS).flatMap(d=>LESSONS[d]).filter((_,i)=>!window.__sh||i%window.__sh[1]===window.__sh[0]);const bad=[];let shots=0;
  for(const k of keys)for(let n=0;n<1;n++){sk[k]={r:1,t:1,xp:[50][n],rec:[1]};const q=GEN[k]();delete sk[k];if(q.type||!q.walk)continue;
   RRWalkFx.play({p:q,pk:{idk:true},steps:q.walk,here:-1});await wait(2400);
   for(let s=0;s<q.walk.length+1;s++){await wait(1300);shots++;const R=document.getElementById("wfx");if(!R)break;const H=innerHeight;

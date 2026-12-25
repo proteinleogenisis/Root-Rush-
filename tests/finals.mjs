@@ -6,13 +6,13 @@ let fails=0;const ok=(c,m)=>{console.log((c?"ok   ":"FAIL ")+m);if(!c)fails++};
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:"dark"});
 await ctx.route(/netlify\.app/,r=>r.abort());
 await ctx.addInitScript(()=>{if(sessionStorage.getItem("s"))return;sessionStorage.setItem("s","1");localStorage.clear();
-  localStorage.setItem("rootrush_econ",JSON.stringify({coins:100,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");
+  localStorage.setItem("rootrush_econ",JSON.stringify({coins:100,owned:[],equipped:{},t:1,migr:true}));localStorage.setItem("rootrush_reset52_v1","true");localStorage.setItem("rootrush_ch6Sel","true");localStorage.setItem("rootrush_fallOn","true");
   localStorage.setItem("rootrush_passed",JSON.stringify({"5.1":true,"5.2":true,"5.3":true}));localStorage.setItem("rootrush_selDay",JSON.stringify("5.4"))});
 const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(String(e)));await p.goto(URL);await p.waitForTimeout(700);
 const h=await p.evaluate(()=>({day:selDay,eye:$("heroEye").textContent,btns:[...document.querySelectorAll("#dsw button")].map(b=>b.textContent),
   all:FIN_IDS.flatMap(d=>LESSONS[d]),cur:curSkill("F1"),units:Object.keys(FIN_UNITS).length,les:FIN_IDS.every(d=>LEARNS[d].length===LESSON_SKILL[d].length&&LEARNS[d].length>=LESSONS[d].length),mTxt:$("mTxt").textContent}));
 console.log(JSON.stringify(h));
-ok(h.units===15,"all four unit files loaded (15 new skills, got "+h.units+")");
+ok(h.units===30,"all unit files loaded (15 Finals + 15 Chapter 6 skills, got "+h.units+")");
 ok(h.day==="F1"&&/Section 1 of 6/.test(h.eye),"opens on Finals section 1 ("+h.eye+")");
 ok(h.btns.length===6&&!h.btns.some(t=>/Day/.test(t)),"top row = 6 Finals sections, no old days ("+h.btns.join(" | ")+")");
 ok(h.all.length===17&&new Set(h.all).size===17&&!h.all.includes("fcube")&&!h.all.includes("fdiv"),"17 skills across the sections, cubes and dividing removed");

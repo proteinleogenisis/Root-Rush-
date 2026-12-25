@@ -21,7 +21,7 @@ async function run(user){
   const phone=await dev(),s1=await state(phone),ipad=await dev(),s2=await state(ipad);
   return{phone,ipad,s1,s2,get server(){return server.save},state}}
 const a=await run("nuggetloss");console.log(JSON.stringify(a.s1),JSON.stringify(a.s2));
-for(const[n,s]of[["phone",a.s1],["iPad",a.s2]]){ok(!s.sk&&!s.passed&&!s.learned,n+": skills, days and lessons all back to zero");ok(s.coins===120&&s.runs===40,n+": coins and run count kept");ok(s.day==="F1",n+": starts on Finals section 1");ok(s.bak===KEYS.length,n+": old progress backed up on the device")}
+for(const[n,s]of[["phone",a.s1],["iPad",a.s2]]){ok(!s.sk&&!s.passed&&!s.learned,n+": skills, days and lessons all back to zero");ok(s.coins===120&&s.runs===40,n+": coins and run count kept");ok(s.day==="H1",n+": starts on Chapter 6, section 1");ok(s.bak===KEYS.length,n+": old progress backed up on the device")}
 // new progress after the reset survives reloads and reaches the other device
 await a.phone.evaluate(()=>{sk.fvert={r:3,t:3,xp:30,rec:[1,1,1]};learnedBy.F3=[1,2];persist()});await a.phone.waitForTimeout(1500);
 ok(Object.keys(a.server.skills).filter(k=>a.server.skills[k].t).join()==="fvert","account save holds only the new progress");

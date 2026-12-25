@@ -77,12 +77,17 @@
     X.text = (p, str, cx, cy, fs, fill, o) => { o = o || {}; const U = pieces(str); if (!U) return raw(p, str, cx, cy, fs, fill, o);
       const L = lay(U, fs), g = S("g", { class: "rrv-m", "data-s": plain(str) }); st(g, `transform-box:fill-box;transform-origin:center;${o.css || ""}`); p.appendChild(g); const x0 = cx - (o.anchor === "start" ? 0 : o.anchor === "end" ? L.w : L.w / 2);
       put(g, L, x0, cy + (L.up - L.dn) / 2 * (L.it.length === 1 ? 1 : 0), fill || C.ink, o.bold); g._w = L.w; g._cx = cx; g._cy = cy; g._fs = fs; return g; };
-    const raw = (p, str, cx, cy, fs, fill, o) => { o = o || {}; const t = S("text", { x: cx, y: cy + 0.34 * fs, class: "rrv-t" });
+    const raw = (p, str, cx, cy, fs, fill, o) => { o = o || {};
+      // WebKit scales a <text> around the wrong point but a <g> around its center, so chapter 6 pictures (X.boxed) wrap each text
+      if (X.boxed && !o.inner) { const w = X.g(p, `transform-box:fill-box;transform-origin:center;${o.css || ""}`); raw(w, str, cx, cy, fs, fill, { bold: o.bold, anchor: o.anchor, inner: 1 }); w._w = X.wid(str, fs); w._cx = cx; w._cy = cy; w._fs = fs; return w; }
+      const t = S("text", { x: cx, y: cy + 0.34 * fs, class: "rrv-t" });
       st(t, `font-family:${FONT};font-size:${fs}px;fill:${fill || C.ink};text-anchor:${o.anchor || "middle"};transform-box:fill-box;transform-origin:center;${o.bold ? "font-weight:700;" : ""}${o.css || ""}`);
       let lifted = false; segs(str).forEach((g, i) => { const ts = S("tspan"); ts.textContent = g.t;
         if (g.sup) { ts.setAttribute("dy", -0.4 * fs); ts.setAttribute("font-size", fs * 0.7); lifted = true; } else if (lifted) { ts.setAttribute("dy", 0.4 * fs); lifted = false; }
         t.appendChild(ts); });
       p.appendChild(t); t._w = X.wid(str, fs); t._cx = cx; t._cy = cy; t._fs = fs; return t; };
+    // one plain line, never stacked (exponents, small bases)
+    X.raw = raw; X.rwid = (str, fs) => segs(str).reduce((a, g) => a + mw(g.t, fs * (g.sup ? 0.7 : 1)), 0);
     // a row of pieces centered on cx, shrunk to maxW; gap in em
     X.seq = (p, parts, cx, cy, fs, maxW, gap) => { parts = parts.map(q => typeof q === "string" ? { s: q } : q); gap = gap == null ? 0.3 : gap; let f = fs, ws, tot;
       for (let k = 0; k < 6; k++) { ws = parts.map(q => X.wid(q.s, f)); tot = ws.reduce((a, b) => a + b, 0) + gap * f * (parts.length - 1); if (tot <= maxW || f <= VZ_MIN_FS) break; f = Math.max(VZ_MIN_FS, f * maxW / tot * 0.99); }
@@ -271,15 +276,16 @@
   // ---- both: the same thing lands on both sides ----
   B.both = (X, d) => { const l = String(d.l), r = String(d.r), op = String(d.op), l2 = String(d.l2), r2 = String(d.r2); X.vh(276);
     const g = X.g(), cap = X.text(g, "same on both sides", 180, 16, 18, C.mute); X.in(cap, 300);
-    const eq = 40; let fs = 34; const need = f => Math.max(X.wid(l, f) + X.wid(r, f), X.wid(l2, f) + X.wid(r2, f)) + 2 * 28 + eq;
+    let eq = 40, pad = 28, fs = 34; const need = f => Math.max(X.wid(l, f) + X.wid(r, f), X.wid(l2, f) + X.wid(r2, f)) + 2 * pad + eq;
     for (let k = 0; k < 6 && need(fs) > 350 && fs > VZ_MIN_FS; k++) fs = Math.max(VZ_MIN_FS, fs - 2);
-    const row = (a, b, cy, col) => { const wa = X.wid(a, fs) + 28, wb = X.wid(b, fs) + 28, tot = wa + wb + eq, x0 = 180 - tot / 2, gg = X.g(g);
+    if (need(fs) > 356) { pad = 14; eq = 28; const lo = Math.max(...[l, r, l2, r2].map(minFs)); while (need(fs) > 350 && fs > lo) fs--; }   // two long logs: slimmer boxes instead of running off the edge
+    const row = (a, b, cy, col) => { const wa = X.wid(a, fs) + pad, wb = X.wid(b, fs) + pad, tot = wa + wb + eq, x0 = 180 - tot / 2, gg = X.g(g);
       X.add(gg, "rect", { x: x0, y: cy - 28, width: wa, height: 56, rx: 14 }, `fill:${C.card};stroke:${col};stroke-width:3`); X.add(gg, "rect", { x: x0 + wa + eq, y: cy - 28, width: wb, height: 56, rx: 14 }, `fill:${C.card};stroke:${col};stroke-width:3`);
       X.text(gg, a, x0 + wa / 2, cy, X.fitH(a, 25, fs), C.ink, { bold: 1 }); X.text(gg, "=", x0 + wa + eq / 2, cy, fs, C.ink, { bold: 1 }); X.text(gg, b, x0 + wa + eq + wb / 2, cy, X.fitH(b, 25, fs), C.ink, { bold: 1 });
       return { g: gg, ca: x0 + wa / 2, cb: x0 + wa + eq + wb / 2 }; };
     const r1 = row(l, r, 126, C.mute); X.in(r1.g, VZ_START_MS, { d: 450 });
     const cf = Math.min(24, X.fit(op, 130, 24)), cw = X.wid(op, cf) + 30; let t = 1000;
-    [r1.ca, r1.cb].forEach(cx => { const cg = X.g(g); X.add(cg, "rect", { x: cx - cw / 2, y: 54, width: cw, height: 38, rx: 19 }, `fill:${C.hot}`); X.text(cg, op, cx, 73, cf, "var(--bg)", { bold: 1 });
+    [r1.ca, r1.cb].forEach(c0 => { const cx = Math.max(cw / 2 + 2, Math.min(358 - cw / 2, c0)), cg = X.g(g); X.add(cg, "rect", { x: cx - cw / 2, y: 54, width: cw, height: 38, rx: 19 }, `fill:${C.hot}`); X.text(cg, op, cx, 73, cf, "var(--bg)", { bold: 1 });
       X.A(cg, [{ opacity: 0, transform: "translate(0px,-60px)", offset: 0 }, { opacity: 1, transform: "translate(0px,6px)", offset: .6 }, { opacity: 1, transform: "translate(0px,-3px)", offset: .8 }, { opacity: 1, transform: "translate(0px,0px)", offset: 1 }], t, 900, "ease-in"); });
     t += 1700; const ar = X.line(g, 180, 160, 180, 188, C.hot, 4); X.in(ar, t, { d: 300 }); const hd = X.arrowHead(g, 180, 196, 90, C.hot, 11); X.in(hd, t + 250, { d: 150 });
     const r2g = row(l2, r2, 232, C.good); X.in(r2g.g, t + 350, { dy: -50, d: 700 }); X.A(r1.g, [{ opacity: 1 }, { opacity: .5 }], t + 300, 500, null, "forwards"); };
@@ -356,15 +362,18 @@
 
   // ---- check: plug each candidate in and compare ----
   B.check = (X, d) => { const R = d.rows; if (!Array.isArray(R) || !R.length) throw new Error("check"); const n = R.length, stack = R.some(r => X.wid(String(r.l), 18) > 146 || X.wid(String(r.r), 18) > 146), H = Math.min(stack ? 104 : 88, 262 / n); X.vh(Math.max(160, 14 + n * H));
-    const g = X.g(); let t = VZ_START_MS;
+    const g = X.g(); let t = VZ_START_MS; X.boxed = stack;
     R.forEach((row, i) => { const y = 8 + H * i + H / 2, ok = !!(+row.ok), col = ok ? C.good : C.bad, gg = X.g(g), top = y - H / 2 + 3;
       const box = X.add(gg, "rect", { x: 6, y: top, width: 348, height: H - 6, rx: 14 }, `fill:${C.card};stroke:${C.line};stroke-width:2`);
-      const lab = X.text(gg, `x = ${row.x}`, 20, top + 17, 20, C.ink, { anchor: "start", bold: 1 });
-      let le, re, sgn; if (stack) { const ly = top + 41, ry = top + 63;
-        le = X.text(gg, String(row.l), 190, ly, X.fit(String(row.l), 290, 18), C.ink); re = X.text(gg, String(row.r), 190, ry, X.fit(String(row.r), 290, 18), C.ink); sgn = X.text(gg, ok ? "=" : "≠", 22, (ly + ry) / 2, 28, col, { bold: 1 }); }
+      const lab = (stack ? X.raw : X.text)(gg, `x = ${row.x}`, 20, top + 17, 20, C.ink, { anchor: "start", bold: 1 });
+      let le, re, sgn; if (stack) { const roomy = H > 100, ly = top + (roomy ? 47 : 41), ry = top + (roomy ? 77 : 63), L = String(row.l), Rr = String(row.r), k = L.lastIndexOf(" = "), fr = q => /\//.test(plain(q)), flat = (fr(L) || fr(Rr)) && (!roomy || (fr(L) && fr(Rr))), W = flat ? X.rwid : X.wid, T = flat ? X.raw : X.text;
+        // two lines of one equation: the second "=" stands right under the first one, its value right after it
+        let f = 21, ew, gp, wl, wr, pre, tot; do { f--; ew = W("=", f); gp = f * .55; wl = W(L, f); wr = W(Rr, f); pre = k > 0 ? W(L.slice(0, k + 2), f) - ew / 2 : 0; tot = Math.max(wl, pre + ew / 2 + gp + wr); } while (tot > 332 && f > VZ_MIN_FS);
+        let x0 = 180 - tot / 2, ex = x0 + pre; if (k <= 0) { x0 = 180 - wl / 2; ex = 180 - (ew + gp + wr) / 2 + ew / 2; } else if (tot > 332) { x0 = Math.max(14, 180 - tot / 2); ex = Math.min(x0 + pre, 346 - wr - gp - ew / 2); }
+        le = T(gg, L, x0 + wl / 2, ly, f, C.ink); sgn = X.text(gg, ok ? "=" : "≠", ex, ry, f, col, { bold: 1 }); re = T(gg, Rr, ex + ew / 2 + gp + wr / 2, ry, f, C.ink, { bold: 1 }); }
       else { const ly = y + H / 2 - 24; le = X.text(gg, String(row.l), 88, ly, X.fit(String(row.l), 146, 20), C.ink); re = X.text(gg, String(row.r), 272, ly, X.fit(String(row.r), 146, 20), C.ink); sgn = X.text(gg, ok ? "=" : "≠", 180, ly, 28, col, { bold: 1 }); }
       const ob = X.add(gg, "rect", { x: 6, y: top, width: 348, height: H - 6, rx: 14 }, `fill:${TINT(col, 8)};stroke:${col};stroke-width:3.5`);
-      X.in(box, t, { d: 300 }); X.in(lab, t + 100, { dx: -14 }); X.in(le, t + 600, { dx: stack ? 0 : -30, dy: stack ? -8 : 0 }); X.in(re, t + 600, { dx: stack ? 0 : 30, dy: stack ? 8 : 0 }); X.pop(sgn, t + 1300, {}); X.in(ob, t + 1500, { d: 400 });
+      X.in(box, t, { d: 300 }); X.in(lab, t + 100, { dx: -14 }); X.in(le, t + 600, { dx: stack ? -12 : -30 }); X.in(re, t + (stack ? 900 : 600), { dx: 30 }); X.pop(sgn, t + 1300, {}); X.in(ob, t + 1500, { d: 400 });
       if (ok) { const tk = X.tick(gg, 326, top + 19, 16, C.good); X.draw(tk, t + 1600, 450); } else { const xx = X.cross(gg, 326, top + 19, 24, C.bad); X.in(xx, t + 1600, { s: .5, d: 350 }); const sk = X.line(gg, 16, top + 19, 24 + lab._w, top + 19, C.bad, 4); X.grow(sk, t + 1900, 350); X.A(lab, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .6 }], t, 2400, null, "forwards"); }
       t += 2500; }); };
 
@@ -389,15 +398,16 @@
   // ---- graphs ----
   const FN = { sq: x => x * x, abs: Math.abs, lin: x => x, sqrt: x => x >= 0 ? Math.sqrt(x) : NaN, cube: x => x * x * x, cbrt: Math.cbrt };
   const fmtA = a => { a = Math.abs(a); if (Math.abs(a - Math.round(a)) < 1e-9) return String(Math.round(a)); for (let q = 2; q <= 10; q++) { const p = Math.round(a * q); if (Math.abs(p / q - a) < 1e-6) return `${p}/${q}`; } return a.toFixed(2); };
-  function frame(X, g, xmin, xmax, ymin, ymax, o) { o = o || {}; const xs = xmax - xmin, ys = ymax - ymin, AW = 312, AH = 196; let ux, uy;
+  function frame(X, g, xmin, xmax, ymin, ymax, o) { o = o || {}; const xs = xmax - xmin, ys = ymax - ymin, AW = o.aw || 312, AH = 196; let ux, uy;
     if (o.eq === false) { ux = AW / xs; uy = AH / ys; } else ux = uy = Math.min(AW / xs, AH / ys);
-    const w = xs * ux, h = ys * uy, x0 = 40 + (AW - w) / 2, y0 = 38 + (AH - h) / 2, px = x => x0 + (x - xmin) * ux, py = y => y0 + h - (y - ymin) * uy;
+    const w = xs * ux, h = ys * uy, x0 = 352 - AW + (AW - w) / 2, y0 = 38 + (AH - h) / 2, px = x => x0 + (x - xmin) * ux, py = y => y0 + h - (y - ymin) * uy;
     const fg = X.g(g); X.in(fg, 0, { d: X.calm ? 120 : 500 }); const id = "rrvc" + (++uid);
     X.add(fg, "rect", { x: x0, y: y0, width: w, height: h }, `fill:${C.card};stroke:${C.line};stroke-width:2`);
     const stepFor = (u, minPx) => { for (const s of [1, 2, 5, 10, 20, 50]) if (s * u >= minPx) return s; return 100; };
     const sx = stepFor(ux, 40), sy = stepFor(uy, 28);
-    for (let x = Math.ceil(xmin); x <= xmax; x++) X.line(fg, px(x), y0, px(x), y0 + h, C.line, 1.2);
-    if (o.gridY !== false) for (let y = Math.ceil(ymin); y <= ymax; y++) X.line(fg, x0, py(y), x0 + w, py(y), C.line, 1.2);
+    const gx = o.thin && ux < 8 ? sx : 1, gy = o.thin && uy < 8 ? sy : 1;
+    for (let x = Math.ceil(xmin); x <= xmax; x++) if (x % gx === 0) X.line(fg, px(x), y0, px(x), y0 + h, C.line, 1.2);
+    if (o.gridY !== false) for (let y = Math.ceil(ymin); y <= ymax; y++) if (y % gy === 0) X.line(fg, x0, py(y), x0 + w, py(y), C.line, 1.2);
     if (xmin <= 0 && xmax >= 0) X.line(fg, px(0), y0, px(0), y0 + h, C.ink, 2.5); if (ymin <= 0 && ymax >= 0) X.line(fg, x0, py(0), x0 + w, py(0), C.ink, 2.5);
     const xnums = []; if (!o.noXNums) for (let x = Math.ceil(xmin); x <= xmax; x++) if (x % sx === 0) xnums.push(X.text(fg, mi(x), px(x), y0 + h + 14, 18, C.mute));
     if (!o.noYNums) for (let y = Math.ceil(ymin); y <= ymax; y++) if (y % sy === 0 && !(y === Math.ceil(ymin) && py(y) > y0 + h - 12)) X.text(fg, mi(y), x0 - 5, py(y), 18, C.mute, { anchor: "end" });
@@ -422,7 +432,7 @@
   const toPx = (F, pts) => pts.map(([x, y]) => [F.px(x), F.py(y)]).filter(([x, y]) => x >= F.x0 - 2 && x <= F.x0 + F.w + 2 && y >= F.y0 - 2 && y <= F.y0 + F.h + 2);
   const topLabel = (X, g, s, col, t, tOut) => { const e = X.text(g, s, 180, 17, X.fit(s, 340, 21), col, { bold: 1 }); X.in(e, t, { dy: -6 }); if (tOut != null) X.gone(e, tOut, 300); return e; };
 
-  B.graph = (X, d) => { X.vh(284); if (d.zeros) return gZeros(X, d); if (d.end) return gEnd(X, d); return gFunc(X, d); };
+  B.graph = (X, d) => { X.vh(284); if (d.zeros) return gZeros(X, d); if (d.end) return gEnd(X, d); if (d.f === "exp" || d.f === "log") return gExpLog(X, d); return gFunc(X, d); };
 
   function gFunc(X, d) { const fn = FN[d.f]; if (!fn) throw new Error("graph f"); const a = +d.a, h = +d.h || 0, k = +d.k || 0; if (!isFinite(a) || a === 0) throw new Error("graph a");
     const pts = (d.pts || []).map(p => [+p[0], +p[1]]), fin = x => a * fn(x - h) + k, g = X.g(), was = Array.isArray(d.from) ? d.from.map(Number) : null, cl = v => Math.max(-9, Math.min(9, v));
@@ -504,11 +514,187 @@
     rows.forEach(([a, b], i) => { const y = 188 + i * 32, on = i === kind, e = X.text(g, `${a}: ${b}`, 180, y, 21, on ? C.good : C.mute, { bold: on });
       if (on) { const bx = X.add(g, "rect", { x: 40, y: y - 15, width: 280, height: 30, rx: 15 }, `fill:${TINT(C.good, 14)};stroke:${C.good};stroke-width:2.5`); g.insertBefore(bx, e); X.in(bx, t + 200, { d: 400 }); X.pop(e, t + 200, {}); } else X.A(e, [{ opacity: 0 }, { opacity: .8 }], VZ_START_MS + 600 + i * 250, 400); }); };
 
+  // ======================================================================== chapter 6 (exponentials and logs), specs in ch6/CONTRACT.md
+  const FRAC_MIN_FS = 21;     // a line with a stacked fraction stays at least this big (its digits are drawn a bit smaller)
+  const ASYM_GAP = 5;         // the curve never comes closer than this to its dashed line, so it hugs but never touches
+  const DIM = .5;             // how faded the line we came from is at the end
+  const str = (v, what) => { if (v == null || typeof v === "object" || !String(v).trim() || /^(NaN|undefined|Infinity)$/.test(String(v))) throw new Error(what); return String(v).trim(); };
+  const strs = (a, lo, hi, what) => { if (!Array.isArray(a) || a.length < lo || a.length > hi) throw new Error(what); return a.map(v => str(v, what)); };
+  const minFs = s => /\//.test(plain(s)) ? FRAC_MIN_FS : VZ_MIN_FS;
+  // "1,200", "$45", "1/8", "−3" as a number
+  const val = s => { const q = plain(s).replace(/[,$%≈\s]/g, "").replace(/−/g, "-").split("/"); if (q.length > 2 || q.some(v => v === "")) return NaN; return q.length === 2 ? +q[0] / +q[1] : +q[0]; };
+  const r3 = n => mi(+(+n).toFixed(3));
+  // one line of math made of separate pieces, no gap between them except their own spaces. k: "sup" raised, "sub" lowered
+  function run(X, g, parts, cx, cy, fs, maxW) { const frac = q => !q.k && !q.flat && minFs(q.s) > VZ_MIN_FS, size = (q, f) => q.k ? Math.max(VZ_MIN_FS, f * .66) : frac(q) ? Math.max(FRAC_MIN_FS, f * .62) : f, lo = VZ_MIN_FS;
+    const M = f => parts.map(q => { const s = String(q.s), c = s.trim(), a = c ? s.match(/^ */)[0].length * .5 * f : s.length * .5 * f, z = c ? s.match(/ *$/)[0].length * .5 * f : 0, w = !c ? 0 : q.k || q.flat ? X.rwid(c, size(q, f)) : X.wid(c, size(q, f)); return { a, z, w, c, t: a + w + z + (q.k ? .06 * f : 0) }; });
+    let f = fs, m = M(f); const tot = () => m.reduce((a, b) => a + b.t, 0); while (tot() > maxW && f > lo) { f = Math.max(lo, f - 1); m = M(f); }
+    const total = tot(); let x = cx - total / 2; const els = parts.map((q, i) => { const o = m[i], ex = x + o.a + o.w / 2 + (q.k ? .04 * f : 0), ey = cy + (q.k === "sup" ? -.46 * f : q.k === "sub" ? .34 * f : 0); x += o.t; if (!o.c) return null;
+      const e = (q.k || q.flat ? X.raw : X.text)(g, o.c, ex, ey, size(q, f), q.c || C.ink, { bold: 1 }); e._w = o.w; return e; });
+    return { els, fs: f, total, cx, cy }; }
+  // n (drawn at its final place) travels there from where src stands, along a curve; fade: comes into view on the way
+  const fly = (X, n, src, t, d, lift, fade) => { const dx = src._cx - n._cx, dy = src._cy - n._cy, s = src._fs / n._fs, K = 10, kf = []; for (let i = 0; i <= K; i++) { const u = i / K, v = 1 - u; kf.push({ offset: u, opacity: fade ? Math.min(1, u / .4) : 1, transform: `translate(${(dx * v).toFixed(2)}px,${(dy * v - 4 * (lift || 0) * u * v).toFixed(2)}px) scale(${(s * v + u).toFixed(3)})` }); }
+    if (!fade) kf.splice(1, 0, Object.assign({}, kf[0], { offset: .01 })); kf[0].opacity = 0; return X.A(n, kf, t, d || VZ_MOVE_MS); };
+  // a copy of n travels to (x, y) and melts away there
+  const melt = (X, g, s, src, x, y, col, t, d, lift, flat) => { const c = (flat ? X.raw : X.text)(g, s, src._cx, src._cy, src._fs, col, { bold: 1 }), K = 10, kf = []; for (let i = 0; i <= K; i++) { const u = i / K; kf.push({ offset: u, opacity: u < .7 ? 1 : (1 - u) / .3, transform: `translate(${((x - src._cx) * u).toFixed(2)}px,${((y - src._cy) * u - 4 * (lift || 0) * u * (1 - u)).toFixed(2)}px)` }); }
+    kf.splice(1, 0, Object.assign({}, kf[0], { offset: .01 })); kf[0].opacity = 0; c.style.opacity = 0; X.A(c, kf, t, d || VZ_MOVE_MS); return c; };
+  const say = (X, g, s, y, col, t) => { const e = X.text(g, s, 180, y, X.fit(s, 348, 19), col, { bold: col !== C.mute }); X.in(e, t, { dy: 6 }); return e; };
+  const fade = (X, e, t) => e && X.A(e, [{ opacity: 1 }, { opacity: DIM }], t, 500, null, "forwards");
+  const strike = (X, g, e, t) => { const w = e._w / 2 + 1, h = e._fs * .38, n = X.line(g, e._cx - w, e._cy - h, e._cx + w, e._cy + h, C.bad, 4); X.draw(n, t, 400); return n; };
+
+  // point labels right next to their own dot. They have a solid back, so they may cover an axis or a faded curve, never the curve,
+  // the dashed line, another label or another dot
+  function nearLabel(F, curve, asym, dots, ghost) { const taken = [], hitP = (P, q, m) => P.reduce((n, [x, y]) => n + (x > q.l - m && x < q.r + m && y > q.t - m && y < q.b + m ? 1 : 0), 0);
+    const f = labels => labels.map((s, i) => { const w = F.X.rwid(s, 18), h = 17, [cx, cy] = dots[i]; let best = null;
+      for (let gap = 10; gap <= 34; gap += 4) for (let k = 0; k < 24; k++) { const u = k * Math.PI / 12, vx = Math.cos(u), vy = Math.sin(u), x = cx + vx * gap + Math.sign(+vx.toFixed(3)) * w / 2 * Math.min(1, Math.abs(vx) * 1.6), y = cy + vy * gap + Math.sign(+vy.toFixed(3)) * h / 2 * Math.min(1, Math.abs(vy) * 1.6), q = { x, y, l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+        if (q.l < F.x0 + 3 || q.r > F.x0 + F.w - 3 || q.t < F.y0 + 3 || q.b > F.y0 + F.h - 3 || hitP(curve, q, 4) || hitP(dots, q, 7)) continue; if (asym[0] != null && asym[0] > q.l - 3 && asym[0] < q.r + 3) continue; if (asym[1] != null && asym[1] > q.t - 3 && asym[1] < q.b + 3) continue;
+        if (taken.some(o => !(q.r < o.l - 4 || q.l > o.r + 4 || q.b < o.t - 3 || q.t > o.b + 3))) continue;
+        const dist = ([dx, dy]) => Math.hypot(Math.max(q.l - dx, 0, dx - q.r), Math.max(q.t - dy, 0, dy - q.b)), own = dist([cx, cy]); if (dots.some((d, j) => j !== i && dist(d) < own + 3)) continue;
+        const ax = (v, a, b) => v > a - 2 && v < b + 2 ? 16 : 0, sc = own + ax(F.px(0), q.l, q.r) + ax(F.py(0), q.t, q.b) + Math.min(12, hitP(ghost, q, 2)); if (!best || sc < best.sc) best = Object.assign(q, { sc }); }
+      if (best) taken.push(best); return best; }); f.taken = taken; return f; }
+
+  // ---- graph of y = a·b^(x − h) + k or y = a·log_b(x − h) + k ----
+  function gExpLog(X, d) { X.boxed = 1; const log = d.f === "log", b = d.b === "e" ? Math.E : val(d.b), a = d.a == null ? 1 : +d.a, h = +(d.h || 0), k = +(d.k || 0), LN = Math.log(b);
+    if (!(b > 0) || !isFinite(b) || b === 1 || !isFinite(a) || !a || !isFinite(h) || !isFinite(k)) throw new Error("graph exp");
+    const pts = (d.pts || []).map(p => [+p[0], +p[1]]); if (pts.some(p => !isFinite(p[0]) || !isFinite(p[1]))) throw new Error("graph pts");
+    const was = Array.isArray(d.from) ? d.from.map(Number) : d.from ? [1, 0, 0] : null; if (was && (was.length !== 3 || was.some(v => !isFinite(v)) || !was[0])) throw new Error("graph from");
+    const f = (x, A, H, K) => log ? (x > H ? A * Math.log(x - H) / LN + K : NaN) : A * Math.pow(b, x - H) + K, g = X.g();
+    // window: the axes, the dashed line, the marked points, and the y-intercept unless it is far off
+    const KP = [[0, 0], ...pts], key = (A, H, K) => { if (log) KP.push([H, K], [H + 1, K], [H + Math.max(b, 1 / b), K + (b > 1 ? A : -A)], [H, K - A * Math.sign(LN) * Math.min(3, Math.log(8) / Math.abs(LN))]); else KP.push([H, K], [H, K + A]); };
+    key(a, h, k); if (was) key(...was); const y0 = f(0, a, h, k); if (isFinite(y0) && Math.abs(y0 - k) <= 30) KP.push([0, y0]);
+    const xsK = KP.map(p => p[0]), ysK = KP.map(p => p[1]), wide = (lo, hi, m) => { while (hi - lo < m) { hi++; if (hi - lo < m) lo--; } return [lo, hi]; };
+    let [xmin, xmax] = wide(Math.floor(Math.min(...xsK)) - (log ? 1 : 2), Math.ceil(Math.max(...xsK)) + (log ? 2 : 1), 8);
+    const yr = Math.max(...ysK) - Math.min(...ysK), py = Math.max(1, Math.ceil(yr * .12)); let [ymin, ymax] = wide(Math.floor(Math.min(...ysK)) - py, Math.ceil(Math.max(...ysK)) + py, 7);
+    const F = frame(X, g, xmin, xmax, ymin, ymax, { eq: false, thin: true, aw: Math.max(Math.abs(ymin) + (ymin < 0 ? 900 : 0), ymax) >= 1000 ? 300 : 312 }); F.X = X; F.xnums.forEach(e => { if (e._cx + e._w / 2 > 358) e.remove(); });
+    // the curve around its own corner point (h, k), in screen units; the distance to the dashed line is never under ASYM_GAP
+    const shape = A => { const pad = Math.abs(h) + Math.abs(was ? was[1] : 0) + 1, P = [], hug = v => Math.sqrt(v * v + ASYM_GAP * ASYM_GAP), N = 400, lim = F.h * 8;
+      if (log) { const xr = (xmax - xmin + pad) * F.ux, yr = (F.ys + Math.abs(k) + Math.abs(was ? was[2] : 0) + 2) * Math.max(1, 1 / Math.abs(A), was ? 1 / Math.abs(was[0]) : 1), uMax = Math.log(xmax - xmin + pad) / Math.abs(LN); for (let i = 0; i <= N; i++) { const u = -yr + (yr + uMax) * i / N, s = b > 1 ? u : -u, x = hug(Math.pow(b, s) * F.ux); if (x <= xr) P.push([x, -A * s * F.uy]); } }
+      else for (let i = 0; i <= N; i++) { const x = xmin - pad + (xmax - xmin + 2 * pad) * i / N, y = hug(Math.abs(A) * Math.pow(b, x) * F.uy); if (y < lim) P.push([x * F.ux, -Math.sign(A) * y]); }
+      return P; };
+    const dOf = P => P.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), onScreen = (P, H, K) => dens(F, P.map(p => [F.px(H) + p[0], F.py(K) + p[1]]));
+    const P1 = shape(a), avoid = onScreen(P1, h, k), tr = (x, y) => `translate(${(x * F.ux).toFixed(2)}px,${(-y * F.uy).toFixed(2)}px)`;
+    for (let xx = F.x0; xx <= F.x0 + F.w; xx += 4) avoid.push([xx, F.py(0)]); for (let yy = F.y0; yy <= F.y0 + F.h; yy += 4) avoid.push([F.px(0), yy]);
+    const asymLine = () => log ? X.line(X.g(F.clipG), F.px(h), F.y0, F.px(h), F.y0 + F.h, C.pow, 3, "stroke-dasharray:9 6;stroke-linecap:butt") : X.line(X.g(F.clipG), F.x0, F.py(k), F.x0 + F.w, F.py(k), C.pow, 3, "stroke-dasharray:9 6;stroke-linecap:butt");
+    let t = 500; const asym = +d.asym ? asymLine() : null; if (asym) { if (log) for (let yy = F.y0; yy <= F.y0 + F.h; yy += 4) avoid.push([F.px(h), yy]); else for (let xx = F.x0; xx <= F.x0 + F.w; xx += 4) avoid.push([xx, F.py(k)]); X.in(asym.parentNode, X.calm ? 0 : t, { d: 500 }); }
+    if (was) { const [a0, h0, k0] = was, P0 = shape(a0); onScreen(P0, h0, k0).forEach(q => avoid.push(q));
+      const ghost = X.add(X.g(F.og), "path", { d: dOf(P0) }, strokeCss(C.mute, 3, "stroke-dasharray:8 7")); ghost.setAttribute("transform", `translate(${h0 * F.ux},${-k0 * F.uy})`); X.in(ghost.parentNode, t, { d: 500 });
+      const gH = X.g(F.og), gK = X.g(gH), cur = X.add(gK, "path", { d: dOf(P1) }, strokeCss(C.hot, 4.5, "vector-effect:non-scaling-stroke;transform-origin:0 0;transform-box:view-box")); gH.style.transform = tr(h, 0); gK.style.transform = tr(0, k); X.A(cur, [{ opacity: 0 }, { opacity: 1 }], t, 500); t += 1300;
+      topLabel(X, g, a0 === 1 && !h0 && !k0 ? "start with the parent" : "start with the last graph", C.mute, 400, t - 200);
+      if (a !== a0) { const q = a / a0, s = q === -1 ? (!log && k0 ? "flip over the dashed line" : k0 ? "flip upside down" : "flip over the x-axis") : `${q < 0 ? "flip and " : ""}${Math.abs(q) > 1 ? "stretch" : "shrink"} by ${fmtA(q)}`; topLabel(X, g, s, C.hot, t, t + 1900); X.A(cur, [{ transform: `scale(1,${a0 / a})` }, { transform: "scale(1,1)" }], t + 300, 1300); t += 2000; }
+      if (h !== h0) { topLabel(X, g, `${h > h0 ? "right" : "left"} ${fmtA(h - h0)}`, C.root, t, t + 1700); X.A(gH, [{ transform: tr(h0, 0) }, { transform: tr(h, 0) }], t + 300, 1100); if (asym && log) X.A(asym, [{ transform: tr(h0 - h, 0) }, { transform: tr(0, 0) }], t + 300, 1100); t += 1800; }
+      if (k !== k0) { topLabel(X, g, `${k > k0 ? "up" : "down"} ${fmtA(k - k0)}`, C.pow, t, t + 1700); X.A(gK, [{ transform: tr(0, k0) }, { transform: tr(0, k) }], t + 300, 1100); if (asym && !log) X.A(asym, [{ transform: tr(0, k0 - k) }, { transform: tr(0, 0) }], t + 300, 1100); t += 1800; }
+    } else { const cur = X.add(F.og, "path", { d: dOf(P1), transform: `translate(${h * F.ux},${-k * F.uy})` }, strokeCss(C.hot, 4.5)); if (X.calm) { X.A(cur, [{ opacity: 0 }, { opacity: 1 }], 0, 200); t = 250; } else { X.draw(cur, t + 300, 1400); t += 1800; } }
+    const legend = [], place = placer(F, avoid), dots = pts.map(p => [F.px(p[0]), F.py(p[1])]), near = nearLabel(F, onScreen(P1, h, k), asym ? (log ? [F.px(h), null] : [null, F.py(k)]) : [null, null], dots, was ? onScreen(shape(was[0]), was[1], was[2]) : []);
+    if (asym) { const s = log ? `x = ${r3(h)}` : `y = ${r3(k)}`; let pl = null; for (const u of [.85, .15, .7, .3, .5]) { pl = log ? place(F.px(h), F.y0 + F.h * u, s, 18, { dots }) : place(F.x0 + F.w * u, F.py(k), s, 18, { dots }); if (pl.ok) break; }
+      if (pl.ok) { near.taken.push({ l: pl.l, r: pl.r, t: pl.t, b: pl.b }); X.in(X.text(F.fg, s, pl.x, pl.y, 18, C.pow, { bold: 1 }), t); } else legend.push([s, C.pow]); t += 600; }
+    const spots = near(pts.map(p => `(${r3(p[0])}, ${r3(p[1])})`));
+    pts.forEach((p, i) => { const dot = X.add(g, "circle", { cx: F.px(p[0]), cy: F.py(p[1]), r: 6.5 }, `fill:${C.good};stroke:${C.bg};stroke-width:2;transform-box:fill-box;transform-origin:center`); X.pop(dot, t, {});
+      const s = `(${r3(p[0])}, ${r3(p[1])})`, pl = spots[i]; if (pl) { const q = X.g(g); X.add(q, "rect", { x: pl.l - 2, y: pl.t, width: pl.r - pl.l + 4, height: pl.b - pl.t, rx: 4 }, `fill:${C.card}`); X.raw(q, s, pl.x, pl.y, 18, C.ink, { bold: 1 }); X.in(q, t + 250); } else legend.push([s, C.ink]); t += 650; });
+    if (legend.length) { const rows = legend.reduce((a, [s]) => a + X.wid(s, 18) + 12.6, 0) > 344 ? 2 : 1; if (rows > 1) F.xnums.forEach(e => e.remove()); X.seq(g, legend.map(([s, c]) => ({ s, c, bold: 1 })), 180, 268 - (rows - 1) * 24, 18, 344, .7).els.forEach(e => X.in(e, t, { dy: 6 })); } }
+
+  // ---- loop: power form and log form, the base stays, the other two trade places ----
+  B.loop = (X, d) => { X.boxed = 1; const b = str(d.b, "loop b"), p = str(d.p, "loop p"), v = str(d.v, "loop v"); if (d.to !== "log" && d.to !== "exp") throw new Error("loop to"); X.vh(284);
+    const g = X.g(), hid = b === "10" || b === "e", vl = /^[\d.,\/]+$|^[a-z](<sup>.*<\/sup>|[²³])?$|^\(.*\)$/i.test(v) ? v : `(${v})`, toLog = d.to === "log";
+    const pw = (y) => { const r = run(X, g, [{ s: b, c: C.hot }, { s: p, k: "sup", c: C.pow }, { s: " = " }, { s: v, c: C.root }], 180, y, 50, 340); return { b: r.els[0], p: r.els[1], eq: r.els[2], v: r.els[3], all: r.els }; };
+    const lg = (y) => { const r = run(X, g, [{ s: b === "e" ? "ln" : "log", c: hid ? C.hot : C.ink }, ...(hid ? [] : [{ s: b, k: "sub", c: C.hot }]), { s: " " + vl, c: C.root }, { s: " = " }, { s: p, c: C.pow }], 180, y, 46, 340), e = r.els, o = hid ? 0 : 1; return { w: e[0], b: hid ? null : e[1], v: e[1 + o], eq: e[2 + o], p: e[3 + o], all: e }; };
+    const lab = (s, y, t) => X.in(X.text(g, s, 180, y, 18, C.mute), t, { d: 400 }), A = toLog ? pw(70) : lg(66), Z = toLog ? lg(180) : pw(186);
+    lab(toLog ? "power form" : "log form", 14, VZ_START_MS); A.all.forEach(e => e && X.in(e, VZ_START_MS, { dy: -8 }));
+    let t = 1200; lab(toLog ? "log form" : "power form", 128, t); X.in(Z.eq, t + 200); if (Z.w) X.in(Z.w, t + 200); t += 700;
+    X.pulse(A.b || A.w, t, 500, 1.3); t += 400;
+    if (Z.b) fly(X, Z.b, A.b || A.w, t, VZ_MOVE_MS); else { melt(X, g, b, A.b, Z.w._cx, Z.w._cy, C.hot, t, VZ_MOVE_MS); X.pulse(Z.w, t + VZ_MOVE_MS - 200, 500, 1.25); }
+    say(X, g, b === "10" ? "log means base 10" : b === "e" ? "ln means base e" : "the base stays the base", 236, C.hot, t); t += VZ_MOVE_MS + VZ_BEAT_MS - 100;
+    fly(X, Z.v, A.v, t, VZ_MOVE_MS + 300, -14); fly(X, Z.p, A.p, t, VZ_MOVE_MS + 300, 14); say(X, g, "the other two trade places", 264, C.ink, t); };
+
+  // ---- pct: a 100% bar gains or loses r% and turns into the factor ----
+  B.pct = (X, d) => { X.boxed = 1; const r = val(d.r), up = +d.up ? 1 : 0, out = str(d.out, "pct out"), tot = 100 + (up ? r : -r); if (!(r > 0) || !isFinite(r) || tot < 0) throw new Error("pct r"); const ov = val(out); if (isFinite(ov) && Math.abs(ov - tot / 100) > .006) throw new Error("pct out");
+    X.vh(276); const g = X.g(), full = 328, u = full / (up ? 100 + r : 100), x0 = 16, w1 = 100 * u, wr = r * u, y = 58, H = 58, col = up ? C.good : C.bad, xr = up ? x0 + w1 : x0 + w1 - wr, wk = up ? w1 : w1 - wr;
+    const bar = X.add(g, "rect", { x: x0, y, width: Math.max(1, wk), height: H, rx: Math.min(8, wk / 2) }, `fill:${TINT(C.root, 30)};stroke:${C.root};stroke-width:2.5`); X.in(bar, VZ_START_MS);
+    const pc = `${up ? "+" : "−"} ${r3(r)}%`, pw = X.wid(pc, 22), px = Math.max(8 + pw / 2, Math.min(352 - pw / 2, xr + wr / 2)), inX = up ? x0 + w1 / 2 : 180;
+    const whole = X.text(g, "100%", inX, y + H / 2, X.fit("100%", Math.max(44, (up ? w1 : full) - 12), 26), C.ink, { bold: 1 }); X.in(whole, VZ_START_MS);
+    let t = 1300; const pl = X.text(g, pc, px, 32, 22, col, { bold: 1 }); X.in(pl, t, { dy: -8 });
+    const chunk = X.add(g, "rect", { x: xr, y, width: Math.max(2, wr), height: H, rx: Math.min(8, wr / 2) }, `fill:${TINT(col, 45)};stroke:${col};stroke-width:2.5`);
+    if (up) { X.A(chunk, [{ opacity: 0, transform: "translate(0px,96px)", offset: 0 }, { opacity: 1, transform: "translate(0px,84px)", offset: .3 }, { opacity: 1, transform: "translate(0px,0px)", offset: 1 }], t + 300, VZ_MOVE_MS); }
+    else { const hole = X.add(g, "rect", { x: xr, y, width: Math.max(2, wr), height: H, rx: Math.min(8, wr / 2) }, `fill:none;stroke:${C.mute};stroke-width:2;stroke-dasharray:5 5`); g.insertBefore(hole, chunk); X.in(hole, t, { d: 300 });
+      chunk.style.opacity = 0; X.in(chunk, VZ_START_MS); X.A(chunk, [{ opacity: 1, transform: "translate(0px,0px)", offset: 0 }, { opacity: 1, transform: "translate(0px,30px)", offset: .5 }, { opacity: 0, transform: "translate(0px,74px)", offset: 1 }], t + 300, VZ_MOVE_MS + 200, "ease-in", "forwards");
+      X.gone(whole, t + 300, 300); const ls = `${r3(tot)}%`; if (wk > X.wid(ls, 22) + 10) X.in(X.text(g, ls, x0 + wk / 2, y + H / 2, 24, C.ink, { bold: 1 }), t + 1100); }
+    t += VZ_MOVE_MS + 700; const s = `100% ${up ? "+" : "−"} ${r3(r)}% = ${r3(tot)}%`; X.in(X.text(g, s, 180, 150, X.fit(s, 344, 24), C.ink, { bold: 1 }), t, { dy: -14 }); t += VZ_BEAT_MS + 200;
+    const ar = X.line(g, 180, 170, 180, 184, C.hot, 4); X.in(ar, t, { d: 250 }); X.in(X.arrowHead(g, 180, 194, 90, C.hot, 11), t + 150, { d: 150 });
+    const os = `× ${out}`, of = X.fit(os, 200, 38), ow = X.wid(os, of) + 44; X.in(X.add(g, "rect", { x: 180 - ow / 2, y: 204, width: ow, height: 58, rx: 16 }, `fill:${TINT(C.good, 14)};stroke:${C.good};stroke-width:3`), t + 250, { dy: -20 }); X.pop(X.text(g, os, 180, 233, minFs(os) > 18 ? Math.max(FRAC_MIN_FS, X.fitH(os, 25, of)) : of, C.good, { bold: 1 }), t + 450, {}); };
+
+  // ---- grow: every bar is the last one times the same number ----
+  B.grow = (X, d) => { X.boxed = 1; const m = str(d.m, "grow m"), V = strs(d.vals, 3, 5, "grow vals"), xs = strs(d.xs, V.length, V.length, "grow xs"), nums = V.map(val), n = V.length, unit = d.unit ? String(d.unit) : ""; if (nums.some(v => !(v > 0) || !isFinite(v))) throw new Error("grow vals");
+    X.vh(284); const g = X.g(), cw = 348 / n, cx = i => 6 + cw * (i + .5), bw = cw * .6, base = unit ? 226 : 246, top = 122, mx = Math.max(...nums), H = nums.map(v => Math.max(3, (base - top) * v / mx));
+    X.in(X.line(g, 6, base, 354, base, C.ink, 2.5), VZ_START_MS); const mf = X.rwid(m, 24) > 200 ? VZ_MIN_FS : 24, mw = X.rwid(m, mf) + 28, chip = X.g(g); const mh = 17; X.add(chip, "rect", { x: 180 - mw / 2, y: 1, width: mw, height: mh * 2, rx: 17 }, `fill:${C.hot}`); X.raw(chip, m, 180, 1 + mh, mf, C.bg, { bold: 1 });
+    const xw = Math.max(...xs.map(s => X.wid(s, 18))), skip = xw > cw - 6 ? 2 : 1; xs.forEach((s, i) => { if (i % skip === 0) X.in(X.text(g, s, cx(i), base + 16, 18, C.mute), VZ_START_MS); }); if (unit) say(X, g, unit, 268, C.mute, VZ_START_MS);
+    // value labels sit on their bars; one that would hit a neighbor moves up
+    const L = []; V.forEach((s, i) => { const f = X.fit(s, cw - 6, 22, minFs(s)), w = X.wid(s, f), hh = minFs(s) > 18 ? 22 : f * .62, x = Math.max(4 + w / 2, Math.min(356 - w / 2, cx(i))), hit = y => { const o = L[i - 1]; if (o && x - w / 2 < o.x + o.w / 2 + 3 && Math.abs(y - o.y) < hh + o.hh) return true; return [i - 1, i + 1].some(j => j >= 0 && j < n && x - w / 2 < cx(j) + bw / 2 && x + w / 2 > cx(j) - bw / 2 && y + hh > base - H[j]); };
+      const y0 = base - H[i] - hh - 3; let y = y0; while (hit(y) && y > 84) y -= 4; if (hit(y)) y = y0; L.push({ x, y, w, hh, f }); });
+    let t = 700; V.forEach((s, i) => { const col = i ? C.root : C.pow, r = X.add(g, "rect", { x: cx(i) - bw / 2, y: base - H[i], width: bw, height: H[i], rx: Math.min(5, H[i] / 2) }, `fill:${TINT(col, 40)};stroke:${col};stroke-width:2.5;transform-box:fill-box;transform-origin:50% 100%`), lb = X.text(g, s, L[i].x, L[i].y, L[i].f, C.ink, { bold: 1 });
+      if (!i) { X.A(r, [{ opacity: 0, transform: "scaleY(0)" }, { opacity: 1, transform: "scaleY(1)" }], t, 600); X.in(lb, t + 400); t += 1200; X.in(chip, t, { dy: -10 }); t += 500; return; }
+      const xa = cx(i - 1) + 5, xb = cx(i) - 5, p = X.add(g, "path", { d: `M${xa},66 C${xa},42 ${xb},42 ${xb},58` }, strokeCss(C.hot, 3)); X.draw(p, t, 500); X.in(X.arrowHead(g, xb, 68, 90, C.hot, 10), t + 400, { d: 150 }); X.pulse(chip, t, 500, 1.12);
+      const k = H[i - 1] / H[i]; X.A(r, [{ opacity: 0, transform: `translate(${-cw}px,0px) scaleY(${k})`, offset: 0 }, { opacity: 1, transform: `translate(${-cw}px,0px) scaleY(${k})`, offset: .03 }, { opacity: 1, transform: `translate(0px,0px) scaleY(${k})`, offset: .5 }, { opacity: 1, transform: "translate(0px,0px) scaleY(1)", offset: 1 }], t + 300, VZ_MOVE_MS + 300); X.pop(lb, t + VZ_MOVE_MS + 500, {}); t += VZ_MOVE_MS + 1000; }); };
+
+  // ---- table: what happens from one y to the next ----
+  B.table = (X, d) => { X.boxed = 1; const xs = strs(d.xs, 3, 6, "table xs"), n = xs.length, ys = strs(d.ys, n, n, "table ys"), mk = strs(d.marks, n - 1, n - 1, "table marks"), two = d.kind === "diff2"; if (!["ratio", "diff", "diff2"].includes(d.kind)) throw new Error("table kind"); const m2 = two ? strs(d.marks2, n - 2, n - 2, "table marks2") : null, note = d.say ? String(d.say) : "";
+    X.vh(284); const g = X.g(), x0 = 32, cw = (354 - x0) / n, cx = i => x0 + cw * (i + .5), same = a => a.every(s => plain(s) === plain(a[0])), last = m2 || mk, lc = same(last) ? C.good : C.hot;
+    const box = X.g(g); X.add(box, "rect", { x: 5, y: 4, width: 350, height: 88, rx: 12 }, `fill:${C.card};stroke:${C.line};stroke-width:2.5`); X.line(box, 5, 46, 355, 46, C.line, 2.5); X.line(box, x0, 4, x0, 92, C.line, 2.5); X.text(box, "x", 18, 25, 20, C.mute, { bold: 1 }); X.text(box, "y", 18, 69, 20, C.mute, { bold: 1 }); X.in(box, VZ_START_MS);
+    const fitAll = (a, w, fs) => Math.min(...a.map(s => Math.min(X.fit(s, w, fs, minFs(s)), Math.max(minFs(s), X.fitH(s, 20, fs))))), xf = fitAll(xs, cw - 6, 24), yf = fitAll(ys, cw - 6, 24);
+    const yE = ys.map((s, i) => { X.in(X.text(g, s && xs[i], cx(i), 25, xf, C.ink), 450 + i * 150, { dy: -6 }); const e = X.text(g, s, cx(i), 69, yf, C.ink, { bold: 1 }); X.in(e, 550 + i * 150, { dy: -6 }); return e; });
+    let t = 1000 + n * 150;
+    const level = (marks, at, y, col) => { const f = fitAll(marks, cw - 8, 24), hh = Math.max(...marks.map(s => minFs(s) > 18 ? 22 : 12)), stag = marks.some(s => X.wid(s, f) > cw - 5), my = i => y + 24 + hh + (stag && i % 2 ? hh * 2 : 0);
+      const els = marks.map((s, i) => { const xa = at(i) + 5, xb = at(i + 1) - 5, p = X.add(g, "path", { d: `M${xa},${y + 2} C${xa},${y + 25} ${xb},${y + 25} ${xb},${y + 10}` }, strokeCss(col, 3)); X.draw(p, t, 500); X.in(X.arrowHead(g, xb, y + 1, -90, col, 9), t + 400, { d: 150 });
+        const e = X.text(g, s, (at(i) + at(i + 1)) / 2, my(i), f, col, { bold: 1 }); X.in(e, t + 350, { dx: -(at(i + 1) - at(i)) * .6, d: 600 }); t += 900; return e; }); return { els, bot: y + 24 + hh * (stag ? 4 : 2) }; };
+    const l1 = level(mk, cx, 96, m2 ? C.root : lc), l2 = m2 ? level(m2, i => (cx(i) + cx(i + 1)) / 2, l1.bot + 2, lc) : null;
+    if (note) { t += 200; const f = X.fit(note, 316, 22, minFs(note)), w = Math.min(352, X.wid(note, f) + 28), ny = Math.max(l2 ? 262 : 226, (l2 || l1).bot + 24), nx = X.g(g); if (ny > 264) X.vh(ny + 20); (l2 || l1).els.forEach((e, i) => melt(X, g, last[i], e, 180, ny, lc, t, VZ_MOVE_MS - 100));
+      X.add(nx, "rect", { x: 180 - w / 2, y: ny - 18, width: w, height: 36, rx: 18 }, `fill:${TINT(lc, 14)};stroke:${lc};stroke-width:3`); X.text(nx, note, 180, ny, f, lc, { bold: 1 }); X.pop(nx, t + VZ_MOVE_MS - 400, {}); nx.style.transformBox = "fill-box"; nx.style.transformOrigin = "center"; } };
+
+  // a finished equation "3x = 6" at the bottom, its two sides coming from the pieces above
+  function landEq(X, g, out, src, y, t) { const q = out.split(/\s=\s/); if (q.length !== 2 || !src[1]) { const f = X.fit(out, 340, 40, minFs(out)), e = X.text(g, out, 180, y, f, C.good, { bold: 1 }); fly(X, e, src[0], t, VZ_MOVE_MS + 100, 0, plain(out) !== src[0].textContent); return; }
+    const r = run(X, g, [{ s: q[0], c: C.good }, { s: " = " }, { s: q[1], c: C.good }], 180, y, 44, 340); fly(X, r.els[0], src[0], t, VZ_MOVE_MS + 100); fly(X, r.els[2], src[1], t, VZ_MOVE_MS + 100); X.in(r.els[1], t + 500); }
+
+  // ---- bases: same base on both sides, so only the exponents are left ----
+  B.bases = (X, d) => { X.boxed = 1; const b = str(d.b, "bases b"), l = str(d.l, "bases l"), r = str(d.r, "bases r"), out = str(d.out, "bases out"); X.vh(276); const g = X.g(), bb = /[\/−-]/.test(b) ? `(${b})` : b;
+    const R = run(X, g, [{ s: bb, flat: 1, c: C.hot }, { s: l, k: "sup", c: C.pow }, { s: " = " }, { s: bb, flat: 1, c: C.hot }, { s: r, k: "sup", c: C.pow }], 180, 80, 62, 344), [b1, e1, eq, b2, e2] = R.els; R.els.forEach(e => X.in(e, VZ_START_MS, { dy: -8 }));
+    let t = 1200; [b1, b2].forEach(e => { const w = e._w / 2 + 6, h = R.fs * .46; const q = X.add(g, "rect", { x: e._cx - w, y: 80 - h, width: w * 2, height: h * 2, rx: 10 }, `fill:${TINT(C.hot, 14)};stroke:${C.hot};stroke-width:3`); g.insertBefore(q, b1); q.style.opacity = 0; X.A(q, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0, offset: 1 }], t, 1500); });
+    say(X, g, "same base, so drop the bases", 250, C.hot, t + 200); t += 1500;
+    [b1, b2].forEach(e => { strike(X, g, e, t); const c = X.raw(g, bb, e._cx, e._cy, e._fs, C.hot, { bold: 1, css: "opacity:0;" }); X.A(c, [{ opacity: 0, transform: "translate(0px,0px) rotate(0deg)", offset: 0 }, { opacity: 1, transform: "translate(0px,0px) rotate(0deg)", offset: .02 }, { opacity: 0, transform: "translate(0px,90px) rotate(20deg)", offset: 1 }], t + 400, 900, "ease-in"); fade(X, e, t + 400); }); fade(X, eq, t + 400); t += 1000;
+    landEq(X, g, out, [e1, e2], 190, t); };
+
+  // ---- undo: a log and its own base cancel ----
+  const SUB = "₀₁₂₃₄₅₆₇₈₉", baseOf = f => { const s = plain(f).trim(); if (s === "ln") return "e"; if (s === "log") return "10"; const m = /^log([₀-₉]+)$/.exec(s); return m ? [...m[1]].map(c => SUB.indexOf(c)).join("") : null; };
+  B.undo = (X, d) => { X.boxed = 1; const f = str(d.f, "undo f"), gg = str(d.g, "undo g"), x = str(d.x, "undo x"), out = str(d.out, "undo out"), rev = /^(log|ln)/.test(gg), lg = rev ? gg : f, base = (rev ? f : gg).replace(/\^$/, "").trim(); if (baseOf(lg) !== base) throw new Error("undo base"); X.vh(276); const g = X.g();
+    // rev: the base is outside and the log sits in its exponent
+    const R = run(X, g, rev ? [{ s: base, c: C.hot }, { s: lg, k: "sup", c: C.root }, { s: " " }, { s: x, k: "sup", c: C.pow }] : [{ s: lg, c: C.root }, { s: " " }, { s: base, c: C.hot }, { s: x, k: "sup", c: C.pow }], 180, 78, 58, 340), A = R.els[0], Bq = R.els[rev ? 1 : 2], xe = R.els[3]; R.els.forEach(e => e && X.in(e, VZ_START_MS, { dy: -8 }));
+    let t = 1200; const push = (e, dx) => X.A(e, [{ transform: "translate(0px,0px)", offset: 0 }, { transform: `translate(${-dx * 1.4}px,0px)`, offset: .3 }, { transform: `translate(${dx}px,0px)`, offset: .6 }, { transform: "translate(0px,0px)", offset: 1 }], t, 1000, null, "forwards"); const gapM = Math.max(3, (Bq._cx - A._cx - (A._w + Bq._w) / 2) / 2); push(A, gapM); push(Bq, -gapM);
+    say(X, g, `${lg} and ${base} cancel`, 250, C.hot, t + 300); t += 650; const bx = (A._cx + A._w / 2 + Bq._cx - Bq._w / 2) / 2; const spark = X.add(g, "circle", { cx: bx, cy: (A._cy + Bq._cy) / 2, r: 26 }, `fill:none;stroke:${C.hot};stroke-width:4;transform-box:fill-box;transform-origin:center;opacity:0`); X.A(spark, [{ opacity: 0, transform: "scale(.2)", offset: 0 }, { opacity: 1, transform: "scale(.6)", offset: .3 }, { opacity: 0, transform: "scale(1.5)", offset: 1 }], t, 600);
+    t += 500; [A, Bq].forEach(e => { strike(X, g, e, t); fade(X, e, t + 200); }); t += 900; landEq(X, g, out, [xe], 188, t); };
+
+  // ---- logs: one log splits in two, or two become one ----
+  B.logs = (X, d) => { X.boxed = 1; const one = str(d.one, "logs one"), P = strs(d.parts, 2, 3, "logs parts"), op = String(d.op).replace("-", "−"), join = !!+d.join, n = P.length; if (op !== "+" && op !== "−") throw new Error("logs op"); X.vh(284); const g = X.g(), OPW = 36, PAD = 20;
+    const lo = Math.max(...P.map(minFs)); let f = 32; const W = () => P.reduce((a, s) => a + X.wid(s, f) + PAD, 0) + OPW * (n - 1); while (W() > 350 && f > lo) f = Math.max(lo, f - 1); const stack = W() > 350; if (stack) { f = 28; while (Math.max(...P.map(s => X.wid(s, f))) > 270 && f > lo) f--; }
+    const hh = stack ? 23 : 28, pit = 54, of = X.fit(one, 324, stack ? 30 : 36, minFs(one)), oy = join ? (stack ? 34 + pit * (n - 1) + 88 : 176) : 34, py = i => stack ? (join ? 28 : 120 - (n - 2) * 14) + i * pit : join ? 40 : 172;
+    const tile = (s, x, y, h, fs, col) => { const w = X.wid(s, fs) + PAD, q = X.g(g), r = X.add(q, "rect", { x: x - w / 2, y: y - h, width: w, height: h * 2, rx: 13 }, `fill:${TINT(col, 12)};stroke:${col};stroke-width:3`), e = X.text(g, s, x, y, minFs(s) > 18 ? Math.max(FRAC_MIN_FS, X.fitH(s, h - 3, fs)) : fs, col === C.good ? C.good : C.ink, { bold: 1 }); return { box: q, e, x, y, h, w }; };
+    let x = 180 - W() / 2; const parts = P.map((s, i) => { const w = X.wid(s, f) + PAD, cx = stack ? 192 : x + w / 2, r = tile(s, cx, py(i), hh, f, PAL[i]); x += w; if (i) { r.op = X.text(g, op, stack ? 24 : x - w - OPW / 2, py(i), 30, C.hot, { bold: 1 }); } x += OPW; return r; }), O = tile(one, 180, oy, 28, of, join ? C.good : C.ink);
+    const links = stack ? [] : parts.map((p, i) => { const s = Math.sign(p.y - oy), a = [180 + (p.x - 180) * .25, oy + s * 32], b = [p.x, p.y - s * 32], q = X.add(g, "path", { d: join ? `M${b[0]},${b[1]} C${b[0]},${(a[1] + b[1]) / 2} ${a[0]},${(a[1] + b[1]) / 2} ${a[0]},${a[1]}` : `M${a[0]},${a[1]} C${a[0]},${(a[1] + b[1]) / 2} ${b[0]},${(a[1] + b[1]) / 2} ${b[0]},${b[1]}` }, strokeCss(PAL[i], 3)); return q; });
+    const rule = op === "+" ? (join ? "plus outside → times inside" : "times inside → plus outside") : (join ? "minus outside → divide inside" : "divide inside → minus outside"), ry = stack ? 268 : 246; let t = VZ_START_MS;
+    if (join) { parts.forEach((p, i) => { X.in(p.box, t + i * 350, { dy: -8 }); X.in(p.e, t + i * 350, { dy: -8 }); if (p.op) X.in(p.op, t + i * 350); }); t += 1300; X.pulse(parts[1].op, t, 600, 1.4); say(X, g, rule, ry, C.hot, t); t += 700; links.forEach(q => X.draw(q, t, 600)); t += 300; parts.forEach((p, i) => melt(X, g, P[i], p.e, 180 + (p.x - 180) * .2, oy, PAL[i], t, VZ_MOVE_MS)); X.in(O.box, t + 500); X.pop(O.e, t + VZ_MOVE_MS - 250, {}); }
+    else { X.in(O.box, t, { dy: -8 }); X.in(O.e, t, { dy: -8 }); t += 1100; say(X, g, rule, ry, C.hot, t); X.pulse(O.e, t, 500, 1.08); t += 700; links.forEach(q => X.draw(q, t, 600)); t += 250; parts.forEach((p, i) => { fly(X, p.e, O.e, t, VZ_MOVE_MS + 100, 0, true); X.in(p.box, t + 600); }); t += VZ_MOVE_MS + 200; parts.forEach(p => { if (p.op) X.pop(p.op, t, {}); }); } };
+
+  // ---- drop: the exponent of a log slides to the front (or climbs back up) ----
+  const SUPD = "⁰¹²³⁴⁵⁶⁷⁸⁹", supPlain = s => [...s].map(c => c === "⁻" ? "−" : c === "ⁿ" ? "n" : c === "ˣ" ? "x" : SUPD.indexOf(c)).join("");
+  // "log₂ x³" with p 3 → before, exponent, after; "3 log₂ x" → before, front number, after
+  const cutPow = (s, p) => { const re = /<sup>(.*?)<\/sup>|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣ]+)/g; let m; while ((m = re.exec(s))) if (plain(m[1] != null ? m[1] : supPlain(m[2])).replace(/-/g, "−") === p) return [s.slice(0, m.index), s.slice(re.lastIndex)]; return null; };
+  const cutCoef = (s, p) => { for (const q of [`(${p})`, p]) { let i = -1; while ((i = s.indexOf(q, i + 1)) >= 0) if (/^\s*[·*]?\s*(log|ln)/.test(s.slice(i + q.length)) && !/[\d.\/]$/.test(s.slice(0, i))) return [s.slice(0, i), s.slice(i + q.length), q]; } return null; };
+  B.drop = (X, d) => { X.boxed = 1; const up = !!+d.up, p = plain(str(d.p, "drop p")).replace(/-/g, "−"); let from = str(d.from, "drop from"), out = str(d.out, "drop out"); const ok = (a, b) => cutPow(up ? b : a, p) && cutCoef(up ? a : b, p); if (!ok(from, out)) throw new Error("drop"); X.vh(276);
+    const g = X.g(), w = cutPow(up ? out : from, p), c = cutCoef(up ? from : out, p), rowP = y => { const r = run(X, g, [{ s: w[0] }, { s: p, k: "sup", c: C.hot }, { s: w[1] }], 180, y, 48, 340); return r; }, rowC = y => run(X, g, [{ s: c[0] }, { s: c[2], c: C.hot }, { s: c[1] }], 180, y, 48, 340), a = up ? rowC(72) : rowP(80), z = up ? rowP(186) : rowC(182);
+    a.els.forEach(e => e && X.in(e, VZ_START_MS, { dy: -8 })); let t = 1200; const pe = a.els[1], ring = X.add(g, "ellipse", { cx: pe._cx, cy: pe._cy, rx: pe._w / 2 + 9, ry: Math.max(18, pe._fs * .72) }, `fill:${TINT(C.hot, 12)};stroke:${C.hot};stroke-width:3;opacity:0`); g.insertBefore(ring, g.firstChild); X.A(ring, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .8 }, { opacity: 0, offset: 1 }], t, 1300); X.pulse(pe, t, 600, 1.3);
+    say(X, g, up ? "the front goes back up" : "exponent slides to the front", 250, C.hot, t + 200); t += 1200;
+    z.els.forEach((e, i) => { if (e && i !== 1) X.in(e, t, { dy: a.cy - z.cy, d: 800 }); }); a.els.forEach(e => fade(X, e, t + 300)); t += 500; fly(X, z.els[1], pe, t, VZ_MOVE_MS + 400, 34); };
+
   // ======================================================================== public API
   const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   function clear(el) { const r = el && el._rrv; if (r) { r.anims.forEach(a => { try { a.cancel(); } catch (e) {} }); el._rrv = null; } if (el) el.textContent = ""; }
   // a graph of the very same curve as the step before (and not a from:1 build-up) is simply there: no redraw
-  const curveKey = v => { if (!v || v.t !== "graph") return null; if (v.zeros) return JSON.stringify(["z", v.zeros, v.lead]); if (v.end) return JSON.stringify(["e", v.end]); return JSON.stringify(["f", v.f, v.a, v.h || 0, v.k || 0]); };
+  const curveKey = v => { if (!v || v.t !== "graph") return null; if (v.zeros) return JSON.stringify(["z", v.zeros, v.lead]); if (v.end) return JSON.stringify(["e", v.end]); return JSON.stringify(["f", v.f, v.a, v.h || 0, v.k || 0].concat(v.b == null ? [] : [v.b])); };
   const sameCurve = (a, b) => { if (!b || b.from) return false; const ka = curveKey(a), kb = curveKey(b); return !!ka && ka === kb; };
   function render(el, viz, opts) { opts = opts || {}; if (!el) return null; clear(el);
     if (!viz || typeof viz !== "object" || !Object.prototype.hasOwnProperty.call(B, viz.t)) return null;

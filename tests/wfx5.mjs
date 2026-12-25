@@ -2,8 +2,8 @@
 // the new line (lands where one sits) or crossfades with the token that replaces it, and takes on that token's color.
 import { chromium } from "playwright";
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on("pageerror",e=>errs.push(String(e)));
-await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);
-const r=await p.evaluate(()=>{const keys=FIN_IDS.flatMap(d=>LESSONS[d]);let merges=0,vanish=[],noLand=[],colorBad=[],travel=0,steps=0;
+await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);await p.evaluate(([c,s])=>{if(c)window.__ids=CH6_IDS;if(s)window.__sh=s.split("/").map(Number)},[process.env.CH6,process.env.SH]);
+const r=await p.evaluate(()=>{const keys=(window.__ids||FIN_IDS).flatMap(d=>LESSONS[d]).filter((_,i)=>!window.__sh||i%window.__sh[1]===window.__sh[0]);let merges=0,vanish=[],noLand=[],colorBad=[],travel=0,steps=0;
  const xy=t=>{const m=String(t).match(/translate\(([-\d.e]+)px,\s*([-\d.e]+)px\)/);return m?[+m[1],+m[2]]:null};
  for(const k of keys)for(let i=0;i<25;i++){sk[k]={r:1,t:1,xp:[0,50,90][i%3],rec:[1]};const q=GEN[k]();delete sk[k];if(q.type||!q.walk)continue;
   RRWalkFx.play({p:q,pk:{idk:true},steps:q.walk,here:-1});const lines=[RRWalkFx._parse(q.ex).text,...q.walk.map(w=>RRWalkFx._parse(w[0]).text)].filter(Boolean);

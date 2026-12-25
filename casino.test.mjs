@@ -523,5 +523,58 @@ check("salon: every drink has its own tone; the 1961 Vintage combines all of the
   keys.forEach(k => truthy(L.DRINKS.every(d => v.fx[k] >= d.fx[k]), "vintage is the max for " + k));
   eq(L.drinkAdd(null, v, 5).id, "vintage", "the last drink sets the tone");
 });
+// ---- average returns: what the rules panels promise (RETURNS, percent) against exact odds or a long simulation ----
+const near = (got, want, tol, what) => truthy(Math.abs(got - want) <= tol, `${what}: expected ${want} within ${tol}, got ${got.toFixed(3)}`);
+const REST = L.RETURNS;
+check("returns: slots, roulette, higher/lower and craps, exact (within 0.05 points)", () => {
+  const syms = L.SLOT_SYMBOLS, W = syms.reduce((t, s) => t + s.weight, 0); let r = 0;
+  for (const a of syms) for (const b of syms) for (const c of syms) r += a.weight * b.weight * c.weight / W ** 3 * L.slotPayout([a.sym, b.sym, c.sym], 100);
+  near(r, 89, 0.05, "slots"); near(r, REST.sl, 0.05, "slots panel");
+  for (const bet of [{ type: "red" }, { type: "black" }, { type: "odd" }, { type: "even" }, { type: "number", value: 0 }, { type: "number", value: 17 }]) { let t = 0; for (let n = 0; n <= 36; n++) t += L.roulettePayout(bet, n, 100); near(t / 37, REST.ro, 0.05, "roulette " + bet.type); }
+  for (let c = 1; c <= 13; c++) { const o = L.hiloOdds(c); for (const g of ["higher", "lower", "same"]) if (o[g]) { let t = 0; for (let n = 1; n <= 13; n++) if (L.hiloResult(c, n, g) === "win") t += o[g] / 13; near(t * 100, REST.hl, 0.05, `hi/lo ${c} ${g}`); } }
+  // craps: walk every pair of dice; a point is won with p(point) / (p(point) + p(7))
+  const roll = {}; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) roll[a + b] = (roll[a + b] || 0) + 1 / 36;
+  let win = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const s1 = L.crapsStep({ point: null }, a, b); if (s1.result === "win") win += 1 / 36; else if (s1.result !== "lose") { const q = s1.state.point; eq(q, a + b, "point"); win += 1 / 36 * roll[q] / (roll[q] + roll[7]); } }
+  near(win, 244 / 495, 1e-9, "craps win chance"); near(win * L.crapsPayout("win", 100), REST.cr, 0.05, "craps");
+});
+const N_BJ = 1500000, N_BA = 2000000; // hands simulated
+check("returns: blackjack with basic strategy, 1.5M hands (within 0.4 points of 99.6)", () => {
+  const hv = L.handValue, soft = c => { let t = 0, a = 0; for (const x of c) { t += x.r === 1 ? 1 : Math.min(10, x.r); if (x.r === 1) a = 1; } return a && t + 10 <= 21; };
+  const move = (p, up) => { const v = hv(p), u = up === 1 ? 11 : Math.min(10, up), two = p.length === 2;
+    if (soft(p)) { if (two && ((v === 13 || v === 14) && (u === 5 || u === 6) || (v === 15 || v === 16) && u >= 4 && u <= 6 || (v === 17 || v === 18) && u >= 3 && u <= 6)) return "D"; return v >= 19 ? "S" : v === 18 ? (u >= 9 ? "H" : "S") : "H"; }
+    if (two && (v === 11 || v === 10 && u <= 9 || v === 9 && u >= 2 && u <= 6 || v === 8 && (u === 5 || u === 6))) return "D";
+    return v >= 17 ? "S" : v >= 13 ? (u <= 6 ? "S" : "H") : v === 12 ? (u >= 4 && u <= 6 ? "S" : "H") : "H"; };
+  let net = 0;
+  for (let i = 0; i < N_BJ; i++) { const d = L.makeDeck(), p = [d.pop(), d.pop()], q = [d.pop(), d.pop()]; let b = 100;
+    if (!L.isBlackjack(p) && !L.isBlackjack(q)) { while (hv(p) < 21) { const m = move(p, q[0].r); if (m === "S") break; p.push(d.pop()); if (m === "D") { b = 200; break; } } if (hv(p) <= 21) while (L.dealerShouldHit(q)) q.push(d.pop()); }
+    net += L.settleBlackjack(p, q, b) - b; }
+  near(100 + net / N_BJ, REST.bj, 0.4, "blackjack");
+});
+check("returns: baccarat, 2M rounds (Player and Banker within 0.3 points, Tie within 1)", () => {
+  const t = { player: 0, banker: 0, tie: 0 }; for (let i = 0; i < N_BA; i++) { const w = L.baccaratPlay().winner; for (const k in t) t[k] += L.baccaratPayout(k, w, 100); }
+  near(t.player / N_BA, REST.baP, 0.3, "Player"); near(t.banker / N_BA, REST.ba, 0.3, "Banker"); near(t.tie / N_BA, REST.baT, 1, "Tie");
+});
+check("returns: video poker, every one of the 2,598,960 hands with the best hold (exact, within 0.05 points)", () => {
+  const S4 = ["♠", "♥", "♦", "♣"], all = Array.from({ length: 52 }, (_, i) => ({ r: i % 13 + 1, s: S4[Math.floor(i / 13)] })), Cn = [];
+  for (let n = 0; n <= 52; n++) { Cn[n] = [1]; for (let k = 1; k <= 5; k++) Cn[n][k] = n ? Cn[n - 1][k - 1] + (Cn[n - 1][k] || 0) : 0; }
+  const T = [0, 1, 2, 3, 4, 5].map(k => new Float64Array(Cn[52][k])), sub = [], h = [0, 0, 0, 0, 0], t = [0, 0, 0, 0, 0];
+  for (let m = 0; m < 32; m++) sub.push([0, 1, 2, 3, 4].filter(i => m >> i & 1));
+  const at = a => { let x = 0; for (let i = 0; i < a.length; i++) x += Cn[h[a[i]]][i + 1]; return x; };
+  const each = f => { for (h[4] = 4; h[4] < 52; h[4]++) for (h[3] = 3; h[3] < h[4]; h[3]++) for (h[2] = 2; h[2] < h[3]; h[2]++) for (h[1] = 1; h[1] < h[2]; h[1]++) for (h[0] = 0; h[0] < h[1]; h[0]++) f(); };
+  each(() => { const p = L.videoPokerPayout(h.map(i => all[i]), 100); if (p) for (const a of sub) T[a.length][at(a)] += p; });
+  let sum = 0;
+  each(() => { let best = 0; for (let m = 0; m < 32; m++) { const n = sub[m].length; let v = 0; for (let e = m; e < 32; e = (e + 1) | m) { const b = sub[e]; v += ((b.length - n) % 2 ? -1 : 1) * T[b.length][at(b)]; } v /= Cn[47][5 - n]; if (v > best) best = v; } sum += best; });
+  near(sum / Cn[52][5], REST.vp, 0.05, "video poker");
+});
+check("payouts never make coins from nothing: whole numbers, 0 for a loss, the bet back on a push", () => {
+  for (const b of [10, 25, 110, 333, 9999]) {
+    eq(L.settleBlackjack([C(1), C(13)], [C(9), C(9)], b), Math.floor(b * 2.5)); eq(L.settleBlackjack([C(10), C(9)], [C(10), C(9)], b), b); eq(L.settleBlackjack([C(10), C(9), C(5)], [C(10), C(9), C(5)], b), 0, "bust loses first");
+    eq(L.baccaratPayout("banker", "banker", b), Math.floor(b * 1.95 + 1e-9)); eq(L.baccaratPayout("player", "tie", b), b); eq(L.baccaratPayout("tie", "player", b), 0); eq(L.baccaratPayout("tie", "tie", b), b * 9);
+    eq(L.crapsPayout("win", b), 2 * b); eq(L.crapsPayout("lose", b), 0);
+  }
+});
+check("roulette ball: 3,700 spins end in the drawn pocket of the result, never move backwards in time, stay on the wheel", () => {
+  let rot = 0; for (let i = 0; i < 3700; i++) { const n = i % 37, q = L.ballPath(n, rot), f = q.frames; eq(L.pocketAt(((q.rot - q.arm) % 360 + 360) % 360), n, "pocket"); f.forEach((x, k) => { truthy(x.r > 55 && x.r < 104 && (!k || x.u > f[k - 1].u && x.w >= f[k - 1].w - 1e-9), "frame " + k); }); rot = q.rot % 360; }
+});
 console.log(passed + " passed, " + failed + " failed");
 process.exit(failed ? 1 : 0);
