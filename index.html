@@ -536,11 +536,11 @@ body.boot #home .hpane.on :is(.tile,.card):nth-child(2){animation-delay:.04s}bod
 <section id="check" class="hidden">
   <div class="hk-top"><button class="small homebtn" id="kHome"><i data-ic="back"></i>Home</button></div>
   <label class="hk-lab" for="hkIn">Type a problem</label>
-  <input id="hkIn" class="hk-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 3x^4 + 5 = 53  or  √72">
+  <input id="hkIn" class="hk-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 5*2^(3x) = 60  or  log_2 8">
   <div class="hk-keys" id="hkKeys"></div>
   <div class="hk-typed mute" id="hkTyped"></div>
   <div class="hk-out" id="hkOut"></div>
-  <div class="hk-help mute">Evaluate (16^(3/4), ∛-27), simplify (√72, 2√12 + 3√27, √(x^3)), or solve (2(x+3)^3 − 5 = 49). Use ^ for powers, root(5, 32) for a fifth root.</div>
+  <div class="hk-help mute">Logs: log_2 8, log 1000, ln 5. Put ( ) around a power like 2^(3x). Roots: evaluate (16^(3/4), ∛-27), simplify (√72, 2√12 + 3√27, √(x^3)), or solve (2(x+3)^3 − 5 = 49). Use ^ for powers, root(5, 32) for a fifth root.</div>
 </section>
 <section id="casino" class="hidden">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button class="small homebtn" id="cHome"><i data-ic="back"></i>Home</button></div>
@@ -4531,7 +4531,7 @@ function renderProfBtn(){const b=$("profBtn");if(!b)return;let h="👤";
   try{if(window.RRProfile&&RRProfile.avatarSVG)h=RRProfile.avatarSVG({equipped:RRProfile.stageLook(econ.stage),size:34,crop:"head"})}catch(e){}
   b.innerHTML=h}
 // ---- Homework checker: type a problem, see the answer (solver.js). Visually quiet on purpose. ----
-const HK_KEYS=["√","∛","root(",  "^","(",")","x","=","/","−"];
+const HK_KEYS=["log(","log_","ln(","e","^","(",")","x","=","/","−","*","√","∛","root("];
 function hkRun(){const v=$("hkIn").value;LS.set("hkLast",v);const r=window.RRSolve?RRSolve.solve(v):{ok:false,msg:""};
   $("hkTyped").innerHTML=r.ok?"Reading it as: "+r.typed:"";
   if(!v.trim()){$("hkOut").innerHTML="";return}
@@ -4543,7 +4543,7 @@ function hkRun(){const v=$("hkIn").value;LS.set("hkLast",v);const r=window.RRSol
   if(r.steps&&r.steps.length)h+=`<details class="hk-st"><summary>Steps</summary><ol>${r.steps.map(s=>`<li>${s.m}<span>${s.c}</span></li>`).join("")}</ol></details>`;
   $("hkOut").innerHTML=h}
 function hkIns(t){const i=$("hkIn"),a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+t+i.value.slice(b);const c=a+t.length;i.setSelectionRange(c,c);hkRun()}
-$("hkKeys").innerHTML="";HK_KEYS.forEach(k=>{const b=document.createElement("button");b.type="button";b.textContent=k==="root("?"ⁿ√":k;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>hkIns(k==="root("?"root(":k===")"?")":k);$("hkKeys").appendChild(b)});
+$("hkKeys").innerHTML="";HK_KEYS.forEach(k=>{const b=document.createElement("button");b.type="button";b.textContent=k==="root("?"ⁿ√":k==="log_"?"logₙ":k==="log("?"log":k==="ln("?"ln":k==="*"?"·":k;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>hkIns(k==="root("?"root(":k===")"?")":k);$("hkKeys").appendChild(b)});
 $("hkIn").oninput=hkRun;
 function openCheck(){show("check");window.scrollTo(0,0);$("hkIn").value=LS.get("hkLast","");hkRun()}
 $("checkBtn").onclick=openCheck;$("kHome").onclick=home;
