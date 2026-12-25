@@ -276,15 +276,16 @@
   // ---- both: the same thing lands on both sides ----
   B.both = (X, d) => { const l = String(d.l), r = String(d.r), op = String(d.op), l2 = String(d.l2), r2 = String(d.r2); X.vh(276);
     const g = X.g(), cap = X.text(g, "same on both sides", 180, 16, 18, C.mute); X.in(cap, 300);
-    const eq = 40; let fs = 34; const need = f => Math.max(X.wid(l, f) + X.wid(r, f), X.wid(l2, f) + X.wid(r2, f)) + 2 * 28 + eq;
+    let eq = 40, pad = 28, fs = 34; const need = f => Math.max(X.wid(l, f) + X.wid(r, f), X.wid(l2, f) + X.wid(r2, f)) + 2 * pad + eq;
     for (let k = 0; k < 6 && need(fs) > 350 && fs > VZ_MIN_FS; k++) fs = Math.max(VZ_MIN_FS, fs - 2);
-    const row = (a, b, cy, col) => { const wa = X.wid(a, fs) + 28, wb = X.wid(b, fs) + 28, tot = wa + wb + eq, x0 = 180 - tot / 2, gg = X.g(g);
+    if (need(fs) > 356) { pad = 14; eq = 28; const lo = Math.max(...[l, r, l2, r2].map(minFs)); while (need(fs) > 350 && fs > lo) fs--; }   // two long logs: slimmer boxes instead of running off the edge
+    const row = (a, b, cy, col) => { const wa = X.wid(a, fs) + pad, wb = X.wid(b, fs) + pad, tot = wa + wb + eq, x0 = 180 - tot / 2, gg = X.g(g);
       X.add(gg, "rect", { x: x0, y: cy - 28, width: wa, height: 56, rx: 14 }, `fill:${C.card};stroke:${col};stroke-width:3`); X.add(gg, "rect", { x: x0 + wa + eq, y: cy - 28, width: wb, height: 56, rx: 14 }, `fill:${C.card};stroke:${col};stroke-width:3`);
       X.text(gg, a, x0 + wa / 2, cy, X.fitH(a, 25, fs), C.ink, { bold: 1 }); X.text(gg, "=", x0 + wa + eq / 2, cy, fs, C.ink, { bold: 1 }); X.text(gg, b, x0 + wa + eq + wb / 2, cy, X.fitH(b, 25, fs), C.ink, { bold: 1 });
       return { g: gg, ca: x0 + wa / 2, cb: x0 + wa + eq + wb / 2 }; };
     const r1 = row(l, r, 126, C.mute); X.in(r1.g, VZ_START_MS, { d: 450 });
     const cf = Math.min(24, X.fit(op, 130, 24)), cw = X.wid(op, cf) + 30; let t = 1000;
-    [r1.ca, r1.cb].forEach(cx => { const cg = X.g(g); X.add(cg, "rect", { x: cx - cw / 2, y: 54, width: cw, height: 38, rx: 19 }, `fill:${C.hot}`); X.text(cg, op, cx, 73, cf, "var(--bg)", { bold: 1 });
+    [r1.ca, r1.cb].forEach(c0 => { const cx = Math.max(cw / 2 + 2, Math.min(358 - cw / 2, c0)), cg = X.g(g); X.add(cg, "rect", { x: cx - cw / 2, y: 54, width: cw, height: 38, rx: 19 }, `fill:${C.hot}`); X.text(cg, op, cx, 73, cf, "var(--bg)", { bold: 1 });
       X.A(cg, [{ opacity: 0, transform: "translate(0px,-60px)", offset: 0 }, { opacity: 1, transform: "translate(0px,6px)", offset: .6 }, { opacity: 1, transform: "translate(0px,-3px)", offset: .8 }, { opacity: 1, transform: "translate(0px,0px)", offset: 1 }], t, 900, "ease-in"); });
     t += 1700; const ar = X.line(g, 180, 160, 180, 188, C.hot, 4); X.in(ar, t, { d: 300 }); const hd = X.arrowHead(g, 180, 196, 90, C.hot, 11); X.in(hd, t + 250, { d: 150 });
     const r2g = row(l2, r2, 232, C.good); X.in(r2g.g, t + 350, { dy: -50, d: 700 }); X.A(r1.g, [{ opacity: 1 }, { opacity: .5 }], t + 300, 500, null, "forwards"); };
@@ -361,15 +362,18 @@
 
   // ---- check: plug each candidate in and compare ----
   B.check = (X, d) => { const R = d.rows; if (!Array.isArray(R) || !R.length) throw new Error("check"); const n = R.length, stack = R.some(r => X.wid(String(r.l), 18) > 146 || X.wid(String(r.r), 18) > 146), H = Math.min(stack ? 104 : 88, 262 / n); X.vh(Math.max(160, 14 + n * H));
-    const g = X.g(); let t = VZ_START_MS;
+    const g = X.g(); let t = VZ_START_MS; X.boxed = stack;
     R.forEach((row, i) => { const y = 8 + H * i + H / 2, ok = !!(+row.ok), col = ok ? C.good : C.bad, gg = X.g(g), top = y - H / 2 + 3;
       const box = X.add(gg, "rect", { x: 6, y: top, width: 348, height: H - 6, rx: 14 }, `fill:${C.card};stroke:${C.line};stroke-width:2`);
-      const lab = X.text(gg, `x = ${row.x}`, 20, top + 17, 20, C.ink, { anchor: "start", bold: 1 });
-      let le, re, sgn; if (stack) { const ly = top + 41, ry = top + 63;
-        le = X.text(gg, String(row.l), 190, ly, X.fit(String(row.l), 290, 18), C.ink); re = X.text(gg, String(row.r), 190, ry, X.fit(String(row.r), 290, 18), C.ink); sgn = X.text(gg, ok ? "=" : "≠", 22, (ly + ry) / 2, 28, col, { bold: 1 }); }
+      const lab = (stack ? X.raw : X.text)(gg, `x = ${row.x}`, 20, top + 17, 20, C.ink, { anchor: "start", bold: 1 });
+      let le, re, sgn; if (stack) { const roomy = H > 100, ly = top + (roomy ? 47 : 41), ry = top + (roomy ? 77 : 63), L = String(row.l), Rr = String(row.r), k = L.lastIndexOf(" = "), fr = q => /\//.test(plain(q)), flat = (fr(L) || fr(Rr)) && (!roomy || (fr(L) && fr(Rr))), W = flat ? X.rwid : X.wid, T = flat ? X.raw : X.text;
+        // two lines of one equation: the second "=" stands right under the first one, its value right after it
+        let f = 21, ew, gp, wl, wr, pre, tot; do { f--; ew = W("=", f); gp = f * .55; wl = W(L, f); wr = W(Rr, f); pre = k > 0 ? W(L.slice(0, k + 2), f) - ew / 2 : 0; tot = Math.max(wl, pre + ew / 2 + gp + wr); } while (tot > 332 && f > VZ_MIN_FS);
+        let x0 = 180 - tot / 2, ex = x0 + pre; if (k <= 0) { x0 = 180 - wl / 2; ex = 180 - (ew + gp + wr) / 2 + ew / 2; } else if (tot > 332) { x0 = Math.max(14, 180 - tot / 2); ex = Math.min(x0 + pre, 346 - wr - gp - ew / 2); }
+        le = T(gg, L, x0 + wl / 2, ly, f, C.ink); sgn = X.text(gg, ok ? "=" : "≠", ex, ry, f, col, { bold: 1 }); re = T(gg, Rr, ex + ew / 2 + gp + wr / 2, ry, f, C.ink, { bold: 1 }); }
       else { const ly = y + H / 2 - 24; le = X.text(gg, String(row.l), 88, ly, X.fit(String(row.l), 146, 20), C.ink); re = X.text(gg, String(row.r), 272, ly, X.fit(String(row.r), 146, 20), C.ink); sgn = X.text(gg, ok ? "=" : "≠", 180, ly, 28, col, { bold: 1 }); }
       const ob = X.add(gg, "rect", { x: 6, y: top, width: 348, height: H - 6, rx: 14 }, `fill:${TINT(col, 8)};stroke:${col};stroke-width:3.5`);
-      X.in(box, t, { d: 300 }); X.in(lab, t + 100, { dx: -14 }); X.in(le, t + 600, { dx: stack ? 0 : -30, dy: stack ? -8 : 0 }); X.in(re, t + 600, { dx: stack ? 0 : 30, dy: stack ? 8 : 0 }); X.pop(sgn, t + 1300, {}); X.in(ob, t + 1500, { d: 400 });
+      X.in(box, t, { d: 300 }); X.in(lab, t + 100, { dx: -14 }); X.in(le, t + 600, { dx: stack ? -12 : -30 }); X.in(re, t + (stack ? 900 : 600), { dx: 30 }); X.pop(sgn, t + 1300, {}); X.in(ob, t + 1500, { d: 400 });
       if (ok) { const tk = X.tick(gg, 326, top + 19, 16, C.good); X.draw(tk, t + 1600, 450); } else { const xx = X.cross(gg, 326, top + 19, 24, C.bad); X.in(xx, t + 1600, { s: .5, d: 350 }); const sk = X.line(gg, 16, top + 19, 24 + lab._w, top + 19, C.bad, 4); X.grow(sk, t + 1900, 350); X.A(lab, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .6 }], t, 2400, null, "forwards"); }
       t += 2500; }); };
 
@@ -636,10 +640,10 @@
     const fitAll = (a, w, fs) => Math.min(...a.map(s => Math.min(X.fit(s, w, fs, minFs(s)), Math.max(minFs(s), X.fitH(s, 20, fs))))), xf = fitAll(xs, cw - 6, 24), yf = fitAll(ys, cw - 6, 24);
     const yE = ys.map((s, i) => { X.in(X.text(g, s && xs[i], cx(i), 25, xf, C.ink), 450 + i * 150, { dy: -6 }); const e = X.text(g, s, cx(i), 69, yf, C.ink, { bold: 1 }); X.in(e, 550 + i * 150, { dy: -6 }); return e; });
     let t = 1000 + n * 150;
-    const level = (marks, at, y, col, from) => { const f = fitAll(marks, cw - 8, 24), hh = Math.max(...marks.map(s => minFs(s) > 18 ? 22 : 12)), stag = marks.some(s => X.wid(s, f) > cw - 5), my = i => y + 24 + hh + (stag && i % 2 ? hh * 2 : 0);
+    const level = (marks, at, y, col) => { const f = fitAll(marks, cw - 8, 24), hh = Math.max(...marks.map(s => minFs(s) > 18 ? 22 : 12)), stag = marks.some(s => X.wid(s, f) > cw - 5), my = i => y + 24 + hh + (stag && i % 2 ? hh * 2 : 0);
       const els = marks.map((s, i) => { const xa = at(i) + 5, xb = at(i + 1) - 5, p = X.add(g, "path", { d: `M${xa},${y + 2} C${xa},${y + 25} ${xb},${y + 25} ${xb},${y + 10}` }, strokeCss(col, 3)); X.draw(p, t, 500); X.in(X.arrowHead(g, xb, y + 1, -90, col, 9), t + 400, { d: 150 });
-        const e = X.text(g, s, (at(i) + at(i + 1)) / 2, my(i), f, col, { bold: 1 }); X.A(e, [{ opacity: 0, transform: `translate(${(at(i + 1) - at(i)) / 2}px,${from - my(i)}px) scale(.8)`, offset: 0 }, { opacity: 1, transform: `translate(${(at(i + 1) - at(i)) / 4}px,${(from - my(i)) / 2}px) scale(1)`, offset: .5 }, { opacity: 1, transform: "translate(0px,0px) scale(1)", offset: 1 }], t + 350, 600); t += 900; return e; }); return { els, bot: y + 24 + hh * (stag ? 4 : 2) }; };
-    const l1 = level(mk, cx, 96, m2 ? C.root : lc, 69), l2 = m2 ? level(m2, i => (cx(i) + cx(i + 1)) / 2, l1.bot + 2, lc, l1.bot - 12) : null;
+        const e = X.text(g, s, (at(i) + at(i + 1)) / 2, my(i), f, col, { bold: 1 }); X.in(e, t + 350, { dx: -(at(i + 1) - at(i)) * .6, d: 600 }); t += 900; return e; }); return { els, bot: y + 24 + hh * (stag ? 4 : 2) }; };
+    const l1 = level(mk, cx, 96, m2 ? C.root : lc), l2 = m2 ? level(m2, i => (cx(i) + cx(i + 1)) / 2, l1.bot + 2, lc) : null;
     if (note) { t += 200; const f = X.fit(note, 316, 22, minFs(note)), w = Math.min(352, X.wid(note, f) + 28), ny = Math.max(l2 ? 262 : 226, (l2 || l1).bot + 24), nx = X.g(g); if (ny > 264) X.vh(ny + 20); (l2 || l1).els.forEach((e, i) => melt(X, g, last[i], e, 180, ny, lc, t, VZ_MOVE_MS - 100));
       X.add(nx, "rect", { x: 180 - w / 2, y: ny - 18, width: w, height: 36, rx: 18 }, `fill:${TINT(lc, 14)};stroke:${lc};stroke-width:3`); X.text(nx, note, 180, ny, f, lc, { bold: 1 }); X.pop(nx, t + VZ_MOVE_MS - 400, {}); nx.style.transformBox = "fill-box"; nx.style.transformOrigin = "center"; } };
 

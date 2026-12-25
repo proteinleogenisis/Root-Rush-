@@ -19,7 +19,7 @@
   const WFX_TRAIL = 3;             // how many past steps the side card lists
   const WFX_SWIPE_PX = 45;        // how far a swipe must go to skip
   const WFX_VOL = 0.06;            // sound loudness (soft)
-  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "−": "⁻", "n": "ⁿ" };
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "−": "⁻", "n": "ⁿ", "x": "ˣ", "+": "⁺" };
   const OPS = new Set(["+", "−", "-", "=", "×", "·", "÷", "→", "±", "≥", "≤", ">", "<", "or", "and", "≠", "⇒"]);
   let O = null, timers = [], audio = null;
 
@@ -115,7 +115,7 @@
 
   function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   // pretty(text): the same line with stacked fractions and root signs (mathfmt.js), or null when there is nothing to stack
-  const raws = new Map(); const pretty = t => { const r = raws.get(t) || t, h = window.RRMath ? RRMath.html(r) : r; return h === r ? null : h; };
+  const raws = new Map(); const pretty = t => { const r = raws.get(t) || t, h = window.RRMath ? RRMath.html(r) : r; return h === t ? null : h; };
   // HTML math → plain text (sup digits become superscript characters) + the first picture block (svg/table), if any.
   function parse(html){ const d = el("div", null, String(html == null ? "" : html)); let block = null;
     d.querySelectorAll("svg,table").forEach(b => { if (!block) block = b.outerHTML; b.remove(); });

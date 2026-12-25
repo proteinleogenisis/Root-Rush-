@@ -2385,7 +2385,7 @@ function renderSkills(){
       else if(L<3){const pb=document.createElement("button");pb.className="practice";pb.textContent="Practice this";pb.onclick=()=>start(S.k);b.appendChild(pb)}else{const n=document.createElement("div");n.className="mute";n.style.fontSize="13px";n.textContent="Mastered skills are skipped in runs until the final quiz.";b.appendChild(n)}row.appendChild(b)}
     row.querySelector(".sk-h").onclick=()=>{openSkill=openSkill===S.k?null:S.k;renderSkills()};
     box.appendChild(row)});
-  $("skSum").textContent=`${m} / ${Object.values(LESSONS).flat().length} mastered`;
+  {const ks=SHOW_FALL?Object.values(LESSONS).flat():CH6_IDS.flatMap(d=>LESSONS[d]);$("skSum").textContent=`${ks.filter(k=>lvl(k)===3).length} / ${ks.length} mastered`}
 }
 // Progress page "Your skills": totals, a podium of the 3 best skills, the 3 that need work, and a mastery map per day.
 // STAT_MIN_TRIES: a skill needs this many answers before it can be ranked best or worst
@@ -3341,7 +3341,7 @@ function home(){
   ensureDue();renderReview();renderSkills();renderSpark();renderStats();renderRoad();renderReal();setTab(hTab);coinPings();{const ks=LESSONS[selDay],rk=ks.filter(k=>REAL[k]);$("tbReal").textContent=`${rk.filter(k=>lvl(k)===3||dayPassed(selDay)).length}/${rk.length}`;$("tbSk").textContent=`${masteredCount(selDay)}/${ks.length}`}
   const L=LRN(),ld=LD();
   $("learnTxt").textContent=`${ld.length} of ${L.length} lessons done`;$("learnBar").style.width=(ld.length/L.length*100)+"%";
-  tile("learnBtn","book",ld.length<L.length?"Learn":"Review",ld.length===0?`${isFin(selDay)?"Section "+DAYS[selDay].n:selDay} · ${L.length} min`:ld.length<L.length?`lesson ${Math.max(0,L.findIndex((_,j)=>!ld.includes(j)))+1}`:`${selDay} lessons`);$("learnBtn").classList.toggle("todo",ld.length<L.length);
+  tile("learnBtn","book",ld.length<L.length?"Learn":"Review",ld.length===0?`${isFin(selDay)?"Section "+DAYS[selDay].n:selDay} · ${L.length} min`:ld.length<L.length?`lesson ${Math.max(0,L.findIndex((_,j)=>!ld.includes(j)))+1}`:`${L.length} lessons`);$("learnBtn").classList.toggle("todo",ld.length<L.length);
   setSync(syncState);show("home");window.scrollTo(0,0);
 }
 const LEARN52=[
@@ -3834,7 +3834,7 @@ function renderLearn(){
   $("lDots").innerHTML="";LRN().forEach((_,j)=>{const done=LD().includes(j),b=mkBtn(j===li?"on":done?"done":"",(done&&j!==li?"✓":"")+(j+1),()=>{if(!lOpen(j)||j===li)return;li=j;lStep=0;lState=null;renderLearn();window.scrollTo(0,0)});
     b.disabled=!lOpen(j)&&j!==li;b.setAttribute("aria-label","Lesson "+(j+1)+(done?", done":""));$("lDots").appendChild(b)});
   const box=$("lCard");
-  if(li>=LRN().length){box.innerHTML=`<div class="l-title">You've got ${selDay}</div><div class="l-rule">${LD().length} of ${LRN().length} lessons done. Each one matches a part of your homework, so you can go back to any of them while you work. Next, lock it in with a Rush.</div>`;
+  if(li>=LRN().length){box.innerHTML=`<div class="l-title">You've got ${isFin(selDay)?DAYS[selDay].t:selDay}</div><div class="l-rule">${LD().length} of ${LRN().length} lessons done. Each one matches a part of your homework, so you can go back to any of them while you work. Next, lock it in with a Rush.</div>`;
     box.appendChild(mkBtn("big l-btn","Play Rush",()=>start(null)));box.appendChild(mkBtn("l-btn","Home",home));return}
   const L=LRN()[li];
   const ls=(LESSON_SKILL[selDay]||[])[li]||[];
