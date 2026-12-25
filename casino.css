@@ -224,3 +224,5 @@ body.drunk .cz-fit,body.drunk .cz-res,body.drunk .cz-bar-in{filter:blur(var(--dk
 #casinoBtn .czs-t{color:#f3e6c4;background:none;-webkit-background-clip:border-box;background-clip:border-box;filter:none;letter-spacing:.06em}
 #casinoBtn .czs-c{color:#fff;font-size:13px}#casinoBtn .czs-shine{animation:none;display:none}
 #casinoBtn:focus-visible{background:#fff}
+
+#casinoBtn .czs-t{font-size:15px;line-height:1.2}

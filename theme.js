@@ -27,8 +27,12 @@
   // ---------- icons ----------
   const COIN='<path d="M8.500 3.500h7l5 5v7l-5 5h-7l-5-5v-7zM12 8v8"/>',LOCK='<path d="M6 11h12v9H6zM8.500 11V8l2-3h3l2 3v3"/>',PAPER='<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',HEAD='<path d="M9 3h6l3 3v5l-3 3H9l-3-3V6zM4 21l2-4h12l2 4"/>';
   const ico=(p,c)=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${p}</svg>`;
+  const IC_OLD=safe(()=>({...IC}))();
   safe(()=>{Object.assign(IC,{play:'<path d="M12 3l8 9-8 9-8-9z" fill="currentColor" stroke="none"/>',book:'<path d="M4 5l3-2h13v18H7l-3-2zM8 3v18M11.500 8H17M11.500 12H17"/>',check:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM8 12l3 3 5.500-6"/>',
     coin:COIN,trophy:'<path d="M9 3h6l2 3-2 3H9L7 6z"/><path d="M9.500 9.200a6.500 6.500 0 1 0 5 0"/>',flame:'<path d="M12 2l5.500 9-2 9h-7l-2-9zM12 9l2 5-2 6-2-6z"/>'});
+    /* Home was drawn before this file loaded: swap the icons already on the page */
+    if(IC_OLD){const norm=h=>{const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.innerHTML=h;return g.innerHTML},by=new Map(Object.keys(IC_OLD).filter(k=>IC[k]!==IC_OLD[k]).map(k=>[norm(IC_OLD[k]),IC[k]]));
+      document.querySelectorAll("svg.ic").forEach(e=>{const n=by.get(e.innerHTML);if(n)e.innerHTML=n})}
     document.querySelectorAll("#home .hs svg").forEach((s,i)=>{s.innerHTML=IC[["coin","flame","trophy"][i]]});const g=document.querySelector("#gCoinBox svg");if(g)g.innerHTML=COIN})();
   const EMO={"🪙":ico(COIN,"coin"),"🔒":ico(LOCK,"lock-i"),"📄":ico(PAPER,"coin"),"🎰":"","👤":ico(HEAD,"")},EMO_RE=/🪙|🔒|📄|🎰|👤/;
   function icons(root){if(!root||!EMO_RE.test(root.textContent))return;const w=document.createTreeWalker(root,4),hit=[];while(w.nextNode())if(EMO_RE.test(w.currentNode.nodeValue))hit.push(w.currentNode);
