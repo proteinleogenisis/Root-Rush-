@@ -208,7 +208,7 @@
   });
 
   // ================= isolate, write the log, decimal =================
-  const dec3 = v => N(+v.toFixed(3)), dots = v => (Math.floor(v * 1e4 + 1e-9) / 1e4).toFixed(4) + "…";
+  const dec3 = v => (v < 0 ? M : "") + Math.abs(v).toFixed(3), dots = v => (Math.floor(v * 1e4 + 1e-9) / 1e4).toFixed(4) + "…";
   const xuselog = gen([6611, 6612, 6613, 6614], function(n){
     const b = pick([2, 2, 10, 10, "e", "e"]), a = n === 6612 || n === 6614 ? ri(2, 9) : 1, c = n >= 6613 ? ri(2, 5) : 1;
     const v = b === 2 ? ri(3, 60) : b === 10 ? pick([ri(2, 99), ri(11, 900)]) : ri(2, 60), D = a * v;
