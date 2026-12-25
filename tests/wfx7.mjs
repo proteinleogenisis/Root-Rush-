@@ -3,8 +3,8 @@
 // marks at least one changed piece whenever the line changes, and there is only ever one caption element.
 import { chromium } from "playwright";
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on("pageerror",e=>errs.push(String(e)));
-await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);
-const r=await p.evaluate(async()=>{const keys=FIN_IDS.flatMap(d=>LESSONS[d]);let frames=0,bad=[],befBad=[],caps=0,changes=0;
+await p.goto("file:///C:/Users/leoin/Root-Rush/index.html");await p.waitForTimeout(800);await p.evaluate(([c,s])=>{if(c)window.__ids=CH6_IDS;if(s)window.__sh=s.split("/").map(Number)},[process.env.CH6,process.env.SH]);
+const r=await p.evaluate(async()=>{const keys=(window.__ids||FIN_IDS).flatMap(d=>LESSONS[d]).filter((_,i)=>!window.__sh||i%window.__sh[1]===window.__sh[0]);let frames=0,bad=[],befBad=[],caps=0,changes=0;
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const overl=()=>{const T=[...document.querySelectorAll("#wfx .wtk")].map(e=>({e,o:+getComputedStyle(e).opacity,r:e.getBoundingClientRect()})).filter(x=>x.o>0.4&&x.r.width>2);
   for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i].r,c=T[j].r,w=Math.min(a.right,c.right)-Math.max(a.left,c.left),h=Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top);

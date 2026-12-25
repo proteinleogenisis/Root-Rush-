@@ -2,8 +2,8 @@
 // top-level + or −, between two brackets, or before ±. It must never cut inside a bracket or a term unless the piece alone is wider than the screen.
 import { webkit } from "playwright"; const URL = process.env.URL || "file:///C:/Users/leoin/Root-Rush/index.html";
 const b = await webkit.launch(); let fail = 0;
-for (const w of [393, 375, 320]) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); await p.goto(URL); await p.waitForTimeout(800);
-  const r = await p.evaluate(async () => { const keys = FIN_IDS.flatMap(d => LESSONS[d]); let q = GEN.ffac(); RRWalkFx.play({ p: q, pk: { idk: true }, steps: q.walk, here: -1 }); await new Promise(r => setTimeout(r, 600));
+for (const w of (process.env.W ? [+process.env.W] : [393, 375, 320])) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); await p.goto(URL); await p.waitForTimeout(800);await p.evaluate(([c,s])=>{if(c)window.__ids=CH6_IDS;if(s)window.__sh=s.split("/").map(Number)},[process.env.CH6,process.env.SH]);
+  const r = await p.evaluate(async () => { const keys = (window.__ids||FIN_IDS).flatMap(d=>LESSONS[d]).filter((_,i)=>!window.__sh||i%window.__sh[1]===window.__sh[0]); let q = GEN.ffac(); RRWalkFx.play({ p: q, pk: { idk: true }, steps: q.walk, here: -1 }); await new Promise(r => setTimeout(r, 600));
     const seen = new Set(), bad = []; let split = 0; const W = document.querySelector("#wfx .stg").clientWidth;
     for (const k of keys) for (let n = 0; n < 25; n++) for (const st of GEN[k]().walk) { const d = document.createElement("div"); d.innerHTML = st[0]; if (d.querySelector("svg,table")) continue; const T = RRWalkFx._parse(st[0]).text; if (!T || seen.has(T)) continue; seen.add(T);
       RRWalkFx._setLine(T); const list = RRWalkFx._tokens(T), pos = RRWalkFx._pos(); let dep = 0, depAt = []; list.forEach((o, i) => { if (/[)\]]/.test(o.t)) dep--; depAt[i] = dep; if (/[(\[]/.test(o.t)) dep++; });
