@@ -193,3 +193,9 @@ The student asked for a simpler Home with simple icons, keeping everything. One 
 
 ## Dec 26: always dark (student request)
 - The app no longer follows the device: dark blocks are `@media all` (index.html, design/theme.src.css), `darkQ` in theme.js is always true, `color-scheme:dark`. The "light" parts of the tests now prove a light-mode device still shows dark.
+
+## Dec 26 later: softer look (student: "make it easier on the eyes", "all the hard shapes n stuff")
+- No cut corners, facets, segmented bars, shiny metal or full-screen flashes any more; keep it that way. One rounded shape everywhere: `ROUND` in `design/build-theme.py` (the `@@CUT@@` names are left over), `CORNER` in casino.js (`octPts` now returns a rounded box).
+- Colors: off-white text, muted coral, flat quiet metal (dark block at the top of `design/theme.src.css`). Headings use Nunito instead of Hepta Slab.
+- Stones (theme.js) are smooth and fill from the left with progress (`gem`, `relight`, `SOFTEN`). The ring is a dark frame with a thin line in the prestige metal.
+- Casino: rounded table edges, round chips, dimmer cloth (`FELT_DIM`), cards and reels. The big floor picture (sign, tiles) was not redrawn.

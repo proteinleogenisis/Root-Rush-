@@ -265,7 +265,7 @@
     }
     s += '<circle r="58" fill="#0c2a20" stroke="#cfd7d3" stroke-width="1.5"/><circle r="50" fill="url(#czw-cone)"/><circle r="50" fill="none" stroke="#7d8c85" stroke-width=".8"/><circle r="24" fill="url(#czw-gold)" stroke="#33433c" stroke-width="1"/>';
     for (i = 0; i < 4; i++) s += '<rect x="-2" y="-46" width="4" height="30" rx="2" fill="url(#czw-chrome)" stroke="#33433c" stroke-width=".5" transform="rotate(' + (i * 90 + 45) + ')"/>';
-    s += '<path d="M-3.4 -8H3.4L8 -3.4V3.4L3.4 8H-3.4L-8 3.4V-3.4Z" fill="#d85a30" stroke="#f4f6f5" stroke-width="1.4"/><path d="M-3.4 -8H3.4L8 -3.4L-8 3.4V-3.4Z" fill="#fff" fill-opacity=".25"/>';
+    s += '<path d="M-3.4 -8H3.4L8 -3.4V3.4L3.4 8H-3.4L-8 3.4V-3.4Z" fill="#cd7757" stroke="#f4f6f5" stroke-width="1.4"/><path d="M-3.4 -8H3.4L8 -3.4L-8 3.4V-3.4Z" fill="#fff" fill-opacity=".25"/>';
     return s;
   }
   function wheelSvg() {
@@ -341,16 +341,20 @@
     return o;
   }
   function r2(n) { return Math.round(n * 100) / 100; }
-  function octPts(w, h, c) { return [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]]; }
-  function poly(p) { return "M" + p.map(function (q) { return r2(q[0]) + " " + r2(q[1]); }).join("L") + "Z"; }
-  var LIGHT = [0.42, 0.18, -0.1, -0.34, -0.5, -0.3, 0.02, 0.26]; // light from the top left, facet by facet
-  // a cut stone centred on 0,0: half width w, half height h, corner c, facet depth d
-  function stone(w, h, c, d, col, table) {
-    var o = octPts(w, h, c), n = octPts(w - d, h - d, Math.max(0.5, c - d * 0.42)), s = "";
-    for (var i = 0; i < 8; i++) { var j = (i + 1) % 8; s += '<path d="' + poly([o[i], o[j], n[j], n[i]]) + '" fill="' + mix(col, LIGHT[i]) + '"/>'; }
-    return s + '<path d="' + poly(n) + '" fill="' + (table || col) + '"/>';
+  // a rounded box as a list of points (Dec 26: soft corners instead of cut ones). c = how far the corner reaches in
+  var CORNER = 1.25, CORNER_PTS = 7;
+  function octPts(w, h, c) {
+    var r = Math.min(c * CORNER, w, h), o = [];
+    [[1, -1, -90], [1, 1, 0], [-1, 1, 90], [-1, -1, 180]].forEach(function (q) { for (var i = 0; i < CORNER_PTS; i++) { var t = (q[2] + 90 * i / (CORNER_PTS - 1)) * Math.PI / 180; o.push([q[0] * (w - r) + r * Math.cos(t), q[1] * (h - r) + r * Math.sin(t)]); } });
+    return o;
   }
-  var PT = "#b9c3be", CORAL = "#d85a30";
+  function poly(p) { return "M" + p.map(function (q) { return r2(q[0]) + " " + r2(q[1]); }).join("L") + "Z"; }
+  var LIGHT = [0.42, 0.18, -0.1, -0.34, -0.5, -0.3, 0.02, 0.26]; // light from the top left, side by side (the roulette hub)
+  // a smooth stone centred on 0,0: half width w, half height h, corner c, rim width d
+  function stone(w, h, c, d, col, table) {
+    return '<path d="' + poly(octPts(w, h, c)) + '" fill="' + mix(col, table ? 0 : -0.22) + '"/><path d="' + poly(octPts(w - d, h - d, Math.max(0.5, c - d * 0.5))) + '" fill="' + (table || col) + '"/>';
+  }
+  var PT = "#b9c3be", CORAL = "#cd7757";
   var SUIT_D = {
     "♥": "M0 -.35C-.5 -1-1.05 -.45-1.05 .02C-1.05 .5-.42 .78 0 1.2C.42 .78 1.05 .5 1.05 .02C1.05 -.45.5 -1 0 -.35Z",
     "♠": "M0 -1.2C.3 -.55 1.05 -.2 1.05 .38C1.05 .88.42 .98.13 .66L.36 1.2H-.36L-.13 .66C-.42 .98-1.05 .88-1.05 .38C-1.05 -.2-.3 -.55 0 -1.2Z",
@@ -408,16 +412,12 @@
     if (!hole) { d.setAttribute("role", "img"); d.setAttribute("aria-label", cardName(c)); }
     return d;
   }
-  // ---- chips: eight-sided cut stones, one color per value ----
+  // ---- chips: round, one color per value ----
   var DEN = [[1000, "#dfe5e1"], [500, "#c7a45a"], [100, "#1b2a25"], [50, "#bf4a24"], [25, "#1c7852"], [10, "#3a6a82"], [5, "#7a8a83"], [1, "#a9b5af"]];
   function denCol(v) { for (var i = 0; i < DEN.length; i++) if (v >= DEN[i][0]) return DEN[i][1]; return DEN[DEN.length - 1][1]; }
   function chipTop(v, txt) {
-    var col = denCol(v), o = octPts(19, 19, 11.1), s = '<path d="' + poly(octPts(19.6, 19.6, 11.5)) + '" fill="#06110d"/>' + stone(19, 19, 11.1, 5, col), i;
-    for (i = 0; i < 8; i++) { // bright metal inlay in the middle of every side
-      var a = o[i], b = o[(i + 1) % 8], m1 = [a[0] + (b[0] - a[0]) * 0.32, a[1] + (b[1] - a[1]) * 0.32], m2 = [a[0] + (b[0] - a[0]) * 0.68, a[1] + (b[1] - a[1]) * 0.68];
-      s += '<path d="' + poly([m1, m2, [m2[0] * 0.78, m2[1] * 0.78], [m1[0] * 0.78, m1[1] * 0.78]]) + '" fill="' + mix("#e4e9e6", LIGHT[i] * 0.55) + '"/>';
-    }
-    return '<svg viewBox="-20 -20 40 40" aria-hidden="true">' + s + '<path d="' + poly(octPts(13, 13, 7.6)) + '" fill="' + mix(col, -0.12) + '" stroke="#dfe5e1" stroke-width="1"/>' + (txt === undefined ? "" : '<text y="4.3" text-anchor="middle" font-size="' + (String(txt).length > 2 ? 10.5 : 12.5) + '" font-weight="800" fill="' + (v >= 500 ? "#10201a" : "#fff") + '">' + txt + "</text>") + "</svg>";
+    var col = denCol(v), s = '<circle r="19.6" fill="#06110d"/><circle r="19" fill="' + col + '"/><circle r="16.4" fill="none" stroke="#b9c3be" stroke-width="4.4" stroke-dasharray="6.4 6.48" stroke-dashoffset="3.2"/>';
+    return '<svg viewBox="-20 -20 40 40" aria-hidden="true">' + s + '<circle r="13" fill="' + mix(col, -0.12) + '" stroke="#b9c3be" stroke-width="1"/>' + (txt === undefined ? "" : '<text y="4.3" text-anchor="middle" font-size="' + (String(txt).length > 2 ? 10.5 : 12.5) + '" font-weight="800" fill="' + (v >= 500 ? "#10201a" : "#fff") + '">' + txt + "</text>") + "</svg>";
   }
   // a pile seen from the player's side; biggest chips at the bottom
   function pileSvg(amount) {
@@ -425,11 +425,9 @@
     for (i = 0; i < DEN.length; i++) while (a >= DEN[i][0] && out.length < STACK_MAX) { out.push(DEN[i][1]); a -= DEN[i][0]; }
     var T = 5.2, H = 26 + out.length * T, s = "";
     out.forEach(function (col, j) {
-      var y = H - 15 - j * T, o = octPts(20, 9, 8).map(function (p) { return [p[0] * (Math.abs(p[1]) === 9 ? 0.78 : 1), p[1]]; });
-      var side = [o[2], o[3], o[4], o[5], o[6], o[7]];
-      s += '<g transform="translate(22 ' + r2(y) + ')"><path d="' + poly(side.map(function (p, k) { return k < 1 ? p : [p[0], p[1] + (k < 5 ? T : 0)]; }).concat([[o[7][0], o[7][1]]])) + '" fill="' + mix(col, -0.42) + '"/>' +
-        '<path d="' + poly([o[4], o[5], [o[5][0], o[5][1] + T], [o[4][0], o[4][1] + T]]) + '" fill="' + mix(col, -0.2) + '"/><path d="M-4 9V' + (9 + T) + "H4V9ZM-16 6L-18 4.5V" + (4.5 + T) + "L-16 " + (6 + T) + "ZM16 6L18 4.5V" + (4.5 + T) + "L16 " + (6 + T) + 'Z" fill="#e4e9e6"/>' +
-        '<path d="' + poly(o) + '" fill="' + col + '" stroke="' + mix(col, 0.35) + '" stroke-width=".8"/>' + (j === out.length - 1 ? '<path d="' + poly(o.map(function (p) { return [p[0] * 0.62, p[1] * 0.62]; })) + '" fill="' + mix(col, 0.12) + '" stroke="#e4e9e6" stroke-width=".9"/>' : "") + "</g>";
+      var y = H - 15 - j * T;
+      s += '<g transform="translate(22 ' + r2(y) + ')"><path d="M-20 0V' + T + "A20 9 0 0 0 20 " + T + 'V0Z" fill="' + mix(col, -0.35) + '"/><path d="M-4 8.8V' + r2(8.8 + T) + "H4V8.8ZM-16.500 5.1L-13.500 6.600V" + r2(6.6 + T) + "L-16.500 " + r2(5.1 + T) + "ZM16.500 5.1L13.500 6.600V" + r2(6.6 + T) + "L16.500 " + r2(5.1 + T) + 'Z" fill="#b9c3be"/>' +
+        '<ellipse rx="20" ry="9" fill="' + col + '" stroke="' + mix(col, 0.25) + '" stroke-width=".8"/>' + (j === out.length - 1 ? '<ellipse rx="12.500" ry="5.600" fill="' + mix(col, 0.1) + '" stroke="#b9c3be" stroke-width=".9"/>' : "") + "</g>";
     });
     return '<svg class="cz-pile" viewBox="0 0 44 ' + r2(H) + '" width="44" height="' + r2(H) + '" aria-hidden="true">' + s + "</svg>";
   }
@@ -450,19 +448,19 @@
   function symSvg(s) { return '<svg class="cz-sy" viewBox="-30 -28 60 56" aria-hidden="true"><use href="#czs-' + SYM_ID[s] + '"/></svg>'; }
   // ---- a playing surface: platinum bevel cut like a setting, dark gap, cloth with weave, light and a pinstripe ----
   var FELT = { bj: ["#1f8059", "#0a2f23"], hl: ["#1d6a6b", "#09282b"], ba: ["#1b7463", "#082b27"], cr: ["#23805a", "#0a2f23"], ro: ["#1c7550", "#082a1f"], sl: ["#8f3315", "#350e05"], vp: ["#24505f", "#0a1d26"] };
+  var FELT_DIM = 0.24;   // how much the bright middle of the cloth is toned down: 0 = bright, .4 = very quiet
   function feltSvg(g, w, h) {
-    var a = w / 2, b = h / 2, c = 30, f = FELT[g], id = "czf-" + g;
-    return '<svg class="cz-felt" viewBox="' + -a + " " + -b + " " + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><defs><radialGradient id="' + id + '" cx="50%" cy="34%" r="78%"><stop offset="0" stop-color="' + mix(f[0], 0.12) + '"/><stop offset=".45" stop-color="' + f[0] + '"/><stop offset="1" stop-color="' + f[1] + '"/></radialGradient>' +
-      '<linearGradient id="' + id + 'l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>' +
+    var a = w / 2, b = h / 2, c = 30, f = FELT[g].map(function (x, i) { return i ? x : mix(x, -FELT_DIM); }), id = "czf-" + g;
+    return '<svg class="cz-felt" viewBox="' + -a + " " + -b + " " + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><defs><radialGradient id="' + id + '" cx="50%" cy="34%" r="78%"><stop offset="0" stop-color="' + mix(f[0], 0.04) + '"/><stop offset=".45" stop-color="' + f[0] + '"/><stop offset="1" stop-color="' + f[1] + '"/></radialGradient>' +
+      '<linearGradient id="' + id + 'l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>' +
       '<pattern id="' + id + 'w" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#fff" stroke-opacity=".05" stroke-width=".7"/><path d="M0 0L3 3" stroke="#000" stroke-opacity=".11" stroke-width=".7"/></pattern></defs>' +
-      stone(a, b, c, 5, "#9aa7a1", "#66746d") + stone(a - 5, b - 5, c - 2, 4, "#5c6b64", "#04100c") +
+      stone(a, b, c, 4, "#74837b", "#2c443b") + stone(a - 9, b - 9, c - 4, 2, "#04100c", "#04100c") +
       '<path d="' + poly(octPts(a - 11, b - 11, c - 5)) + '" fill="url(#' + id + ')"/>' + (g === "sl" || g === "vp" ? "" : '<path d="' + poly(octPts(a - 11, b - 11, c - 5)) + '" fill="url(#' + id + 'w)"/>') + '<path d="' + poly(octPts(a - 11, b - 11, c - 5)) + '" fill="url(#' + id + 'l)"/>' +
-      '<path d="' + poly(octPts(a - 16, b - 16, c - 7)) + '" fill="none" stroke="#dfe5e1" stroke-opacity=".4" stroke-width="1"/></svg>';
+      '<path d="' + poly(octPts(a - 16, b - 16, c - 7)) + '" fill="none" stroke="#dfe5e1" stroke-opacity=".18" stroke-width="1"/></svg>';
   }
   // the table edge drawn again on top, for the roulette wheel to slide under
   function railSvg(w, h) {
-    var a = w / 2, b = h / 2, o = octPts(a, b, 30), n = octPts(a - 11, b - 11, 25), s = "", i, j;
-    for (i = 0; i < 8; i++) { j = (i + 1) % 8; s += '<path d="' + poly([o[i], o[j], n[j], n[i]]) + '" fill="' + mix("#9aa7a1", LIGHT[i]) + '"/>'; }
+    var a = w / 2, b = h / 2, o = poly(octPts(a, b, 30)), m = poly(octPts(a - 4, b - 4, 28)), n = octPts(a - 11, b - 11, 25), s = '<path fill-rule="evenodd" d="' + o + m + '" fill="#74837b"/><path fill-rule="evenodd" d="' + m + poly(n) + '" fill="#2c443b"/>';
     return '<svg class="cz-rail" viewBox="' + -a + " " + -b + " " + w + " " + h + '" aria-hidden="true">' + s + '<path d="' + poly(n) + '" fill="none" stroke="#04100c" stroke-width="2"/></svg>';
   }
   // champagne name plate (the casino's own touch)
@@ -626,7 +624,7 @@
       '<linearGradient id="czl-ledc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc766" stop-opacity=".5"/><stop offset="1" stop-color="#ffc766" stop-opacity="0"/></linearGradient>',
       '<linearGradient id="czl-bglass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".25" stop-color="#fff" stop-opacity=".1"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>',
       '<radialGradient id="czl-wbowl" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#8a5a32"/><stop offset="1" stop-color="#2e170a"/></radialGradient>',
-      '<pattern id="czl-back" width="1" height="1" patternContentUnits="objectBoundingBox"><rect width="1" height="1" fill="#123a2e"/><path d="M.1 .08 L.9 .92 M.9 .08 L.1 .92 M.5 .08 L.9 .5 L.5 .92 L.1 .5Z" fill="none" stroke="#c5cdc9" stroke-opacity=".35" stroke-width=".035"/><rect x=".08" y=".06" width=".84" height=".88" fill="none" stroke="#c5cdc9" stroke-width=".04"/><path d="M.4 .34H.6L.7 .42V.58L.6 .66H.4L.3 .58V.42Z" fill="#d85a30" stroke="#e8ecea" stroke-width=".04"/></pattern>',
+      '<pattern id="czl-back" width="1" height="1" patternContentUnits="objectBoundingBox"><rect width="1" height="1" fill="#123a2e"/><path d="M.1 .08 L.9 .92 M.9 .08 L.1 .92 M.5 .08 L.9 .5 L.5 .92 L.1 .5Z" fill="none" stroke="#c5cdc9" stroke-opacity=".35" stroke-width=".035"/><rect x=".08" y=".06" width=".84" height=".88" fill="none" stroke="#c5cdc9" stroke-width=".04"/><path d="M.4 .34H.6L.7 .42V.58L.6 .66H.4L.3 .58V.42Z" fill="#cd7757" stroke="#e8ecea" stroke-width=".04"/></pattern>',
       '<path id="czl-sh" d="M0 -.35 C-.5 -1 -1 -.4 -1 .05 C-1 .55 -.4 .85 0 1.2 C.4 .85 1 .55 1 .05 C1 -.4 .5 -1 0 -.35Z"/>',
       '<path id="czl-ss" d="M0 -1.2 C.3 -.5 1 -.2 1 .4 C1 .9 .4 1 .1 .7 L.3 1.2 L-.3 1.2 L-.1 .7 C-.4 1 -1 .9 -1 .4 C-1 -.2 -.3 -.5 0 -1.2Z"/>',
       '<g id="czl-y-ch"><path d="M0 -2.2 Q1.2 -3 2.2 -2 M0 -2.2 L-1.2 1.2" fill="none" stroke="#2a7a2a" stroke-width=".5"/><circle cx="-1.3" cy="1.5" r="1.3" fill="#e01b3c"/><circle cx="1.4" cy=".8" r="1.3" fill="#e01b3c"/></g>',
@@ -717,7 +715,7 @@
       // sunburst behind the title
       var rays = "";
       for (i = 0; i < 25; i++) { var ra = Math.PI * (0.06 + 0.88 * i / 24); rays += "M180 104 L" + r1(180 - 190 * Math.cos(ra)) + " " + r1(104 - 190 * Math.sin(ra)) + " "; }
-      s.push('<g clip-path="url(#czl-sgclip)"><path d="' + rays + '" stroke="#ffcf6a" stroke-opacity=".1" stroke-width="3"/><ellipse cx="180" cy="58" rx="92" ry="24" fill="#d85a30" opacity=".13"/></g>',
+      s.push('<g clip-path="url(#czl-sgclip)"><path d="' + rays + '" stroke="#ffcf6a" stroke-opacity=".1" stroke-width="3"/><ellipse cx="180" cy="58" rx="92" ry="24" fill="#cd7757" opacity=".13"/></g>',
         '<path d="' + cham(66.5, 28.5, 227, 93, 7.5) + '" fill="none" stroke="#f28058" stroke-width="1.4" filter="url(#czl-neon)"/>');
       // chasing bulbs in sockets all the way round the gold frame
       var bulb = function (x, y, dl) { return '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="2.7" fill="#0a1f18"/><circle class="cz-bulb" style="animation-delay:' + dl.toFixed(2) + 's" cx="' + r1(x) + '" cy="' + r1(y) + '" r="1.9"/>'; };
@@ -794,7 +792,7 @@
       });
       // three stools tucked in front of the players' side
       s.push(stoolSvg(-12.5, 4.6, 3.1, 4, "#4a1a0a"), stoolSvg(0, 5.6, 3.1, 4, "#4a1a0a"), stoolSvg(12.5, 4.6, 3.1, 4, "#4a1a0a"), "</g></g>");
-      LBL.push(plate(sx(-SIDE_X, zJ), r1(sy(EYE, zJ) - SIDE_LABEL / zJ), "BLACKJACK", "#d85a30", 12, 0.3));
+      LBL.push(plate(sx(-SIDE_X, zJ), r1(sy(EYE, zJ) - SIDE_LABEL / zJ), "BLACKJACK", "#cd7757", 12, 0.3));
       zone("bj", -SIDE_X, zJ, 32, 34);
     }
 
@@ -824,7 +822,7 @@
         u += '<line x1="3" y1="14.7" x2="23" y2="14.7" stroke="#ff2b2b" stroke-width=".4"/><path d="M3 8.3 H15.5 L8.5 21.1 H3Z" fill="#fff" fill-opacity=".2"/>';
         // button deck, coin slot and tray
         u += '<path d="M2 23.6 H24 L25 31.4 H1Z" fill="#0b1613" stroke="url(#czl-chrome)" stroke-width=".45"/>' +
-          '<circle cx="7" cy="27.4" r="1.5" fill="#ffcd1f"/><circle cx="13" cy="27.4" r="1.5" fill="#8fd0c0"/><circle cx="19" cy="27.4" r="1.5" fill="#d85a30"/>';
+          '<circle cx="7" cy="27.4" r="1.5" fill="#ffcd1f"/><circle cx="13" cy="27.4" r="1.5" fill="#8fd0c0"/><circle cx="19" cy="27.4" r="1.5" fill="#cd7757"/>';
         if (lv > 0) u += '<circle cx="6.5" cy="26.9" r=".5" fill="#fff" opacity=".8"/><circle cx="12.5" cy="26.9" r=".5" fill="#fff" opacity=".8"/><circle cx="18.5" cy="26.9" r=".5" fill="#fff" opacity=".8"/>';
         u += '<rect x="9" y="32.4" width="8" height="1" rx=".5" fill="#ffe14a"/><rect x="3.5" y="35" width="19" height="7.2" rx="1.3" fill="#050d0a" stroke="url(#czl-chrome)" stroke-width=".6"/>';
         if (lv > 0) u += '<ellipse cx="9.5" cy="40.6" rx="2" ry=".9" fill="#ffd23f"/><ellipse cx="13.5" cy="40.2" rx="2" ry=".9" fill="#f0b400"/><ellipse cx="17" cy="40.7" rx="2" ry=".9" fill="#ffd23f"/>';
@@ -849,7 +847,7 @@
         u += '<path d="M3 6.6 H15 L7.5 23 H3Z" fill="#fff" fill-opacity=".14"/>';
         // button deck: five hold buttons and a big deal button, speaker grille, coin tray
         u += '<path d="M2 25.4 H24 L25 33 H1Z" fill="#071a17" stroke="url(#czl-chrome)" stroke-width=".45"/>';
-        for (b = 0; b < 5; b++) u += '<rect x="' + (3.6 + b * 3.9) + '" y="27" width="3" height="2" rx=".7" fill="' + (b === 4 ? "#d85a30" : "#ffd23f") + '"/>';
+        for (b = 0; b < 5; b++) u += '<rect x="' + (3.6 + b * 3.9) + '" y="27" width="3" height="2" rx=".7" fill="' + (b === 4 ? "#cd7757" : "#ffd23f") + '"/>';
         u += '<rect x="9" y="30.2" width="8" height="1.8" rx=".9" fill="#8fd0c0"/>';
         if (lv > 0) u += '<path d="M4 27.4 h2.4 M8 27.4 h2.4 M11.9 27.4 h2.4 M15.8 27.4 h2.4 M19.7 27.4 h2.4" stroke="#fff" stroke-opacity=".6" stroke-width=".3"/>';
         if (lv > 1) u += '<path d="M3 34.4 H23 M3 35.4 H23" stroke="#000" stroke-opacity=".5" stroke-width=".4" stroke-dasharray="1 .6"/>';
@@ -874,9 +872,9 @@
           '<g transform="translate(' + r1(x) + " " + r1(y) + ") scale(" + (MW / 26 / z).toFixed(3) + " " + (MH / 44 / z).toFixed(3) + ')">' + unit(col, n, 2) + "</g>");
         return { x: sx(X, z), top: r1(y) };
       };
-      s.push('<defs><radialGradient id="czl-h0"><stop offset=".3" stop-color="#d85a30"/><stop offset="1" stop-color="#d85a30" stop-opacity="0"/></radialGradient><radialGradient id="czl-h2"><stop offset=".3" stop-color="#5fb8a0"/><stop offset="1" stop-color="#5fb8a0" stop-opacity="0"/></radialGradient></defs>');
-      var hs = hero(-HERO_X, slot, "#a8371a", 0, "#d85a30"), hv = hero(HERO_X, vpm, "#1b5c56", 2, "#5fb8a0");
-      LBL.push(plate(hs.x, r1(hs.top - 16), "SLOTS", "#d85a30", 21, 1.1), plate(hv.x, r1(hv.top - 16), "VIDEO POKER", "#7fc4b0", 16, 3.3));
+      s.push('<defs><radialGradient id="czl-h0"><stop offset=".3" stop-color="#cd7757"/><stop offset="1" stop-color="#cd7757" stop-opacity="0"/></radialGradient><radialGradient id="czl-h2"><stop offset=".3" stop-color="#5fb8a0"/><stop offset="1" stop-color="#5fb8a0" stop-opacity="0"/></radialGradient></defs>');
+      var hs = hero(-HERO_X, slot, "#a8371a", 0, "#cd7757"), hv = hero(HERO_X, vpm, "#1b5c56", 2, "#5fb8a0");
+      LBL.push(plate(hs.x, r1(hs.top - 16), "SLOTS", "#cd7757", 21, 1.1), plate(hv.x, r1(hv.top - 16), "VIDEO POKER", "#7fc4b0", 16, 3.3));
       s.push(heading(74, "MACHINES", "PULL · HOLD · WIN"));
       ZONES.push(["sl", 0, 120, 172, H - 170], ["vp", 188, 120, 172, H - 170]);
     }
@@ -943,7 +941,7 @@
       for (k = 0; k < 3; k++) s.push('<rect x="25.4" y="' + r1(-18.2 + k * 3.13) + '" width="2.8" height="3.13" fill="#0b6a3e" stroke="#f0cf74" stroke-opacity=".8" stroke-width=".1"/>');
       s.push(stack(3.3, -14.4, "#ffd23f", 0.9, 3), stack(-2, -10.5, "#2b6cb0", 0.9, 2), stack(11, -11.6, "#c0392b", 0.9, 4),
         stoolSvg(-20, 4.4, 2.6, 3.4, "#4a1a0a"), stoolSvg(0, 5.4, 2.6, 3.4, "#4a1a0a"), stoolSvg(20, 4.4, 2.6, 3.4, "#4a1a0a"), "</g></g>");
-      LBL.push(plate(VX, r1(sy(EYE, zR) - 26 / zR + ROUL_DROP), "ROULETTE", "#d85a30", 18, 0.6));
+      LBL.push(plate(VX, r1(sy(EYE, zR) - 26 / zR + ROUL_DROP), "ROULETTE", "#cd7757", 18, 0.6));
       ZONES.push(["ro", 0, r1(sy(EYE, zR) - 28 / zR + ROUL_DROP), 360, r1(28 / zR + 40)]);
     }
 

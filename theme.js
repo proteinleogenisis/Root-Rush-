@@ -3,7 +3,7 @@
 (()=>{
   "use strict";
   const MASTER_POP_MS=1200,SECTION_MS=3200,PRESTIGE_MS=4200;   // how long each moment stays; a tap ends it sooner
-  const FONTS="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Hepta+Slab:wght@500..900&display=swap";
+  const FONTS="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Nunito:wght@600..900&display=swap";
   // Archivo has no superscript minus: only that sign and its neighbours come from Fira Sans (about 2 KB)
   const SIGNS="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500&display=swap&text="+encodeURIComponent("⁻ˣₑ⁰¹⁴⁵⁶⁷⁸⁹ⁿ");
   const RANKS=[[0,"Square one"],[6000,"Root apprentice"],[12000,"Exponent ace"],[18000,"Radical legend"]];
@@ -25,57 +25,41 @@
   if(window.fetch&&/^https?:$/.test(new URL(SIGNS).protocol))fetch(SIGNS).then(r=>r.ok?r.text():"").then(t=>{if(!t)return;const s=document.createElement("style");s.textContent=t.replace(/'Fira Sans'/g,"'RR Signs'").replace(/font-weight:\s*500/g,"font-weight:400 800");document.head.appendChild(s)}).catch(()=>{});
 
   // ---------- icons ----------
-  const COIN='<path d="M8.500 3.500h7l5 5v7l-5 5h-7l-5-5v-7zM12 8v8"/>',LOCK='<path d="M6 11h12v9H6zM8.500 11V8l2-3h3l2 3v3"/>',PAPER='<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',HEAD='<path d="M9 3h6l3 3v5l-3 3H9l-3-3V6zM4 21l2-4h12l2 4"/>';
+  const COIN=typeof IC==="object"?IC.coin:"",LOCK='<rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>',PAPER='<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 9h6M9 13h6"/>',HEAD='<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>';
   const ico=(p,c)=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${p}</svg>`;
-  const IC_OLD=safe(()=>({...IC}))();
-  safe(()=>{Object.assign(IC,{play:'<path d="M12 3l8 9-8 9-8-9z" fill="currentColor" stroke="none"/>',book:'<path d="M4 5l3-2h13v18H7l-3-2zM8 3v18M11.500 8H17M11.500 12H17"/>',check:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM8 12l3 3 5.500-6"/>',
-    coin:COIN,trophy:'<path d="M9 3h6l2 3-2 3H9L7 6z"/><path d="M9.500 9.200a6.500 6.500 0 1 0 5 0"/>',flame:'<path d="M12 2l5.500 9-2 9h-7l-2-9zM12 9l2 5-2 6-2-6z"/>'});
-    /* Home was drawn before this file loaded: swap the icons already on the page */
-    if(IC_OLD){const norm=h=>{const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.innerHTML=h;return g.innerHTML},by=new Map(Object.keys(IC_OLD).filter(k=>IC[k]!==IC_OLD[k]).map(k=>[norm(IC_OLD[k]),IC[k]]));
-      document.querySelectorAll("svg.ic").forEach(e=>{const n=by.get(e.innerHTML);if(n)e.innerHTML=n})}
-    document.querySelectorAll("#home .hs svg").forEach((s,i)=>{s.innerHTML=IC[["coin","flame","trophy"][i]]});const g=document.querySelector("#gCoinBox svg");if(g)g.innerHTML=COIN})();
   const EMO={"🪙":ico(COIN,"coin"),"🔒":ico(LOCK,"lock-i"),"📄":ico(PAPER,"coin"),"🎰":"","👤":ico(HEAD,"")},EMO_RE=/🪙|🔒|📄|🎰|👤/;
   function icons(root){if(!root||!EMO_RE.test(root.textContent))return;const w=document.createTreeWalker(root,4),hit=[];while(w.nextNode())if(EMO_RE.test(w.currentNode.nodeValue))hit.push(w.currentNode);
     hit.forEach(n=>{const s=document.createElement("span");s.style.display="contents";s.innerHTML=n.nodeValue.replace(/[&<]/g,c=>c==="&"?"&amp;":"&lt;").replace(/(🪙|🔒|📄|🎰|👤) ?/g,(m,e)=>EMO[e]+(m.length>e.length&&EMO[e]?" ":""));n.replaceWith(s)})}
 
-  // ---------- cut stones ----------
-  // Every facet is shaded by how much it faces the light (upper left). pct lights the facets one by one, clockwise.
-  const polar=(n,f)=>Array.from({length:n},(_,i)=>f(-Math.PI*.75+i/n*2*Math.PI)),sp=(v,e)=>Math.sign(v)*Math.abs(v)**e;
-  const oct=(w,h,c)=>[[-w+c,-h],[w-c,-h],[w,-h+c],[w,h-c],[w-c,h],[-w+c,h],[-w,h-c],[-w,-h+c]];
-  const CUTS={emerald:(w,h)=>oct(w,h,Math.min(w,h)*.47),hex:(w,h)=>[[-w+h*.8,-h],[w-h*.8,-h],[w,0],[w-h*.8,h],[-w+h*.8,h],[-w,0]],
-    cushion:(w,h)=>polar(16,t=>[w*sp(Math.cos(t),.55),h*sp(Math.sin(t),.55)]),marquise:(w,h)=>polar(12,t=>{const x=Math.cos(t);return[w*x,h*Math.sign(Math.sin(t))*(1-x*x)]}).map(p=>Math.abs(p[1])<.01?[p[0],0]:p),
-    radiant:(w,h)=>{const c=h*.16;return[[-w+c,-h],[-w*.33,-h],[w*.33,-h],[w-c,-h],[w,-h+c],[w,h-c],[w-c,h],[w*.33,h],[-w*.33,h],[-w+c,h],[-w,h-c],[-w,-h+c]]},oval:(w,h)=>polar(16,t=>[w*Math.cos(t),h*Math.sin(t)])};
-  const BRILLIANT={marquise:1,radiant:1,oval:1};
+  // ---------- soft stones ----------
+  // Smooth rounded stones (Dec 26: the student found the hard facets tiring). The stone fills from the left with progress.
+  const SOFTEN=.16;   // how much the stone colors are toned down: 0 = full color, .3 = very quiet
+  const polar=(n,f)=>Array.from({length:n},(_,i)=>f(i/n*2*Math.PI)),sp=(v,e)=>Math.sign(v)*Math.abs(v)**e,sq=e=>(w,h)=>polar(48,t=>[w*sp(Math.cos(t),e),h*sp(Math.sin(t),e)]);
+  const CUTS={emerald:sq(.5),hex:(w,h)=>[[-w+h*.8,-h],[w-h*.8,-h],[w,0],[w-h*.8,h],[-w+h*.8,h],[-w,0]],cushion:sq(.7),marquise:(w,h)=>[...Array(24).keys()].map(i=>{const x=1-i/12;return[w*x,h*(1-x*x)]}).concat([...Array(24).keys()].map(i=>{const x=-1+i/12;return[w*x,-h*(1-x*x)]})),radiant:sq(.32),oval:sq(1)};
   const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,k)=>{const x=hx(a),y=hx(b);return"#"+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,"0")).join("")};
-  const unlit=r=>r.map(c=>darkQ.matches?mix(c,"#0b1814",r===WHITE?.84:.74):mix(c,"#eef1ef",r===WHITE?.62:.66));
-  const P=a=>a.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
-  // cutStone: the facets of one cut (their outline and tone 0..4), worked out once
-  const cuts={};
-  function cutStone(cut,w,h){const key=cut+w;if(cuts[key])return cuts[key];
-    const O=CUTS[cut](w,h),n=O.length,F=[],at=(k,A)=>(A||O).map(p=>[p[0]*k,p[1]*k]),nx=i=>(i+1)%n;let T;
-    if(BRILLIANT[cut]){const M=at(.74,O.map((p,i)=>[(p[0]+O[nx(i)][0])/2,(p[1]+O[nx(i)][1])/2]));T=at(.46);
-      for(let i=0;i<n;i++)F.push([[O[i],O[nx(i)],M[i]],.0],[[M[i],O[nx(i)],M[nx(i)]],-.26],[[T[nx(i)],M[i],M[nx(i)]],.2],[[T[i],T[nx(i)],M[i]],-.12])}
-    else{const R=[1,.8,.59,.38].map(k=>at(k));T=R[3];for(let i=0;i<n;i++)for(let r=0;r<3;r++)F.push([[R[r][i],R[r][nx(i)],R[r+1][nx(i)],R[r+1][i]],r===1?-.26:r===2?.15:0])}
-    const tw=Math.max(...T.map(p=>p[0])),th=Math.max(...T.map(p=>p[1]));
-    return cuts[key]={table:P(T),shine:P(T.map(([x,y])=>x+y*tw/th*.6<0?[x,y]:[(x-y*tw/th*.6)*.45,(y-x*th/tw*.6)*.45])),
-      facets:F.map(([p,d],i)=>{const x=p.reduce((a,q)=>a+q[0]/w,0),y=p.reduce((a,q)=>a+q[1]/h,0),l=.5-.5*(x*.55+y*.83)/(Math.hypot(x,y)||1)+d+((i*7)%4-1.5)*.05;return[P(p),Math.max(0,Math.min(4,Math.round((1-l)*4)))]})}}
-  const WHITE_CUT={cut:"emerald",ramp:WHITE},LIT="rgba(255,255,255,.35)",litOf=(S,pct)=>pct>=100?S.facets.length+1:Math.round(pct/100*S.facets.length),edge=()=>darkQ.matches?"rgba(190,215,204,.24)":"rgba(40,70,58,.26)";
-  function gem(cut,w,h,ramp,pct,step){const S=cutStone(cut,w,h),need=litOf(S,pct),off=unlit(ramp),line=edge(),C=need>S.facets.length?ramp:off;
-    return S.facets.map(([p,t],i)=>`<polygon points="${p}" fill="${(i<need?ramp:off)[t]}" stroke="${i<need?LIT:line}" stroke-width=".6"${step?` class="f" style="animation-delay:${(step.at+i*step.gap).toFixed(0)}ms"`:""}/>`).join("")+`<polygon points="${S.table}" fill="${C[1]}"/><polygon points="${S.shine}" fill="${C[0]}" opacity=".6"/>`}
-  // progress on the main stone: only the facets that changed are repainted
-  function relight(g,L,pct,mode,w=127,h=54){const S=cutStone(L.cut,w,h),n=S.facets.length,need=litOf(S,pct),k=L.cut+mode;if(g._cut!==k){g._cut=k;g._lit=need;g.innerHTML=gem(L.cut,w,h,L.ramp,pct);return}
-    if(g._lit===need)return;const off=unlit(L.ramp),line=edge(),c=g.children;for(let i=Math.min(g._lit,need);i<Math.min(n,Math.max(g._lit,need));i++){const on=i<need;c[i].setAttribute("fill",(on?L.ramp:off)[S.facets[i][1]]);c[i].setAttribute("stroke",on?LIT:line)}
-    if((need>n)!==(g._lit>n)){const C=need>n?L.ramp:off;c[n].setAttribute("fill",C[1]);c[n+1].setAttribute("fill",C[0])}g._lit=need}
-  // shared metal gradient: its colors follow --m1..--m5, so the prestige metal needs no redraw
+  // outline of a point list with its corners rounded
+  const outline=(a,r)=>{const n=a.length,to=(p,q)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1])||1,k=Math.min(r,d*.5)/d;return[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k].map(v=>v.toFixed(1)).join(" ")};return a.map((p,i)=>(i?"L":"M")+to(p,a[(i+n-1)%n])+"Q"+p.map(v=>v.toFixed(1)).join(" ")+" "+to(p,a[(i+1)%n])).join("")+"Z"};
+  const shape=(cut,w,h)=>outline(CUTS[cut](w,h),h*.45),box=(w,h,r)=>`M${-w+r} ${-h}H${w-r}Q${w} ${-h} ${w} ${-h+r}V${h-r}Q${w} ${h} ${w-r} ${h}H${-w+r}Q${-w} ${h} ${-w} ${h-r}V${-h+r}Q${-w} ${-h} ${-w+r} ${-h}Z`;
   let gid=0;const grad=id=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${[0,.28,.52,.78,1].map((o,i)=>`<stop offset="${o}" style="stop-color:var(--m${i+1})"/>`).join("")}</linearGradient>`;
-  safe(()=>{const d=document.createElementNS(NS,"svg");d.setAttribute("width","0");d.setAttribute("height","0");d.setAttribute("aria-hidden","true");d.style.cssText="position:absolute;pointer-events:none";d.innerHTML=`<defs>${grad("rrM")}</defs>`;document.body.appendChild(d)})();
-  const memo=new Map(),keep=(k,f)=>{k+=darkQ.matches;if(!memo.has(k)){if(memo.size>300)memo.clear();memo.set(k,f())}return memo.get(k)};
-  // a skill stone: a white emerald cut in the current metal
-  const small=p=>keep("s"+p,()=>`<svg viewBox="-28 -20 56 40" aria-hidden="true"><polygon points="${P(oct(27,19,9))}" ${p>0?'fill="url(#rrM)"':'style="fill:var(--unset)"'}/><polygon points="${P(oct(24.5,16.5,8))}" style="fill:var(--well)"/>${gem("emerald",23.5,15.5,WHITE,p)}</svg>`);
+  const RAMPS=[...LEVELS.map(L=>L.ramp),WHITE],soft=c=>mix(c,"#12211c",SOFTEN),shared=document.createElementNS(NS,"svg"),clips={};
+  // shared pictures parts: the metal gradient (follows --m1..--m5, so a new prestige metal needs no redraw), one color per stone, one outline per shape
+  safe(()=>{const d=shared;d.setAttribute("width","0");d.setAttribute("height","0");d.setAttribute("aria-hidden","true");d.style.cssText="position:absolute;pointer-events:none";
+    d.innerHTML=`<defs>${grad("rrM")}${RAMPS.map((r,i)=>`<linearGradient id="rrG${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${soft(mix(r[1],r[2],.35))}"/><stop offset="1" stop-color="${soft(mix(r[2],r[3],.35))}"/></linearGradient>`).join("")}</defs>`;document.body.appendChild(d)})();
+  const clip=(cut,w,h)=>{const id=`rrC_${cut}_${String(w).replace(".","_")}`;if(!clips[id]){clips[id]=1;const c=document.createElementNS(NS,"clipPath");c.id=id;c.innerHTML=`<path d="${shape(cut,w,h)}"/>`;shared.firstChild.appendChild(c)}return id};
+  const SLICES=14;
+  function gem(cut,w,h,ramp,pct,step){const n=RAMPS.indexOf(ramp),bar=(x,ww,a)=>`<rect x="${x.toFixed(1)}" y="${-h}" width="${ww.toFixed(1)}" height="${2*h}" fill="url(#rrG${n})"${a}/>`;
+    return `<g clip-path="url(#${clip(cut,w,h)})"><rect x="${-w}" y="${-h}" width="${2*w}" height="${2*h}" fill="${mix(ramp[2],"#1f352d",.88)}"/>${step?Array.from({length:SLICES},(_,i)=>bar(-w+2*w*i/SLICES,2*w/SLICES+1,` class="f" style="animation-delay:${(step.at+i*step.gap*1.7).toFixed(0)}ms"`)).join(""):bar(-w,2*w*pct/100,' class="lit"')}</g>`}
+  // progress on a stone: only the width of the lit part changes
+  function relight(g,L,pct,mode,w=127,h=54){const k=L.cut+mode;if(g._cut!==k){g._cut=k;g._lit=pct;g.innerHTML=gem(L.cut,w,h,L.ramp,pct);return}
+    if(g._lit===pct)return;g._lit=pct;g.querySelector(".lit").setAttribute("width",(2*w*pct/100).toFixed(1))}
+  const WHITE_CUT={cut:"emerald",ramp:WHITE};
+  const memo=new Map(),keep=(k,f)=>{if(!memo.has(k)){if(memo.size>300)memo.clear();memo.set(k,f())}return memo.get(k)};
+  // a skill stone: a pale stone in the current metal
+  const small=p=>keep("s"+p,()=>`<svg viewBox="-28 -20 56 40" aria-hidden="true"><path d="${shape("emerald",27,19)}" ${p>0?'fill="url(#rrM)"':'style="fill:var(--unset)"'}/><path d="${shape("emerald",25,17)}" style="fill:var(--well)"/><g>${gem("emerald",23.5,15.5,WHITE,p)}</g></svg>`);
   const lvlNow=()=>{try{const c=chapOf(selDay);return Math.min(5,Math.max(0,+prg[c]||0))}catch(e){return 0}};
   // the ring face: metal box, words cut into it, the numeral on both shoulders, the main stone in the middle
-  function face(n,pct,top,bot,o={}){const L=LEVELS[n],m=o.id||"rrM",t=(x,y,s,w)=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" style="fill:var(--mt);font-family:var(--sl);font-weight:800">${w}</text>`;
-    return `<g class="${o.band||""}"><polygon points="${P(oct(171,94,42))}" fill="url(#${m})"/><polygon points="${P(oct(166,89,40))}" fill="none" style="stroke:var(--mt)" stroke-opacity=".55" stroke-width="1.2"/><polygon points="${P(CUTS[L.cut](134,61))}" style="fill:var(--mt)" fill-opacity=".5"/><polygon points="${P(CUTS[L.cut](131,58))}" style="fill:var(--well)"/>${top?t(0,-69,16,top):""}${bot?t(0,81,16,bot):""}${n?t(-150,6,ROMAN[n].length>2?13:17,ROMAN[n])+t(150,6,ROMAN[n].length>2?13:17,ROMAN[n]):""}</g><g class="${o.gem||""}">${pct<0?"":gem(L.cut,127,54,L.ramp,pct,o.step)}</g>`}
+  function face(n,pct,top,bot,o={}){const L=LEVELS[n],m=o.id||"rrM",t=(x,y,s,w)=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" style="fill:var(--ink);font-family:var(--sl);font-weight:800">${w}</text>`;
+    return `<g class="${o.band||""}"><path d="${box(169,92,58)}" style="fill:var(--card)" stroke="url(#${m})" stroke-width="4"/><path d="${shape(L.cut,133,60)}" style="fill:var(--well)"/>${top?t(0,-69,16,top):""}${bot?t(0,81,16,bot):""}${n?t(-150,6,ROMAN[n].length>2?13:17,ROMAN[n])+t(150,6,ROMAN[n].length>2?13:17,ROMAN[n]):""}</g><g class="${o.gem||""}">${pct<0?"":gem(L.cut,127,54,L.ramp,pct,o.step)}</g>`}
   const alone=(n,pct,o={})=>{const id="rrM_"+(++gid);return `<svg viewBox="-172 -95 344 190" data-prg="${n}" aria-hidden="true"><defs>${grad(id)}</defs>${face(n,pct,o.top||"",o.bot||"",{...o,id})}</svg>`};
   const cap=n=>n?`<b>Prestige ${ROMAN[n]}</b> ${LEVELS[n].stone} in ${LEVELS[n].metal}`:"";
   const mk=(id,tag,cls,put)=>{let e=$(id);if(!e){e=tag==="svg"?document.createElementNS(NS,"svg"):document.createElement(tag);e.id=id;e.setAttribute("class",cls);put(e)}return e};
@@ -94,7 +78,7 @@
     relight(e.lastElementChild,LEVELS[n],tot,mode);
     const c=mk("rCap","div","prg-cap",x=>prog.before(x));put(c,String(n),()=>cap(n));show(c,n);
     const u=mk("rStones","ul","stones",x=>prog.before(x));while(u.children.length>ks.length)u.lastChild.remove();while(u.children.length<ks.length)u.appendChild(document.createElement("li"));
-    ks.forEach((k,i)=>{const li=u.children[i],w=v[i]===100?"mastered":v[i]?v[i]+" of 100":"not started",lit=v[i]?Math.ceil(v[i]/100*24):0;put(li,k,()=>`<i></i><span>${TAGS[k]}</span><small>${w}</small>`);const g=li.firstChild;put(g,mode,()=>{const x=small(0);return x.slice(0,x.indexOf("<polygon",x.indexOf("--well")))+"<g></g></svg>"});const fr=g.firstChild.firstElementChild,f=lit?"fill:url(#rrM)":"fill:var(--unset)";if(fr.getAttribute("style")!==f)fr.setAttribute("style",f);relight(g.firstChild.lastElementChild,WHITE_CUT,lit*100/24,mode,23.5,15.5);const s=li.lastChild.firstChild;if(s.nodeValue!==w)s.nodeValue=w})}
+    ks.forEach((k,i)=>{const li=u.children[i],w=v[i]===100?"mastered":v[i]?v[i]+" of 100":"not started",lit=v[i]?Math.ceil(v[i]/100*24):0;put(li,k,()=>`<i></i><span>${TAGS[k]}</span><small>${w}</small>`);const g=li.firstChild;put(g,mode,()=>small(0));const fr=g.firstChild.firstElementChild,f=lit?"fill:url(#rrM)":"fill:var(--unset)";if(fr.getAttribute("style")!==f)fr.setAttribute("style",f);relight(g.firstChild.lastElementChild,WHITE_CUT,lit*100/24,mode,23.5,15.5);const s=li.lastChild.firstChild;if(s.nodeValue!==w)s.nodeValue=w})}
   function tabs(){for(const b of $("dsw").children){const x=b.firstChild;if(!x||x.nodeType!==3)continue;const m=x.nodeValue.match(/^(.*?) · (.*)$/);if(!m)continue;if(m[2].includes("✓")){b.classList.add("set");b.setAttribute("aria-label",x.nodeValue.replace("✓","complete"))}
     const n=document.createElement("b");n.textContent=m[1].replace(/^Day /,"");x.nodeValue=m[2].replace(" ✓","");b.prepend(n)}}
   const on=(e,f,o)=>{if(!e)return;const g=safe(f),mo=new MutationObserver(()=>{g();mo.takeRecords()});mo.observe(e,o);return mo},KIDS={childList:true},DEEP={childList:true,characterData:true,subtree:true},CLS={attributes:true,attributeFilter:["class"]};
@@ -115,8 +99,8 @@
 
   // ---------- popups and moments ----------
   // Mastered: the skill's stone drops into its setting inside the popup plate, over the score. The run goes on underneath.
-  const claws=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>`<polygon class="claw" style="--cx:${a*7}px;--cy:${b*7}px" points="${P([[a*49,b*25],[a*40,b*34],[a*31,b*25],[a*40,b*16]])}" fill="url(#rrM)" />`).join("");
-  const setting=()=>`<svg class="sett" viewBox="-56 -40 112 80" aria-hidden="true"><defs><clipPath id="rrClip"><polygon points="${P(oct(45,30,14))}"/></clipPath></defs><polygon points="${P(oct(54,38,18))}" fill="url(#rrM)"/><polygon points="${P(oct(48,32,15))}" style="fill:var(--well)"/><g class="fall">${gem("emerald",45,29,WHITE,100)}</g><g clip-path="url(#rrClip)"><polygon class="glint" style="opacity:0" points="-10,-34 4,-34 -6,34 -20,34" fill="#fff"/></g>${claws}</svg>`;
+  const claws=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>`<circle class="claw" style="--cx:${a*7}px;--cy:${b*7}px" cx="${a*39}" cy="${b*25}" r="4.500" fill="url(#rrM)"/>`).join("");
+  const setting=()=>`<svg class="sett" viewBox="-56 -40 112 80" aria-hidden="true"><path d="${shape("emerald",54,38)}" fill="url(#rrM)"/><path d="${shape("emerald",49,33)}" style="fill:var(--well)"/><g class="fall">${gem("emerald",45,29,WHITE,100)}</g><g clip-path="url(#${clip("emerald",45,29)})"><polygon class="glint" style="opacity:0" points="-10,-34 4,-34 -6,34 -20,34" fill="#fff" fill-opacity=".45"/></g>${claws}</svg>`;
   const pop=$("pop");let popMo=null,popT2=0;
   function onPop(){
     if(!pop.firstChild)return;const txt=pop.textContent;pop.dataset.tone=/--bad/.test(pop.style.color)?"bad":"";clearTimeout(popT2);icons(pop);
