@@ -16,7 +16,7 @@
     {cut:"oval",stone:"Diamond",metal:"black",ramp:["#ffffff","#f1fbff","#c9e2ea","#8fb2be","#4e6c78"]}];
   const WHITE=["#ffffff","#e4ebe8","#b7c4be","#81918a","#4a5a53"],ROMAN=["","I","II","III","IV","V"];
   const $=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg";
-  const mq=q=>window.matchMedia?matchMedia(q):{matches:false},darkQ=mq("(prefers-color-scheme:dark)"),calmQ=mq("(prefers-reduced-motion:reduce)");
+  const mq=q=>window.matchMedia?matchMedia(q):{matches:false},darkQ={matches:true}/* always dark, student request */,calmQ=mq("(prefers-reduced-motion:reduce)");
   const safe=f=>(...a)=>{try{return f(...a)}catch(e){}};
 
   // ---------- fonts ----------

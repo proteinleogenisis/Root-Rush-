@@ -190,3 +190,6 @@ The student asked for a simpler Home with simple icons, keeping everything. One 
 - Homework checker (`solver.js`) also does logs, e and exponential equations; `2^3x` asks for parentheses on purpose.
 - Pictures: `viz.js` has graph exp/log, loop, pct, grow, table, bases, undo, logs, drop. Test `tests/viz6.mjs`.
 - Checks for Chapter 6: `node ch6/check-a.mjs`, `node ch6/check-b.mjs`, and `node ch6/verify.mjs` (written separately, solves every question from its visible text). New lightning wording needs a reader in verify.mjs. Step buttons: `CH6=1 node tests/steps.mjs` (`SH=i/n` splits it).
+
+## Dec 26: always dark (student request)
+- The app no longer follows the device: dark blocks are `@media all` (index.html, design/theme.src.css), `darkQ` in theme.js is always true, `color-scheme:dark`. The "light" parts of the tests now prove a light-mode device still shows dark.

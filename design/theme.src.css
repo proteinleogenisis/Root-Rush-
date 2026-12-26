@@ -2,7 +2,7 @@
    Metal and cut stones in a ring box: you set a stone each time you master a skill. Coral is the centre stone.
    One shape everywhere, the emerald cut: a rectangle with its four corners taken off.
    Hepta Slab (titles, scores) and Archivo (math, small text) are loaded by theme.js; without them the system fonts are used.
-   Light = pale stone, dark = green ring box. data-prg="1".."5" on <html> (theme.js) changes the metal with the prestige level.
+   Always dark (Dec 26, student request): green ring box. The dark blocks are "@media all" now; the pale stone values above them are unused. data-prg="1".."5" on <html> (theme.js) changes the metal with the prestige level.
    The casino keeps its own look (see the last block). */
 :root{
   /* light: pale stone */
@@ -14,7 +14,7 @@
   --metal:linear-gradient(135deg,var(--m1),var(--m2) 28%,var(--m3) 52%,var(--m4) 78%,var(--m5));
   --plate:linear-gradient(115deg,var(--m1),var(--m5) 38%,var(--m3) 62%,var(--m5));
   --sl:"Hepta Slab",Rockwell,"Roboto Slab",Georgia,serif;--tx:Archivo,"RR Signs",system-ui,-apple-system,sans-serif;--c:9px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media all{:root:not([data-theme="light"]){
   --bg:#0c1c17;--card:#142a23;--ink:#f1f4f0;--mute:#a9bab2;--line:#2f4a41;--root:#9fcbe6;--pow:#e3c983;--hot:#f28058;--good:#a5dc8a;--goodbg:#1c4227;--bad:#ffaa9b;--badbg:#4a201c;--ghost:#7d9087;
   --face:#173129;--quiet:#0c1c17;--well:#06120e;--edge:#5c7369;--trough:#23403a;--unset:#23403a;
   --m1:#f6f8f7;--m2:#909d97;--m3:#e3e8e5;--m4:#7b8983;--m5:#cdd5d1;--pt:#c5cdc9}}
@@ -25,7 +25,7 @@
 [data-prg="3"][data-prg]{--m1:#f2f9ff;--m2:#88a5ba;--m3:#d3e4f0;--m4:#7896ac;--m5:#b1cadb;--mt:#0c1c17;--pt:#3f6580}
 [data-prg="4"][data-prg]{--m1:#ffeee9;--m2:#cc9183;--m3:#f6cfc4;--m4:#bd8071;--m5:#e4b1a4;--mt:#0c1c17;--pt:#8f4d3d}
 [data-prg="5"][data-prg]{--m1:#59615e;--m2:#1b201e;--m3:#454d4a;--m4:#141816;--m5:#363d3a;--mt:#f6f8f7;--pt:#262d2a}
-@media (prefers-color-scheme:dark){
+@media all{
 :root:not([data-theme="light"])[data-prg="0"],:root:not([data-theme="light"]) [data-prg="0"]{--m1:#f6f8f7;--m2:#909d97;--m3:#e3e8e5;--m4:#7b8983;--m5:#cdd5d1;--pt:#c5cdc9}
 :root:not([data-theme="light"])[data-prg="1"],:root:not([data-theme="light"]) [data-prg="1"]{--pt:#dfae82}
 :root:not([data-theme="light"])[data-prg="2"],:root:not([data-theme="light"]) [data-prg="2"]{--pt:#e8c965}
@@ -233,7 +233,7 @@ body.rr-dim::after{content:"";position:fixed;inset:0;background:rgba(4,12,9,.62)
 .pf-wrap .pf-msg{font-size:16px}
 
 /* ---------- wrong-answer walkthrough ---------- */
-#wfx#wfx{--hot:#8a2c0c}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wfx#wfx{--hot:#ffa283}}
+#wfx#wfx{--hot:#8a2c0c}@media all{:root:not([data-theme="light"]) #wfx#wfx{--hot:#ffa283}}
 #wfx#wfx .lbl{font:800 20px var(--sl);letter-spacing:-.02em;text-transform:none;color:var(--ink)}#wfx#wfx .txtb{--c:8px;min-height:44px;font-size:15px;font-weight:600;background:var(--bd);border:0}
 #wfx#wfx .og{--c:14px;--bd:var(--pt);padding:10px 16px}#wfx#wfx :is(.og .h,.bl,.cap .sn){font-size:13px;letter-spacing:0;text-transform:none}#wfx#wfx .og .q{font-weight:600}#wfx#wfx .og .ogr{font-size:14px}#wfx#wfx .hint{font-size:13px}
 #wfx#wfx .mis b.pk{font-weight:600;padding:0 6px}#wfx#wfx .mis b.pk:after{height:1.5px;transform-origin:center;rotate:-3deg;opacity:.6}#wfx#wfx .mis .tr{font-size:15px}#wfx#wfx .cap{font-weight:600}#wfx#wfx .cap .sn{font-weight:600}#wfx#wfx .cap .slip{font-size:15px}
